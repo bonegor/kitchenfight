@@ -71,6 +71,8 @@ export class Player {
   moving = false;
   slowT = 0;
   slowAmt = 0;
+  /** the strongest slow that acted on the chef since his last step (puddles, clouds, auras) */
+  slowPend = 0;
   /** time until an enemy hazard underfoot may tick again (one clock for every hazard: overlapping ones never stack) */
   hazardT = 0;
   healT = 0;
@@ -544,6 +546,9 @@ export class Run {
   /** Apply damage to an enemy from a weapon. Returns true if it died. */
   hitEnemy(e: Enemy, base: number, w: WeaponInstance | null, kx: number, ky: number, o: { knock?: number; crit?: number; critMul?: number; noNumber?: boolean; silent?: boolean } = {}): boolean {
     if (!e.alive || e.invuln > 0) return false;
+    // the chef is going down: nothing dies after him. (The death sequence keeps the shots flying:
+    // a boss brought down in it announced "Vittoria!" over a run that was already lost.)
+    if (this.state === 'dying' || this.state === 'dead') return false;
     let dmg = base * (0.92 + this.rng.next() * 0.16);
     let crit = false;
     if (o.crit && this.rng.next() < o.crit) {
@@ -624,12 +629,14 @@ export class Run {
     this.fx.screenFlash(0.8);
     this.fx.shake(0.9);
     this.slowMo = 1.2;
+    // where it fell: by the later bursts the pooled body may be a new enemy somewhere else
+    const bx = e.x, by = e.y, br = e.r;
     for (let i = 0; i < 4; i++) {
       this.schedule(i * 0.18, () => {
         const a = this.rng.next() * TAU;
-        const d = this.rng.next() * e.r;
-        this.fx.ring(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, 10, e.r * 1.6, 0.5, '#ffd34d', 6);
-        this.fx.burst(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, 18, { colors: ['#ffd34d', '#ff7b2e', '#ffffff'], speed: 320, size: 4, life: 0.7, additive: true });
+        const d = this.rng.next() * br;
+        this.fx.ring(bx + Math.cos(a) * d, by + Math.sin(a) * d, 10, br * 1.6, 0.5, '#ffd34d', 6);
+        this.fx.burst(bx + Math.cos(a) * d, by + Math.sin(a) * d, 18, { colors: ['#ffd34d', '#ff7b2e', '#ffffff'], speed: 320, size: 4, life: 0.7, additive: true });
       });
     }
     this.fx.burst(e.x, e.y, 40, { sprite: 'fx.confetti', frames: 6, speed: 420, size: 1, life: 2, gravity: 400, up: 300, layer: 1, shrink: false, drag: 1.2, spin: 14 });
@@ -1171,6 +1178,12 @@ export class Run {
     const moving = Math.abs(mx) + Math.abs(my) > 0.05;
     p.moving = moving;
     let speed = CHEF_SPEED * this.stats.moveSpeed;
+    // the strongest slow acting on him now: not the last one written (a butter drip over a cream
+    // flood), nor the strongest he ever met (a puddle's slow carried on inside a pot's aura)
+    if (p.slowPend > 0) {
+      p.slowAmt = p.slowPend;
+      p.slowPend = 0;
+    }
     if (p.slowT > 0) {
       p.slowT -= dt;
       speed *= 1 - p.slowAmt;
@@ -1343,12 +1356,32 @@ export class Run {
       p.life -= dt;
       p.rot += p.spin * dt;
       p.onUpdate?.(p, dt);
+      // a straight shot that used up its pierce on the way (below) is not tested again where it stopped
+      let spent = false;
       switch (p.kind) {
-        case 'straight':
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
+        case 'straight': {
+          // A fast shot must not step over a small enemy: at 30 fps a knife with every speed
+          // upgrade travels 48 px a frame, and a pea is 32 px across. Go in strides no longer
+          // than the shot's own reach and test each one.
+          const stride = p.r + 10;
+          const dist = Math.hypot(p.vx, p.vy) * dt;
+          const n = p.r > 0 && dist > stride ? Math.min(6, Math.ceil(dist / stride)) : 1;
+          for (let i = 1; i < n; i++) {
+            p.x += (p.vx * dt) / n;
+            p.y += (p.vy * dt) / n;
+            this.projectileHits(p);
+            if (p.pierce <= 0) {
+              spent = true;
+              break;
+            }
+          }
+          if (!spent) {
+            p.x += (p.vx * dt) / n;
+            p.y += (p.vy * dt) / n;
+          }
           if (p.faceVel && (p.vx || p.vy)) p.rot = Math.atan2(p.vy, p.vx);
           break;
+        }
         case 'homing': {
           const spent = !!p.target && p.hitDelay <= 0 && p.hits.includes(p.target.id);
           if (!p.target || !p.target.alive || spent || (p.target as Enemy).state === 1 && (p.target as Enemy).def?.behavior === 'ghost') {
@@ -1477,7 +1510,7 @@ export class Run {
           break;
       }
       // collisions
-      if (p.r > 0 && p.alive && (p.kind !== 'lob' && p.kind !== 'rain')) this.projectileHits(p);
+      if (!spent && p.r > 0 && p.alive && (p.kind !== 'lob' && p.kind !== 'rain')) this.projectileHits(p);
       if (p.life <= 0 || (p.pierce <= 0 && p.kind !== 'lob' && p.kind !== 'rain' && p.r > 0)) {
         if (p.alive) {
           p.alive = false;
@@ -1645,7 +1678,7 @@ export class Run {
         if ((pl.x - a.x) ** 2 / (a.r * a.r) + (pl.y - a.y) ** 2 / (a.r * a.r * 0.6) < 1) {
           if (a.slow) {
             pl.slowT = 0.15;
-            pl.slowAmt = a.slow;
+            pl.slowPend = Math.max(pl.slowPend, a.slow);
           }
           if (a.damage && (!hz || a.damage > hz.damage)) hz = a;
         }

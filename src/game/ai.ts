@@ -210,8 +210,10 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
         const tx = p.x + p.vx * 0.6, ty = p.y + p.vy * 0.6;
         const area = P.area ?? 'cheese';
         // a direct hit of the lob counts like any other enemy shot; the cloud it leaves ticks for a fifth of the touch
+        // (the cloud's damage is fixed as the lob is thrown: by the time it lands the thrower may be dead and its pooled body another enemy)
+        const cloudDmg = e.damage * LOB_CLOUD_DMG;
         lobShot(run, e, tx, ty, 0.9, P.shot ?? 'proj.e_generic', e.damage * SHOT_DMG.lobber!, (x, y) => {
-          hazard(run, area, x, y, P.r ?? 34, 3.5, P.slow ?? 0.3, e.damage * LOB_CLOUD_DMG);
+          hazard(run, area, x, y, P.r ?? 34, 3.5, P.slow ?? 0.3, cloudDmg);
           run.fx.burst(x, y, 10, { colors: LAND_SPLASH[area as HazardKind] ?? ['#fff6d6', '#f4e3a6'], speed: 140, size: 4, life: 0.5 });
         });
         e.attackPose = 0.3;
@@ -424,7 +426,7 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
       const r = P.r ?? 95;
       if ((p.x - e.x) ** 2 + (p.y - e.y) ** 2 < r * r) {
         p.slowT = 0.2;
-        p.slowAmt = Math.max(p.slowAmt, P.slow ?? 0.3);
+        p.slowPend = Math.max(p.slowPend, P.slow ?? 0.3);
       }
       if (Math.random() < dt * 8) {
         const a = Math.random() * TAU, dd = Math.random() * r;
@@ -811,11 +813,12 @@ const PATTERNS: Record<string, Pattern> = {
         if (first) { e.telegraph = 0.5; e.attackPose = 1.8; }
         if (t > 0.5 && Math.floor((t - dt) * 5) !== Math.floor(t * 5)) {
           const p = run.player;
+          const seedDmg = e.damage * 0.6; // fixed as it is thrown (see the lobber)
           for (let k = 0; k < (e.bossPhase ? 2 : 1); k++)
-            lobShot(run, e, p.x + (Math.random() - 0.5) * 120, p.y + (Math.random() - 0.5) * 90, 0.8, 'proj.e_seed', e.damage * 0.6, (x, y) => {
+            lobShot(run, e, p.x + (Math.random() - 0.5) * 120, p.y + (Math.random() - 0.5) * 90, 0.8, 'proj.e_seed', seedDmg, (x, y) => {
               danger(run, x, y, 1, 0.01, 0);
               const pl = run.player;
-              if (Math.hypot(pl.x - x, pl.y - y) < 34) run.hurtPlayer(e.damage * 0.6, x, y);
+              if (Math.hypot(pl.x - x, pl.y - y) < 34) run.hurtPlayer(seedDmg, x, y);
               run.fx.burst(x, y, 8, { sprite: 'fx.chunk.pineapple', frames: 4, speed: 140, size: 1, life: 0.6, gravity: 500, up: 120, shrink: false });
             });
         }

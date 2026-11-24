@@ -151,13 +151,14 @@ export const pepperoni: Pattern = (run, e, dt) => {
         e.telegraph = 0.4;
         e.attackPose = 1.3;
         const n = e.bossPhase ? 6 : 4;
+        const burnDmg = e.damage * 0.22; // fixed as it is thrown: the grease lands after the boss may have fallen
         for (let i = 0; i < n; i++) {
           const x = i === 0 ? p.x + p.vx * 0.4 : p.x + (Math.random() - 0.5) * 260;
           const y = i === 0 ? p.y + p.vy * 0.4 : p.y + (Math.random() - 0.5) * 190;
           const fly = 0.8 + i * 0.1;
           run.addArea('warning', x, y, 46, fly, { enemy: true });
           lobShot(run, e, x, y, fly, GREASE, e.damage * 0.5, (lx, ly) => {
-            hazard(run, 'fire', lx, ly, 46, 4, 0, e.damage * 0.22);
+            hazard(run, 'fire', lx, ly, 46, 4, 0, burnDmg);
             run.fx.burst(lx, ly, 12, { colors: GREASE_COL, speed: 150, size: 5, life: 0.6 });
           });
         }
