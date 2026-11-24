@@ -1,22 +1,33 @@
-# `menu` — "'O sole mio" (sunset serenade)
+# `menu` — "Santa Lucia" (barcarolle at dusk)
 
-The music of the menus: a warm, unhurried Neapolitan serenade. A harp opens on the dominant, the
-mandolin sings the verse "Che bella cosa" in tremolo over a fingerpicked nylon guitar and an upright
-bass, a harp glissando opens the famous refrain, and the refrain comes round a second time on the
-violin, with the mandolin as second voice, harp arpeggios and soft accordion after-beats. It rises
-to the song's high coda cadence while the bass walks down to the dominant, and the harp's D7 bar
-that opened the track turns it round into the next verse. The whole form loops: 73.5 s.
+The music of the menus: an unhurried Neapolitan barcarolle, a boat rocking in the bay at dusk. A
+harp opens on the dominant, the mandolin sings "Sul mare luccica" in tremolo over a nylon guitar
+that rocks up and back in eighths and an upright bass, the verse repeats with soft accordion
+chords, a harp glissando opens the refrain "Venite all'agile… Santa Lucia!", and the refrain comes
+round a second time on the violin, with the mandolin as second voice, harp arpeggios and soft
+accordion after-beats. The bass then walks down to the dominant, and the harp's G7 bar that
+opened the track turns it round into the next verse. The whole form loops: 61.9 s.
 
 Song file: [`src/audio/songs/menu.ts`](../../src/audio/songs/menu.ts).
+
+**It replaces "'O sole mio"** (Eduardo di Capua, 1898), which the menus played until this version.
+An Italian court reportedly recognised Alfredo Mazzucchi (1878–1972) as co-composer of that music,
+which would keep it protected in life + 70 countries (Italy, the EU) until the end of 2042: it could
+not go into a release. The instrumentation, the channel gains, the reverb and the loudness target
+are those of that arrangement, so the menus sound like the same band playing another song.
+
+**Nobody has listened to this arrangement yet.** It was written and checked by measurement only
+(melody proof, voice-leading checks, levels, loop seam: all below). Listen to it before a release:
+`node scripts/music/render-song.mjs menu out.wav`, or the menus of the game.
 
 ## The piece
 
 | | |
 |---|---|
-| Piece | "'O sole mio", canzone napoletana (verse "Che bella cosa 'na jurnata 'e sole", refrain "Ma n'atu sole… 'O sole mio sta 'nfronte a te") |
-| Composer | Eduardo di Capua (1865–1917), music; words by Giovanni Capurro (1859–1920), not used |
-| Year | 1898 (Naples) |
-| Status | Published in 1898, so public domain in the US; di Capua and Capurro died in 1917 and 1920, so their life + 70 terms ended long ago. **Caveat for the owner:** an Italian court reportedly recognised Alfredo Mazzucchi (1878–1972) as co-composer of the music in the early 2000s (the song's Wikipedia article recounts this; it cannot be checked from this offline environment). Where that applies, the music would stay protected in life + 70 countries (Italy, EU) until the end of 2042. The brief lists the piece as public domain. Only the melody is used. The ABC transcriptions are reference only and not committed. |
+| Piece | "Santa Lucia", canzone napoletana, a barcarolle ("Sul mare luccica l'astro d'argento…", refrain "Venite all'agile barchetta mia! Santa Lucia!") |
+| Composer | Teodoro Cottrau (1827–1879), music. Words in Neapolitan by Michele Zezza ("Lo varcaiuolo de Santa Lucia") and in Italian by Enrico Cossovich (1822–1911), not used |
+| Year | 1849 (Naples) |
+| Status | Public domain everywhere: published in 1849, and the composer died in 1879, so every life + 70 (and life + 100) term ended long ago. The article used as the reference also mentions Theo Marzials (1850–1920), an English translator sometimes credited with the tune: his term has ended too. Only the melody is used. The reference transcription is not committed. |
 
 ## How the game plays it
 
@@ -24,268 +35,173 @@ Song file: [`src/audio/songs/menu.ts`](../../src/audio/songs/menu.ts).
 ("Il Ricettario"). The stage select does not change the music, so the track keeps playing there, and
 moving between these screens never restarts it (`playMusic` with the current id continues).
 `src/main.ts` preloads it with `title` at boot. Players can sit in these screens for minutes, so
-the loop is gentle, without percussion, has three different textures, and never stops on a final
-cadence: every pass runs through the D7 turnaround into the next verse.
+the loop is gentle, without percussion, has four textures, and never stops on a final cadence:
+every pass runs through the G7 turnaround into the next verse.
 
 ## Reference and melody proof
 
-Reference (grade B in [`REFERENCES.md`](REFERENCES.md)): `jc_solemio_201318418.abc --tune 1`
-(John Chambers), G major, 4/4, L:1/4, chord symbols. **Verse bars 1–16**, **refrain bars 17–32**
-(both under `|: :|`), coda 33–36. The song file transcribes these bars note for note (one DSL step
-= the reference's quarter note):
+Reference (grade B− in [`REFERENCES.md`](REFERENCES.md): a single source): the melody in the
+`<score>` block of the Italian Wikipedia's article "Santa Lucia (brano musicale)", a LilyPond
+excerpt in B♭ major, 3/4, with the Italian and Neapolitan words under it. It was copied by hand
+to ABC (`itwiki_santalucia.abc`: `\relative c'`, `\language "deutsch"`, so `b` = B♭, `es` = E♭,
+`e` = E♮). **Verse bars 1–8** and **refrain bars 9–16** (both under repeat signs; bars 15–16 are
+the first ending, **17–18 the second**). It agrees with the tune as it is generally sung; no second
+machine-readable source was found (John Chambers' tune finder and Mutopia have none, the English
+Wikipedia's article has no score).
 
 ```bash
-PY=/home/user/.venv-audio/bin/python
-REFS=/home/user/kitchenfight-refs/abc
-$PY scripts/music/abc2notes.py $REFS/jc_solemio_201318418.abc --tune 1 --text      # bars, chords
-$PY scripts/music/abc2notes.py $REFS/jc_solemio_201318418.abc --tune 1 --bars 17-32 --dsl 1
+PY=…/python                                  # Python with music21
+REF=…/itwiki_santalucia.abc
+$PY scripts/music/abc2notes.py $REF --text   # bars
 ```
-
-**First statements** (mandolin), the exact commands of REFERENCES.md, default thresholds:
 
 | Theme | Command | Result |
 |---|---|---|
-| Verse "Che bella cosa" | `$PY scripts/music/compare.py --abc $REFS/jc_solemio_201318418.abc --tune 1 --ref-bars 1-16 --song menu --channel mand --section verse` | **PASS** 100.0 % pitch (45/45), 100.0 % rhythm, no broken bar |
-| Refrain "'O sole mio" | `$PY scripts/music/compare.py --abc $REFS/jc_solemio_201318418.abc --tune 1 --ref-bars 17-32 --song menu --channel mand --section chorus` | **PASS** 100.0 % pitch (35/35), 100.0 % rhythm, no broken bar |
+| Verse "Sul mare luccica" (mandolin) | `$PY scripts/music/compare.py --abc $REF --ref-bars 1-8 --song menu --channel mand --section verse` | **PASS** 100.0 % pitch (23/23), 100.0 % rhythm, no broken bar |
+| The verse's repeat (mandolin) | `… --ref-bars 1-8 --song menu --channel mand --section verse2` | **PASS** 100.0 % (23/23), 100.0 % |
+| Refrain "Venite all'agile… Santa Lucia!", first ending (mandolin) | `… --ref-bars 9-16 --song menu --channel mand --section chorus` | **PASS** 100.0 % (26/26), 100.0 % |
+| The refrain's repeat, second ending (violin) | `… --ref-bars 9-14,17-18 --song menu --channel vln --section chorus2` | **PASS** 100.0 % (26/26), 100.0 % |
 
-compare.py finds "1 candidate beat = 2 reference quarters" (the song counts in half notes, see
-Tempo). No `--allow-bars` or `--resync`.
+compare.py finds "candidate = reference + 2 semitones" (C major against B♭) and "1 candidate beat
+= 1 reference quarter". No `--allow-bars` or `--resync`, and no stated liberty in the notes.
 
-**Articulation of the repeated half notes.** The refrain's repeated half notes carry two
-syllables: "mi-o" in ref bars 22 and 28, "so-le" in bar 26. In tremolo, two half notes on the
-same pitch would otherwise run together as one 1.5 s note, because the strokes simply continue
-across the bar's middle. A mandolinist lifts and re-strikes, so the first note is written
-`C5~:1.75 r:0.25` (a sixteenth's lift; `~` keeps the shortened note in tremolo). compare.py counts
-this as articulation: the scores above are unchanged.
+**Articulation of the repeated notes.** The tune repeats a note across a syllable or a bar line:
+"Sul ma-" and "l'a-stro" (ref bars 1 and 3), "l'on-da | pro-" (6 into 7), "ven-to" into the
+repeat (8), "bar-chet-ta | mi-a" (10 into 11) and the D held before the first "Santa Lucia"
+cadence (14 into 15). In tremolo two such notes would run together as one, so the first is
+written `G4~:1.75 r:0.25` (a sixteenth's lift; `~` keeps the shortened note in tremolo), as a
+mandolinist lifts and re-strikes. compare.py counts this as articulation: the scores above are
+with the lifts. The lifts have not been measured on a solo render, as the old arrangement's were.
 
-Measured on the mandolin solo render (10 ms RMS envelope), the last 50 ms before the second note
-sit below the first note's median level by (the right-hand column re-measured on the current bank,
-whose mandolin plucks sound on their beat: see the end of this page):
-
-| Bar | Before the lift (earlier bank) | With the lift |
-|---|---|---|
-| 22 | 0.1 dB | 9.2 dB |
-| 26 | 3.2 dB | 8.6 dB |
-| 28 | 0.7 dB | 10.6 dB |
-| A whole note, the same 50 ms before its middle (control: the C5 of ref bar 20; the D5 of bar 24 reads 3.1 dB) | −0.3 dB | 1.9 dB |
-
-The 10 ms envelope falls 11–15 dB under the note's median level across the lift, then the new note
-attacks. The quarter → half repeats (verse bars 6 and 8, refrain bar 18) were already
-re-articulated: there a single stroke decays before the tremolo starts.
-
-**Cross-checks** (same transcriber family, as the brief asks). The mandolin differs from these
-editions exactly where they differ from X:1:
-
-| Against | Result | Differences |
-|---|---|---|
-| X:2 (A major) verse 1–16 | 100 % / 95.6 %, bar 16 "broken" | X:2 ends the verse A (♩) G (𝅗𝅥.) where X:1 has A (𝅗𝅥) G (𝅗𝅥). With `--allow-bars 16`: PASS 100 / 100 |
-| X:2 refrain 17–32 | 94.1 % / 94.1 % | bar 18: X:2 has a grace F♯ into a held D (`{g}e2 e2`), X:1 F♯–D–D; bar 27: X:2's tie `=f4- \| fd` drops the natural (a transcription defect). With `--allow-bars 18,27`: PASS 100 / 96.4 |
-| `jc_solemio_201318427.abc` verse / refrain | as X:2 | same two edition differences; its bar 27 tie `_e4- \| ec` drops the flat (E♮). With `--allow-bars 16` / `18,27`: PASS 100 / 100 and 100 / 96.4 |
-
-**Varied restatement** (violin, section `chorus2`, stated liberties): bar 18 follows X:2 and the
-1999 edition (grace into a held D), and the coda's high cadence (reference bars 35–36, top notes of
-its thirds) replaces bars 31–32.
-
-```bash
-$PY scripts/music/compare.py --abc $REFS/jc_solemio_201318418.abc --tune 1 --ref-bars 17-30,35-36 --allow-bars 18 \
-    --song menu --channel vln --section chorus2          # PASS 100.0 % / 96.9 %
-$PY scripts/music/compare.py --abc $REFS/jc_solemio_201318418.abc --tune 2 --ref-bars 17-30 \
-    --song menu --channel vln --section chorus2 --bars 1-14   # PASS 96.7 % / 93.3 % (X:2's bar 26–27 tie defect)
-```
-
-Other liberties:
-
-- The fermatas on "Ma n'a-tu" (bar 17) and the "rit." of bar 15 are not held, so the loop keeps a
-  steady pulse (compare.py ignores these marks).
-- A few phrasing velocities (`@`) on the mandolin.
+Other liberties: a few phrasing velocities (`@`) on the mandolin; the repeat signs are played as
+written, with the verse's repeat a little fuller.
 
 ## Tempo, meter and key
 
-- **Tempo.** The brief asks for "Andante (~72–84 bpm)", verse + refrain with a varied second pass,
-  and 60–75 s. Counting the reference's quarter note at 72–84 turns the song into a dirge (a bar =
-  2.9–3.3 s) and verse + refrain alone would take 91–107 s, with no room for a second pass. The
-  song moves in two: each reference bar is two half-note beats (the same as a 2/4 bar of
-  eighth-note syllables). At **𝅗𝅥 = 80** (`bpm: 80`, `stepsPerBeat: 2`, `barSteps: 4`; one step = the
-  reference's ♩, so ♩ = 160) a bar lasts 1.5 s, the melody flows at a singing pace, and intro +
-  verse + refrain + varied refrain fit in 73.5 s.
-- **Tremolo rate.** The engine re-plucks tremolo notes `round(13.5 × step)` times per step. With a
-  quarter-note step (0.375 s) that is 5 strokes per step = 13.3 Hz, a relaxed serenade tremolo. An
-  eighth-note grid would have given 16 Hz, which is agitated.
-- **Key: G major**, the reference's key. It is idiomatic for mandolin (G–D–A–E tuning) and guitar.
-  The verse lies D4–D5 and the refrain F♯4–G5 (with E♭5 in the minor bars), the mandolin's singing
-  middle register; the violin restatement G4–B5 (coda) lies mostly on the A and E strings.
+- **Meter and tempo.** The song is printed in 3/8 and, as in the reference, in 3/4. One bar of the
+  song file is one bar of the reference; one step is its eighth note (`stepsPerBeat: 2`,
+  `barSteps: 6`). At **♩ = 96** (`bpm: 96`) a bar lasts 1.875 s: the reference's own mark is
+  ♩ = 90, and the old menu track's bar was 1.5 s. Intro + verse + repeat + refrain + varied
+  refrain take 33 bars, 61.9 s.
+- **Tremolo rate.** The engine re-plucks tremolo notes `round(13.5 × step)` times per step. With
+  this step (0.3125 s) that is 4 strokes per step = 12.8 Hz, a relaxed serenade tremolo (the old
+  track's was 13.3 Hz). Tremolo starts at a quarter note (`tremMin: 2`, 0.625 s); eighths are
+  single strokes.
+- **Key: C major**, a tone above the reference. The verse lies D4–C5 and the refrain E4–E5, the
+  mandolin's singing middle register and the range the old track's verse used; in B♭ the verse
+  would go down to C4. The violin restatement lies E4–E5.
 
 ## Form
 
-1 bar = 1.5 s. Song bars are counted from the start of the form; the reference bars are in brackets.
+1 bar = 1.875 s. Song bars are counted from the start of the form; the reference bars are in brackets.
 
 | Section | Song bars | Time | Ref. bars | Lead | Texture |
 |---|---|---|---|---|---|
-| `intro` | 1 | 0.0–1.5 s | — | harp | rolled D7 harp arpeggio D3→C5, bass D–F♯. It opens the track, and on every later pass it is the turnaround from the refrain's final G into the verse |
-| `verse` | 2–17 | 1.5–25.5 s | 1–16 | mandolin (tremolo on 𝅗𝅥 and longer) | nylon guitar arpeggios in eighths between the bass notes, upright bass in two; soft sustained accordion chords from song bar 10 (ref 9) to 16 (ref 15); harp glissando D3→D5 on the last two beats into the refrain |
-| `chorus` | 18–33 | 25.5–49.5 s | 17–32 | mandolin (lifts before the repeated half notes of bars 22, 26 and 28) | guitar (now with its own low note on the downbeat, voiced from D3 up), bass, light strings pad (A3–G4, below the tune, common tones tied); harp lands the glissando with a rolled G chord, a G7 roll fills the rest of ref bar 25, and a G3→G5 glissando leads into the second refrain |
-| `chorus2` | 34–49 | 49.5–73.5 s | 17–30, coda 35–36 | violin | mandolin second voice (tremolo, sixths then thirds, 7ths resolving), harp arpeggios (a sweep up and back per bar, ringing), accordion after-beats on 2 and 4, bass with approach notes, strings pad very soft. It rises to the coda's high G while the bass walks G–F♯–E down to the turnaround's D |
+| `intro` | 1 | 0.0–1.9 s | — | harp | rolled G7 harp arpeggio G3→F5, bass G–B. It opens the track, and on every later pass it is the turnaround from the refrain's final C into the verse |
+| `verse` | 2–9 | 1.9–16.9 s | 1–8 | mandolin (tremolo on ♩ and longer) | nylon guitar rocking up and back in eighths after the bass note, upright bass (the bar's root, then its fifth or third on the last beat) |
+| `verse2` | 10–17 | 16.9–31.9 s | 1–8 | mandolin, a little fuller | the same, with soft sustained accordion chords; harp glissando G3→G5 on the last beat and a half into the refrain |
+| `chorus` | 18–25 | 31.9–46.9 s | 9–16 | mandolin | guitar (now with its own low note on the downbeat, voiced from D3 up), bass, light strings pad (A3–G4); the harp lands the glissando with a rolled C chord, rolls another under "San-ta Lu-", and a C4→C6 glissando leads into the second refrain over the tune's rest |
+| `chorus2` | 26–33 | 46.9–61.9 s | 9–14, 17–18 | violin | mandolin second voice (tremolo; sixths and thirds below, resting while the violin runs down the arpeggio of "San-ta Lu-"), harp arpeggios on fixed shapes (a sweep up and back per bar, ringing), accordion after-beats on 2 and 3, strings pad very soft. The last bar's bass walks C–B–A down to the turnaround's G |
 
-**Loop.** `loopFrom: 0`: the whole form loops, 49 bars = 73.5 s. Playback runs 0 → 79.5 s, then
-repeats 6.0 → 79.5 s (the renderer's 6 s seam pad). Each pass rises to the coda's high V–I
-cadence, the song's own ending. The D7 bar then turns that tonic into a dominant at once, and the
-bass walk (G–F♯–E → D) leads there. So the seam reads as a turnaround into the next verse, not as
-the piece ending and starting over. The old loop (`loopFrom: 1`, 72 s) went from that final
-cadence straight into the verse.
-
-Loudness bar by bar across the seam (K-weighted, the audio as it plays):
-
-| Bar | Loudness |
-|---|---|
-| Last bar (coda G) | −15.4 LUFS |
-| D7 turnaround | −22.7 LUFS |
-| First verse bar | −19.0 LUFS |
-
-The loudest bar of the loop is −15.1 LUFS (song bar 27, in the refrain). The turnaround is a
-breath between strophes, where the old loop dropped straight from the cadence into the verse.
-
-Seam mismatch: −150.5 dBFS. No event outlasts the loop end.
+**Loop.** `loopFrom: 0`: the whole form loops, 33 bars = 61.875 s. Playback runs 0 → 67.875 s, then
+repeats 6.0 → 67.875 s (the renderer's 6 s seam pad). The refrain ends on the song's own tonic
+cadence; the G7 bar then turns that tonic into a dominant at once, and the bass walk (C–B–A → G)
+leads there. So the seam reads as a turnaround into the next verse, not as the piece ending and
+starting over. Seam mismatch: −150.5 dBFS.
 
 ## Harmony and bass
 
-Chords are the reference's symbols: verse G G G Am Am D7 D7 G | G G G Am Am G D7 G, refrain
-G G G Am Am Am D7 G | G (G7) Cm Cm G G D7 D7 G. A symbol the reference leaves implicit continues the
-previous chord. One enrichment: the second half of ref bar 25 is G7, with B in the bass, the
-secondary dominant into the C-minor bars (its F resolves to E♭); it is still the reference's G chord.
+The reference has no chord symbols. The harmony is the plain one the tune implies:
 
-The upright bass is written out, in two, with:
+- verse: C | G7 | G7 | C | A7 | Dm | G7 | C. The A7–Dm of "placida è l'onda" carries the tune's
+  chromatic G–F♯–F, and the phrase ends on the fifth of the tonic, as the tune does;
+- refrain: C | G7 | Dm G7 | C | C | Dm | G7 | C: ii–V–I into each "Santa Lucia".
 
-- **inversions:** G/B in ref bars 3, 11, 14, 19, 25 and 29; Am/C; D7/F♯ in bars 7, 15 and 30;
-  Cm/E♭ in bar 27;
-- **approach notes:** D–F♯→G into ref bar 9, and into ref bar 25 of the second refrain;
-  G–F♯–E→D at the loop seam.
+The upright bass is written out: the root for two beats, then the chord's fifth or third on the
+third (C/E, G7/B, G7/D, A7/C♯, Dm/A, Dm/F), which keeps the line moving where the harmony stays.
 
-On "mi-o" (ref 28) the C-minor bars resolve to a **root-position G** (G2, then D3): the minor
-plagal iv–I. The bass leaves the E♭3 of bar 27 by a leap down to G2 while the tune steps
-E♭5–D5. This replaces an E♭3–D3 (G/D) step that moved in parallel octaves with the tune in both
-refrains.
+**Voice-leading check** (a scratch script over the events of `export-song.mjs menu`; overlaps by
+written length):
 
-**Outer voices.** A scripted check of the melody against the bass, on every onset of either
-voice, finds no parallel octaves or fifths and no direct octave or fifth reached by a leap in the
-tune. The one remaining perfect interval in a row is a *contrary* octave at ref bar 30, in both
-refrains: the bass G2→D2 under the tune's G4→D5, the arrival on the dominant. Bar 7 uses A, not
-F♯, under the passing G, and bar 31 uses A–D, not F♯.
-
-**Voice-leading check** (a scratch script over the exported events; overlaps by written length, a
-staccato note by its sounding length).
-
-*Below the bass.* No accompaniment note sounds below the bass at any moment. That includes a
-ringing note under a later bass note. Three things make this so:
-
-- **Guitar (refrain).** It is voiced from D3 up: G = D3 G3 B3 (D4), Am = E3 A3 C4 (E4),
-  D7 = D3 F♯3 C4 (D4) (the 5th-fret grip), Cm = E♭3 G3 C4 (E♭4). The old range from B2 put a
-  C3 under the bass's D3 in ref bar 23, played the D7 with a C3–D3 second, and put a B2 under the
-  D3 of ref bar 28.
-- **Harp (second refrain).** It plays fixed hand shapes. D7 = D3 F♯3 A3 C4 is root position with
-  its fifth, where the old C3 D3 F♯3 rang a whole bar under the bass's D3 and rubbed C3 against
-  D3. The other shapes are unchanged: G = B2 D3 G3, Am = A2 C3 E3, Cm = C3 E♭3 G3,
-  G7 = B2 F3 G3.
-- **Damping.** A ringing low string is damped where the bass moves above it. This happens in ref
-  bars 22, 27 and 28, where the bass rises to C3, E♭3 and D3 within the same chord.
-
-*Seconds.* No second in the bass register: no m2 or M2 with its lower note below E♭3, the usual
-low-interval limit. Two exceptions, both deliberate:
-
-- The harp glissandi wash adjacent pentatonic strings. These are whole tones by design.
-- In ref bar 25 the harp's G7 descent leaves F3 under the ringing G3 for 0.19 s, the chord's 7th
-  and root in the tenor. F3 then resolves to E♭3. The accordion's G3 there is staccato and has
-  stopped before the F3.
-
-The accordion pad of the verse now voices D7 as D3 F♯3 C4: range D3–C4. Its old C3 D3 F♯3 had
-the same low second as the guitar.
-
-*Earlier fixes.* Semitone overlaps (m2, M7, m9) between the lead and the accompaniment were
-listed and fixed:
-
-- The strings' D7 voicing put C5 above the tune's A4–B4; the strings now stay in A3–G4.
-- The accordion's D7 after-beats did the same above the violin; they now stay in F♯3–E4.
-- The harp glissandi rubbed F♯ against the held final G. The pedals are now set to G pentatonic
-  (G A B D E), as harpists set them.
-
-What remains are the tune's own non-chord tones against the reference harmony:
-
-- the F♯5 appoggiatura over G in ref bars 17–19;
-- the passing C5 over G (bars 1 and 9);
-- the passing B4 over Am/D7 (bars 13, 15, 23 and 31);
-- the passing G4 over D7 (bar 7);
-- the coda's B5, the 13th over D7;
-- the seam walk's passing F♯2 under the violin's final G5.
+- **Nothing below the bass.** No accompaniment note sounds under a bass note at any moment (0
+  found). The guitar of the refrain is voiced from D3 up and the harp's shapes are C = E3 G3 C4,
+  G7 = D3 F3 B3, Dm = D3 F3 A3; a ringing low string is damped where the bass moves above it
+  (`ringOn`).
+- **No low seconds.** No m2 or M2 with its lower note below E♭3 (0 found).
+- **Outer voices.** No parallel octaves or fifths between the lead and the bass on consecutive
+  onsets of either voice (0 found).
+- **Semitone rubs** between the lead and a sustained accompaniment note, a step or longer. All
+  eight are the tune's own non-chord tones against the harmony:
+  - the C5 appoggiatura over G7 (ref bar 2) against the accordion's B3, one step;
+  - the passing F♯4 over Dm (ref bar 6) against F3, one step;
+  - the E4 of F–E–D over G7 (ref bar 7) against the chord's seventh F3, two steps: a dominant
+    thirteenth;
+  - the F♯4 lower neighbour of ref bar 12 against the strings' G4, one step, in both refrains;
+  - the violin's E5 of the second ending (ref bar 17, D–E–D over G7) against the seventh F in the
+    strings and the accordion, three steps: again the thirteenth. It is the one to listen for.
 
 ## Instrumentation
 
 | Channel | Instrument id | Role | Range | Gain dB |
 |---|---|---|---|---|
-| `mand` | `mandolin` | lead in verse and refrain; tremolo on notes ≥ 𝅗𝅥 (13.3 Hz), single strokes on ♩; grace notes as written; lifts before re-struck repeated notes | D4–G5 | −2.4 (hum 0.6) |
-| `vln` | `violin` | lead of the second refrain | G4–B5 | −4.9 |
-| `mandH` | `mandolin` | second voice under the violin, tremolo | E♭4–E♭5 | −8.2 |
-| `gtr` | `guitar` (nylon) | fingerpicked arpeggios; notes ring until the chord changes (2 steps at most) | D3–F4 | −8 |
-| `harp` | `harp` | intro arpeggio, glissandi, rolled chords, arpeggios on fixed shapes in the second refrain (strings ring to the bar end unless the bass moves above them) | A2–G5 | −8 |
-| `bass` | `uprightBass` | bass in two | D2–E♭3 | −4.5 |
-| `acc` | `accordionDry` | soft sustained chords, second half of the verse | D3–C4 | −14.2 |
-| `accC` | `accChord` | after-beats (staccato) in the second refrain | F♯3–F4 | −11.9 |
+| `mand` | `mandolin` | lead in the verse, its repeat and the refrain; tremolo on notes ≥ ♩ (12.8 Hz), single strokes on eighths; lifts before re-struck repeated notes | D4–E5 | −2.4 (hum 0.6) |
+| `vln` | `violin` | lead of the second refrain | E4–E5 | −6.4 |
+| `mandH` | `mandolin` | second voice under the violin, tremolo | D4–C5 | −8.2 |
+| `gtr` | `guitar` (nylon) | arpeggios in eighths; notes ring until the chord changes (3 steps at most) | E3–F4 | −8 |
+| `harp` | `harp` | intro arpeggio, glissandi (pedals set to C pentatonic), rolled chords, arpeggios on fixed shapes in the second refrain | C3–C6 | −8 |
+| `bass` | `uprightBass` | bass, long–short | C2–D3 | −4.5 |
+| `acc` | `accordionDry` | soft sustained chords in the verse's repeat | D3–G4 | −14.2 |
+| `accC` | `accChord` | after-beats (staccato) in the second refrain | E3–D4 | −11.9 |
 | `str` | `strings` | light pad in the refrains | A3–G4 | −14 |
 
-All ids are contract instruments and render with recorded samples. Reverb: rt60 1.9 s, wet 1.6 (a
-warm evening room).
+All ids are contract instruments and render with recorded samples. The gains are the old
+arrangement's except the violin's (−4.9 there): in this key its refrain came out 1.7 dB above the
+mandolin's loudest three seconds, and is now level with it. Reverb: rt60 1.9 s, wet 1.6 (a warm
+evening room), unchanged.
 
 ## Measurements (sample render)
 
-`node scripts/music/render-song.mjs menu out.wav --target -17.4` (recorded bank, 54 sets):
+`node scripts/music/render-song.mjs menu out.wav` (recorded bank, 54 sets):
 
 ```
-menu: 79.50 s @ 48000 Hz, 1253 events
-  loop: plays 0 → 79.500 s, then repeats 6.000 → 79.500 s (body 73.500 s = bars 1-49 from section "intro"; seam mismatch -150.5 dBFS)
-  form: intro@0.00s verse@1.50s chorus@25.50s chorus2@49.50s
-  loop body: integrated -17.4 LUFS (whole file -17.5), short-term max -16.0 LUFS, RMS -20.7 dBFS, sample peak -4.83 dBFS
-  soft clipper: 0 samples (0.000 %), DC -0.00000, first sound at 0.001 s
-  spectral balance: <250 Hz -6.7 dB, 250 Hz-4 kHz -1.2 dB, >4 kHz -14.7 dB (share of total energy)
+menu: 67.88 s @ 48000 Hz, 1082 events
+  loop: plays 0 → 67.875 s, then repeats 6.000 → 67.875 s (body 61.875 s = bars 1-33 from section "intro"; seam mismatch -150.5 dBFS)
+  form: intro@0.00s verse@1.88s verse2@16.88s chorus@31.88s chorus2@46.88s
+  loop body: integrated -17.4 LUFS (whole file -17.5), short-term max -15.9 LUFS, RMS -20.8 dBFS, sample peak -5.64 dBFS
+  soft clipper: 0 samples (0.000 %), DC 0.00000, first sound at 0.000 s
+  spectral balance: <250 Hz -7.7 dB, 250 Hz-4 kHz -1.0 dB, >4 kHz -14.2 dB (share of total energy)
   channel      instrument      notes  gain   solo LUFS  vs mix  loudest 3s  peak dBFS
-  mand         mandolin           80   -2.4      -18.9    -1.6       -17.0       -5.7
-  vln          violin             34   -4.9      -18.0    -0.6       -17.2       -8.2
-  mandH        mandolin           30   -8.2      -29.4   -12.1       -28.7      -15.2
-  gtr          guitar            208     -8      -26.9    -9.6       -26.3      -12.1
-  harp         harp              166     -8      -26.6    -9.2       -25.2      -10.5
-  bass         uprightBass       101   -4.5      -27.0    -9.7       -26.2      -10.6
-  acc          accordionDry       11  -14.2      -31.6   -14.2       -31.3      -21.0
-  accC         accChord           96  -11.9      -32.9   -15.5       -33.8      -17.8
-  str          strings            38    -14      -33.2   -15.8       -31.2      -21.6
+  mand         mandolin           72   -2.4      -18.3    -0.9       -16.9       -6.5
+  vln          violin             26   -6.4      -18.2    -0.8       -16.7       -7.9
+  mandH        mandolin           20   -8.2      -28.8   -11.4       -28.4      -16.9
+  gtr          guitar            128     -8      -28.3   -10.9       -27.2      -13.6
+  harp         harp               86     -8      -27.8   -10.4       -26.0      -10.2
+  bass         uprightBass        67   -4.5      -27.1    -9.7       -26.2      -12.4
+  acc          accordionDry       16  -14.2      -31.3   -13.9       -31.0      -20.9
+  accC         accChord           48  -11.9      -31.1   -13.7       -31.7      -17.0
+  str          strings            36    -14      -32.9   -15.5       -31.0      -20.0
   warnings: none
 ```
 
-- **Loudness**: −17.4 LUFS over the loop body (−17.36 at `gainDb` 1.3), the menu target
-  (−17.4 ± 0.5).
-- **Peak** −4.83 dBFS: a mandolin stroke over the bass in the refrain (35.26 s), 0.7 dB under the
-  soft clipper's knee (0.62 = −4.2 dBFS), so the clipper rounds no sample. Humanize velocity
-  jitter, the left pan and a stroke's attack add up there; the mandolin's humanize scale is 0.6 (a
-  steadier player).
-- **Lead on top**: the mandolin is −1.6 LU and the violin −0.6 LU against the whole mix. Per
-  section (K-weighted, gated), the lead is −1.4 / −1.1 / −1.2 LU below the section mix.
-- **Arc** (section loudness):
+- **Loudness**: −17.4 LUFS over the loop body at `gainDb` 1.6, the menu target (−17.4 ± 0.5) and
+  what the old track measured.
+- **Peak** −5.64 dBFS, 1.4 dB under the soft clipper's knee (0.62 = −4.2 dBFS): the clipper rounds
+  no sample.
+- **Lead on top**: the mandolin is −0.9 LU and the violin −0.8 LU against the whole mix (−1.6 and
+  −0.6 in the old track); every accompaniment channel is 10–16 LU under it, as it was there.
+- **Arc** (section RMS of the mix; not K-weighted):
 
-  | Section | Loudness |
+  | Section | RMS |
   |---|---|
-  | D7 intro / turnaround | −23.0 LUFS |
-  | verse | −18.3 LUFS |
-  | refrain | −17.0 LUFS |
-  | varied refrain | −16.7 LUFS |
+  | G7 intro / turnaround | −25.7 dBFS |
+  | verse | −22.0 dBFS |
+  | the verse's repeat | −21.3 dBFS |
+  | refrain | −20.3 dBFS |
+  | varied refrain | −20.6 dBFS |
 
-  It builds gently, and the turnaround is a breath before the next strophe.
-- **Chromium**: `audiotest.html` `__at.samplerTrack('menu')` (MP3s decoded by Chromium, real
-  render worker, 54 sets) renders in 1.13 s with no errors. Its output is the same as the Node
-  render, with the same length and the same loop window (288000 → 3816000 samples). The difference
-  is −111.6 dBFS RMS, at most one 16-bit step.
-- `npx tsc --noEmit` clean; `node scripts/music/selftest/formcheck.mjs`: `ok menu`.
-
-**Recorded-bank issue, fixed in the bank.** When this track was arranged, some mandolin zones
-attacked late after their marked onset (single plucks pinned to their own zone: C5 +32 ms, C♯4
-+27 ms, D5 +18 ms, B4 +8 ms, E5 +4 ms, G4, A4, F♯5 and G5 about +1 ms), so tremolo on C5, D5, E♭5
-and D4 had short holes, about 30 ms long, every 150 ms; the song did not work around them. The
-sampler now puts every zone's beat on its heard onset:
-`node scripts/audio/check_instrument_attacks.mjs --only mandolin` measures all 58 mandolin zones
-within −1.0 to +1.7 ms of the beat (median 0.1 ms; C5 0 / 1.0 ms in its two layers, C♯4 −0.1,
-D5 0, B4 0, E5 0.4 / 0.1). The lifts above are re-measured on that bank.
+  It builds gently, and the turnaround is a breath before the next strophe: the last bar of the
+  form is at −21.9 dBFS, the turnaround at −25.7 and the first verse bar at −21.8. The loudest bar
+  is song bar 22 (−19.4 dBFS, "San-ta Lu-" of the first refrain).
+- `npx tsc --noEmit` clean; `node scripts/music/export-song.mjs menu --form`: no sequencer
+  warnings; `node scripts/music/selftest/formcheck.mjs`: `ok menu`.
+- Not done here: the Chromium render through `audiotest.html`, and a listening pass.

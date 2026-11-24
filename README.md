@@ -79,7 +79,7 @@ Italian food media and Italian influencer chefs): **[docs/RECIPES.md](docs/RECIP
 
 - **No image files.** Every sprite is painted in code with vector shapes (`src/gfx/art/*`, toolkit in
   `src/gfx/painter.ts`) and cached to high-resolution bitmaps at load time.
-- **Soundtrack:** ten public-domain Italian classics (Verdi, Rossini, Denza, di Capua, De Curtis, Leoncavallo)
+- **Soundtrack:** ten public-domain Italian classics (Verdi, Rossini, Denza, Cottrau, De Curtis, Leoncavallo)
   arranged in a small music DSL (`src/audio/songs/*`) and rendered in a Web Worker on recorded instrument samples
   (`src/audio/assets/inst`). Every melody is checked note by note against published transcriptions with
   `scripts/music/compare.py`; see [docs/MUSIC.md](docs/MUSIC.md) and `docs/music/<track>.md`.
@@ -119,10 +119,10 @@ balance simulation with a bot), `screens.mjs` (screenshots of every menu).
 Design, code, art, arrangements and research by Claude (Anthropic) for this repository.
 Fonts: Lobster, Lilita One, Playfair Display — SIL Open Font License.
 
-**Music**: Italian classics, public domain except where noted, arranged for this game:
+**Music**: Italian classics in the public domain, arranged for this game:
 - Title: Funiculì, Funiculà, Luigi Denza (1880)
-- Menus: 'O sole mio, Eduardo di Capua and Alfredo Mazzucchi (1898). Mazzucchi (d. 1972) was recognised as
-  co-composer in Italy, so the music may still be protected in the EU until 2042: a placeholder (see below).
+- Menus: Santa Lucia, Teodoro Cottrau (1849). It replaces *'O sole mio*, whose music may still be protected
+  in the EU until 2042 (a co-composer recognised in Italy died in 1972).
 - La Cucina (Pomodoro, Carbonara, Amatriciana, Panettone): Anvil Chorus (Il trovatore), Giuseppe Verdi (1853)
 - La Trattoria (Alfredo, Cacio e Pepe, Ragù, Cannoli): Brindisi “Libiamo ne' lieti calici” (La traviata), Giuseppe Verdi (1853)
 - I Vicoli di Napoli (Margherita, Marinara, Diavola, Pesto, Vongole): La Danza, with the traditional Tarantella Napoletana, Gioachino Rossini (1835)
@@ -159,7 +159,8 @@ this game; details per sound in [docs/credits/sfx.md](docs/credits/sfx.md):
 - SFX Kit by Wyzowl (https://huggingface.co/datasets/wyzowl/sfx-kit), CC0 1.0.
 
 **Before any release** (this build is a prototype; its audio is meant to be replaced):
-- *'O sole mio* (menu music) may still be under copyright in the EU (see above).
+- Nobody has listened to the new menu arrangement (*Santa Lucia*): it was checked by measurement only
+  ([docs/music/menu.md](docs/music/menu.md)).
 - The mandolin recordings (Terkelsen's Mandolin) carry no stated license.
 - The Sonatina Symphonic Orchestra files (CC Sampling Plus 1.0, 27 of the 54 instrument sets: strings, winds,
   brass, chorus, organ, harp, mallets, timpani, tam-tam, and the suspended-cymbal roll in `cymbal.mp3`, variant 1;

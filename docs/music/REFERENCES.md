@@ -39,7 +39,8 @@ figures). That is information about the editions, not a tool error.
 | Piece | Best reference (grade) | Famous theme | Problem |
 |-------|------------------------|--------------|---------|
 | Funiculì Funiculà | `bb_funiculi.abc` V:1 (A) | refrain bars 38–53 | none |
-| 'O sole mio | `jc_solemio_201318418.abc` X:1 (B) | refrain 17–32 | single transcriber |
+| Santa Lucia | `itwiki_santalucia.abc` (B−) | verse 1–8, refrain 9–16 (second ending 17–18) | single source, copied by hand from a LilyPond score |
+| 'O sole mio (no longer in the game) | `jc_solemio_201318418.abc` X:1 (B) | refrain 17–32 | single transcriber |
 | Anvil Chorus | `col_101best.abc` X:9 (A) | theme 12–19 | English hymn words; key signature F for a B♭ tune |
 | Brindisi (Libiamo) | `lotro_brindisi.abc` X:24 (C) and `bb_libiamo.abc` S (B) | verse 2–17 (LOTRO), refrain 1–9 (bb) | verse only in a MIDI-derived file |
 | La Danza | `bb_ladanza1.abc` V:1 (C) | verse 49–64, refrain 110–124 | single arranged source |
@@ -76,7 +77,29 @@ $PY scripts/music/compare.py --abc $REFS/bb_funiculi.abc --voice 1 --ref-bars 19
 | `jc_tarantellanap_201233923.abc` X:5 (G); `…201233979.abc` X:6 (A) | B | Session-book version with chords. Strains A/B/C are complete (refrain 29–44). The held note on "far" is shortened. |
 | `jc_funiculi_201278317.abc` | C | Piffero part in G (refrain 30–45). Bars 12–13 have `^c2=c` (C♮) where every other source has C♯. |
 
+## Santa Lucia (Teodoro Cottrau, 1849). Grade B−
+
+**Use:** `itwiki_santalucia.abc`: the melody of the `<score>` block in the Italian Wikipedia's
+article "Santa Lucia (brano musicale)", a LilyPond excerpt in B♭ major, 3/4, copied by hand to ABC
+(`\relative c'`, `\language "deutsch"`: `b` = B♭, `es` = E♭, `e` = E♮). Verse 1–8 ("Sul mare
+luccica…") and refrain 9–16 ("Venite all'agile… Santa Lucia!"), both under repeat signs; bars
+15–16 are the first ending and 17–18 the second.
+
+```bash
+$PY scripts/music/compare.py --abc $REFS/itwiki_santalucia.abc --ref-bars 1-8 …          # verse
+$PY scripts/music/compare.py --abc $REFS/itwiki_santalucia.abc --ref-bars 9-16 …         # refrain, first ending
+$PY scripts/music/compare.py --abc $REFS/itwiki_santalucia.abc --ref-bars 9-14,17-18 …   # refrain, second ending
+```
+
+A single source, and an unsourced excerpt: nothing to cross-compare it with (John Chambers' tune
+finder and Mutopia have no "Santa Lucia"; the English Wikipedia's article has no score). It is the
+tune as it is generally sung, but its rhythm in bars 1, 3 and 5 (♩ ♩. ♪) and the chromatic
+F–E♮–E♭ of bar 6 have no second witness here. A printed edition (the song is in most Neapolitan
+song albums, in 3/8) would raise it to A.
+
 ## 'O sole mio (Eduardo di Capua, 1898). Grade B
+
+*No longer in the game: the menus play "Santa Lucia" (see [`menu.md`](menu.md)). Kept for the record.*
 
 **Use:** `jc_solemio_201318418.abc --tune 1`, in G with the Neapolitan lyrics: verse 1–16 ("Che
 bella cosa…"), refrain 17–32 ("Ma n'atu sole… 'O sole mio sta 'nfronte a te"), coda 33–36.

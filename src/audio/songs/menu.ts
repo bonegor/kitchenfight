@@ -1,87 +1,81 @@
 /**
- * MENU — "'O sole mio" (music Eduardo di Capua, words Giovanni Capurro, Naples 1898; copyright
- * status in docs/music/menu.md): a sunset serenade for the menus (character select, stage select,
- * shop, encyclopedia).
- * G major. One bar = one 4/4 bar of the reference, counted in 2 (𝅗𝅥 = 80, i.e. the reference's
- * ♩ = 160; 1 bar = 1.5 s); one step = a quarter note of the reference. The melody is verified
- * against jc_solemio_201318418.abc X:1 (docs/music/menu.md).
+ * MENU — "Santa Lucia" (canzone napoletana, published by Teodoro Cottrau, Naples 1849; public
+ * domain everywhere, see docs/music/menu.md): a barcarolle for the menus (character select,
+ * stage select, shop, encyclopedia). A boat rocking in the bay of Naples at dusk.
+ * C major (the reference is in B♭). One bar = one bar of the reference's 3/4 (the song is also
+ * printed in 3/8), ♩ = 96 (1 bar = 1.875 s); one step = an eighth note of the reference. The
+ * melody is verified against the score in the Italian Wikipedia's article on the song
+ * (docs/music/menu.md).
  *
- * Form (reference bars in brackets); the whole form loops (73.5 s):
- *   intro    1 bar           harp D7 arpeggio, bass: the opening, and on every later pass the
- *                            turnaround from the refrain's final G back into the verse
- *   verse   16 bars [1-16]   "Che bella cosa": mandolin tremolo, nylon guitar arpeggios, upright
- *                            bass; soft accordion chords from bar 9; harp glissando into the refrain
- *   chorus  16 bars [17-32]  "'O sole mio": mandolin, guitar, light strings pad, harp
- *   chorus2 16 bars [17-30, coda 35-36]  the refrain again, varied: violin lead, mandolin second
- *                            voice, harp arpeggios, accordion after-beats; ends on the coda's high
- *                            cadence while the bass walks down to the intro's D7
+ * Form (reference bars in brackets); the whole form loops (61.9 s):
+ *   intro    1 bar           harp G7 arpeggio, bass: the opening, and on every later pass the
+ *                            turnaround from the refrain's final C back into the verse
+ *   verse    8 bars [1-8]    "Sul mare luccica": mandolin tremolo, nylon guitar arpeggios in
+ *                            eighths (the rocking of the barcarolle), upright bass
+ *   verse2   8 bars [1-8]    the repeat: soft accordion chords join; harp glissando into the refrain
+ *   chorus   8 bars [9-16]   "Venite all'agile… Santa Lucia!": mandolin, guitar, light strings
+ *                            pad, harp; first ending
+ *   chorus2  8 bars [9-14, 17-18]  the refrain again, varied: violin lead, mandolin second voice,
+ *                            harp arpeggios, accordion after-beats; second ending, while the bass
+ *                            walks down to the intro's G7
  */
 import { arp, comp, hits, mel, pad, type Ev, type Part, type SongDef } from '../sequencer';
 import { noteToMidi } from '../theory';
 
 // ---------------------------------------------------------------------------------------------
-// Melody (one step = a quarter note of the reference)
+// Melody (one step = an eighth note of the reference)
 // ---------------------------------------------------------------------------------------------
 
-/** verse, reference bars 1-16 (@ = phrasing: lean on the top D, relax into the cadence) */
+/**
+ * verse, reference bars 1-8. A note repeated across a syllable or a bar line ("Sul ma-", "l'a-stro",
+ * "l'on-da | pro-", "ven-to" into the repeat) is lifted for a sixteenth and struck again, as a
+ * mandolinist plays a repeated note: in tremolo the two would otherwise run together as one
+ * (`~` keeps the shortened first note in tremolo). @ = phrasing: lean on the top C, relax into
+ * the half cadence.
+ */
 const VERSE = `
-  r:1 D5:1 C5 B4 | A4:2 G4 | G4:1 A4 B4 G4 | F#4:2 E4 |
-  r:1 F#4 G4 A4 | F#4:1 E4 E4:2 | _:1 F#4 G4 A4 | E4:1 D4 D4:2 |
-  r:1 D5 C5 B4 | A4:2 G4 | G4:1 A4 B4 G4 | {G4}F#4:2 E4 |
-  r:1 C5 B4 A4 | D5:1@0.88 B4 A4 G4 | A4:3 B4:1@0.75 | A4:2@0.75 {B4,A4}G4:2@0.72 |`;
+  G4~:1.75 r:0.25 G4:3 C5:1@0.9 | C5:1 B4 B4:4 | F4~:1.75 r:0.25 F4:3 A4:1 | A4:1 G4 G4:4 |
+  E4:2 A4:3@0.88 G4:1 | G4:1 F#4 F4~:3.75 r:0.25 | F4:2 E4 D4 | A4:2@0.8 G4~:3.75@0.76 r:0.25 |`;
 
-/** refrain, reference bars 17-32 (@ = phrasing: the held "Ma n'a-tu" and the C-minor bars a
- *  little warmer, the closing cadence softer). The repeated half notes are two syllables ("mi-o"
- *  in bars 22 and 28, "so-le" in bar 26): the tremolo lifts for a sixteenth and re-strikes, as a
- *  mandolinist plays a repeated note (`~` keeps the shortened first note in tremolo) */
+/** refrain, reference bars 9-16 (first ending): the long D of "bar-chet-ta" is lifted before
+ *  "mi-a" repeats it, and the one before the first "San-ta Lu-ci-a" cadence likewise */
 const REFRAIN = `
-  r:1 G5:1@0.95 G5 F#5 | F#5:1 D5 D5:2 | r:1 F#5 F#5 E5 | {E5}C5:4 |
-  r:1 F#5 F#5 E5 | {E5}C5~:1.75 r:0.25 C5:2 | r:1 A4 B4 C5 | D5:4 |
-  r:3 D5:1 | Eb5~:1.75@0.95 r:0.25 Eb5:2 | r:1 C5 G5:1.5@0.95 Eb5:0.5 | D5~:1.75 r:0.25 D5:2 |
-  r:1 B4 A4 G4@0.84 | D5:4 | r:1 B4 {A4,B4}A4:1.5 F#4:0.5 | G4:4@0.82 |`;
+  E5:2@0.95 D5 C5 | B4:1 A4 D5~:3.75 r:0.25 | D5:2 C5 A4 | F#4:1 G4 C5:4 |
+  E5:1@0.95 C5 C5 G4 G4 E4 | F4:1 D5 D5~:3.75 r:0.25 | D5:2 A4:3 B4:1 | D5:2@0.84 C5:2@0.8 r:2 |`;
 
-/** the refrain on the violin: bar 18 as in X:2 and the 1999 edition (a grace into a held D), and
- *  the coda's high cadence (reference bars 35-36) in place of bars 31-32 */
+/** the refrain on the violin, with the second ending (reference bars 17-18) */
 const REFRAIN_VLN = `
-  r:1 G5:1 G5 F#5 | {F#5}D5:2 D5 | r:1 F#5 F#5 E5 | {E5}C5:4 |
-  r:1 F#5 F#5 E5 | {E5}C5:2 C5 | r:1 A4 B4 C5 | D5:4 |
-  r:3 D5:1 | Eb5:2 Eb5 | r:1 C5 G5:1.5 Eb5:0.5 | D5:2 D5 |
-  r:1 B4 A4 G4 | D5:4 | r:1 D5 B5:1.5 A5:0.5 | G5:4 |`;
+  E5:2 D5 C5 | B4:1 A4 D5:4 | D5:2 C5 A4 | F#4:1 G4 C5:4 |
+  E5:1 C5 C5 G4 G4 E4 | F4:1 D5 D5:4 | D5:2 E5:3 D5:1 | D5:2 C5:2 r:2 |`;
 
-/** mandolin second voice under the violin: sixths, then thirds; the 7ths resolve down */
+/** mandolin second voice under the violin: sixths and thirds below; it rests while the violin
+ *  runs down the arpeggio of "San-ta Lu-", and the last bar's 7th–6th resolves F–E under D–C */
 const SECONDA = `
-  r:1 B4:1 B4 A4 | B4:4 | r:1 A4:1 A4 G4 | A4:4 |
-  r:1 A4:1 A4 G4 | A4:4 | r:1 F#4:1 G4 A4 | B4:4 |
-  r:3 B4:1 | C5:4 | r:1 Eb4:1 Eb5:1.5 C5:0.5 | B4:4 |
-  r:1 G4:1 F#4 E4 | F#4:4 | r:1 F#4:1 D5:1.5 C5:0.5 | B4:4 |`;
+  G4:2 F4 E4 | G4:1 F4 B4:4 | F4:2 E4 F4 | D#4:1 E4 E4:4 |
+  r:6 | D4:1 F4 F4:4 | B4:2 C5:3 B4:1 | F4:2 E4:2 r:2 |`;
 
 // ---------------------------------------------------------------------------------------------
-// Harmony (the reference's chord symbols; G7 added on the way to C minor) and bass lines
+// Harmony and bass lines
 // ---------------------------------------------------------------------------------------------
 
-const V_CH = 'G:4 | G:4 | G:4 | Am:4 | Am:4 | D7:4 | D7:4 | G:4 | G:4 | G:4 | G:4 | Am:4 | Am:4 | G:4 | D7:4 | G:4';
-const R_CH = 'G:4 | G:4 | G:4 | Am:4 | Am:4 | Am:4 | D7:4 | G:4 | G:2 G7:2 | Cm:4 | Cm:4 | G:4 | G:4 | D7:4 | D7:4 | G:4';
+/** the tune's plain harmony: tonic and dominant, with A7–Dm for "placida è l'onda" (the tune's
+ *  chromatic G–F♯–F runs over the Dm) and ii–V–I into each "Santa Lucia" */
+const V_CH = 'C:6 | G7:6 | G7:6 | C:6 | A7:6 | Dm:6 | G7:6 | C:6';
+const R_CH = 'C:6 | G7:6 | Dm:4 G7:2 | C:6 | C:6 | Dm:6 | G7:6 | C:6';
 
-/** upright bass in two (root / fifth, inversions G/B, Cm/Eb, D7/F#; approach notes) */
+/** upright bass: the bar's root, then its fifth or third on the last beat (a barcarolle's
+ *  long–short); inversions keep the line moving by step where the harmony stays */
 const V_BASS = `
-  G2:2 D2 | G2:2 D2 | G2:2 B2 | A2:2 E2 |
-  A2:2 C3 | D3:2 A2 | F#2:2 A2 | G2:2 D2:1 F#2 |
-  G2:2 D2 | G2:2 D2 | G2:2 B2 | A2:2 E2 |
-  A2:2 E2 | B2:2 G2 | D2:2 F#2 | G2:2 D2 |`;
-/** refrain: the C-minor bars resolve to a root-position G on "mi-o" (ref 28); the bass leaves
- *  E♭ by a leap while the tune steps E♭–D, so the outer voices move in no parallel octaves */
+  C2:4 G2:2 | G2:4 D3:2 | G2:4 B2:2 | C3:4 G2:2 |
+  A2:4 C#3:2 | D3:4 A2:2 | G2:4 B2:2 | C3:4 G2:2 |`;
 const R_BASS = `
-  G2:2 D2 | G2:2 D2 | G2:2 B2 | A2:2 E2 |
-  A2:2 E2 | A2:2 C3 | D3:2 A2 | G2:2 D2 |
-  G2:2 B2 | C3:2 G2 | C3:2 Eb3 | G2:2 D3 |
-  B2:2 G2 | D2:2 F#2 | A2:2 D2 | G2:2 D2 |`;
-/** second refrain: approach notes into ref 25, and the last bar walks down G–F♯–E to the D of
- *  the intro, which turns the loop round into the verse */
+  C3:4 G2:2 | G2:4 B2:2 | D3:4 G2:2 | C3:4 E2:2 |
+  C2:4 E2:2 | D2:4 F2:2 | G2:4 B2:2 | C3:4 G2:2 |`;
+/** second refrain: the last bar walks down C–B–A to the G of the intro, which turns the loop
+ *  round into the verse */
 const R_BASS2 = `
-  G2:2 D2 | G2:2 D2 | G2:2 B2 | A2:2 E2 |
-  A2:2 E2 | A2:2 C3 | D3:2 A2 | G2:2 D2:1 F#2 |
-  G2:2 B2 | C3:2 G2 | C3:2 Eb3 | G2:2 D3 |
-  B2:2 G2 | D2:2 F#2 | A2:2 D2 | G2:2 F#2:1 E2 |`;
+  C3:4 G2:2 | G2:4 B2:2 | D3:4 G2:2 | C3:4 E2:2 |
+  C2:4 E2:2 | D2:4 F2:2 | G2:4 B2:2 | C3:2 B2 A2 |`;
 
 const bassV = mel('bass', V_BASS, { vel: 0.72 });
 const bassR = mel('bass', R_BASS, { vel: 0.75 });
@@ -147,8 +141,8 @@ const gliss =
     const dt = dur / notes.length;
     return notes.map((m, i) => ({ s: at + i * dt, d: ringSteps, m, v: v0 + ((v1 - v0) * i) / Math.max(1, notes.length - 1), ch }));
   };
-/** glissandi over the G chord: pentatonic pedal setting (no F#/C rubbing against the held G/B) */
-const G_PENTA = pedals('G A B D E');
+/** glissandi over the C chord: pentatonic pedal setting (no F/B rubbing against the held C/E) */
+const C_PENTA = pedals('C D E G A');
 
 /** rolled chord: notes one after another every `dt` steps, all held until step `until` */
 const roll = (ch: string, at: number, notes: string[], dt: number, until: number, v: number): Part =>
@@ -158,33 +152,32 @@ const roll = (ch: string, at: number, notes: string[], dt: number, until: number
   );
 
 // ---------------------------------------------------------------------------------------------
-// Accompaniment patterns (4 steps per bar; the bass plays the two beats)
+// Accompaniment patterns (6 steps per bar; the bass plays the first and the last beat)
 // ---------------------------------------------------------------------------------------------
 
-/** nylon guitar: chord tones in eighths between the bass notes (with its own low note in the
- *  refrain, voiced from D3 up so it never sits under the bass: D7 = D3 F♯3 C4, the 5th-fret grip) */
-const GTR_V = 'r:0.5 1 2 3 r 1 2 3';
-const GTR_C = '0:0.5 1 2 3 r 1 2 3';
+/** nylon guitar: chord tones rocking up and back in eighths after the bass note (with its own low
+ *  note in the refrain, voiced from D3 up so it never sits under the bass) */
+const GTR_V = 'r:1 1 2 3 2 1';
+const GTR_C = '0:1 1 2 3 2 1';
 /** harp: one sweep up and back per bar */
-const HARP_C = '0:0.5 1 2 3 4 3 2 1';
-/** harp hand shapes in the second refrain (low → high): D7 in root position with its fifth, so no
- *  C–D second rubs in the bass register and nothing sits under the bass's D3 */
-const HARP_SHAPES: Record<string, string> = { G: 'B2 D3 G3', G7: 'B2 F3 G3', Am: 'A2 C3 E3', Cm: 'C3 Eb3 G3', D7: 'D3 F#3 A3 C4' };
-/** accordion after-beats */
-const ACC_PA = "r:1 c':1 r:1 c':1";
+const HARP_C = '0:1 1 2 3 2 1';
+/** harp hand shapes in the second refrain (low → high), none under the bass's D3 */
+const HARP_SHAPES: Record<string, string> = { C: 'E3 G3 C4', G7: 'D3 F3 B3', Dm: 'D3 F3 A3' };
+/** accordion after-beats: the second and third beats of the bar */
+const ACC_PA = "r:2 c':2 c':2";
 
 export const menu: SongDef = {
   id: 'menu',
-  bpm: 80,
+  bpm: 96,
   stepsPerBeat: 2,
-  barSteps: 4,
-  scale: 'G major',
-  gainDb: 1.3,
+  barSteps: 6,
+  scale: 'C major',
+  gainDb: 1.6,
   humanize: 0.007,
   reverb: { rt60: 1.9, size: 1.15, damp: 0.45, predelay: 0.024, er: 0.3, hp: 240, lp: 6500, wet: 1.6 },
   channels: {
     mand: { inst: 'mandolin', gain: -2.4, pan: -0.1, send: 0.22, hum: 0.6 },
-    vln: { inst: 'violin', gain: -4.9, pan: 0.08, send: 0.28 },
+    vln: { inst: 'violin', gain: -6.4, pan: 0.08, send: 0.28 },
     mandH: { inst: 'mandolin', gain: -8.2, pan: -0.3, send: 0.24 },
     gtr: { inst: 'guitar', gain: -8, pan: 0.3, send: 0.18 },
     harp: { inst: 'harp', gain: -8, pan: -0.32, send: 0.3 },
@@ -196,46 +189,55 @@ export const menu: SongDef = {
   sections: {
     intro: {
       bars: 1,
-      chords: 'D7:4',
-      parts: [roll('harp', 0, ['D3', 'F#3', 'A3', 'C4', 'D4', 'F#4', 'A4', 'C5'], 0.5, 4, 0.75), mel('bass', 'D2:2 r:1 F#2:1 |', { vel: 0.7 })],
+      chords: 'G7:6',
+      parts: [roll('harp', 0, ['G3', 'B3', 'D4', 'F4', 'G4', 'B4', 'D5', 'F5'], 0.75, 6, 0.75), mel('bass', 'G2:4 B2:2 |', { vel: 0.7 })],
     },
     verse: {
-      bars: 16,
+      bars: 8,
       chords: V_CH,
       parts: [
         mel('mand', VERSE, { vel: 0.8, tremMin: 2 }),
-        ringOn(arp('gtr', GTR_V, { lo: 'B2', hi: 'A3', n: 3, vel: 0.55 }), 2, bassV),
+        ringOn(arp('gtr', GTR_V, { lo: 'B2', hi: 'A3', n: 3, vel: 0.55 }), 3, bassV),
         bassV,
-        pad('acc', { lo: 'D3', hi: 'C4', n: 3, vel: 0.45, from: 8, to: 15 }),
-        gliss('harp', G_PENTA, 15 * 4 + 2, 'D3', 'D5', 2, 0.35, 0.65),
+      ],
+    },
+    verse2: {
+      bars: 8,
+      chords: V_CH,
+      parts: [
+        mel('mand', VERSE, { vel: 0.84, tremMin: 2 }),
+        ringOn(arp('gtr', GTR_V, { lo: 'B2', hi: 'A3', n: 3, vel: 0.55 }), 3, bassV),
+        bassV,
+        pad('acc', { lo: 'D3', hi: 'C4', n: 3, vel: 0.45 }),
+        gliss('harp', C_PENTA, 7 * 6 + 3, 'G3', 'G5', 3, 0.35, 0.65),
       ],
     },
     chorus: {
-      bars: 16,
+      bars: 8,
       chords: R_CH,
       parts: [
         mel('mand', REFRAIN, { vel: 0.9, tremMin: 2 }),
-        ringOn(arp('gtr', GTR_C, { lo: 'D3', hi: 'D4', n: 3, vel: 0.55 }), 2, bassR),
+        ringOn(arp('gtr', GTR_C, { lo: 'D3', hi: 'D4', n: 3, vel: 0.55 }), 3, bassR),
         bassR,
         pad('str', { lo: 'A3', hi: 'G4', n: 3, vel: 0.4 }),
-        roll('harp', 0, ['G3', 'D4', 'G4', 'B4'], 0.125, 4, 0.6),
-        roll('harp', 8 * 4 + 1, ['G3', 'B3', 'D4', 'F4'], 0.5, 8 * 4 + 4, 0.5),
-        gliss('harp', G_PENTA, 15 * 4 + 2, 'G3', 'G5', 2, 0.35, 0.65),
+        roll('harp', 0, ['C4', 'G4', 'C5', 'E5'], 0.125, 6, 0.6),
+        roll('harp', 4 * 6, ['C3', 'G3', 'E4', 'G4'], 0.125, 5 * 6, 0.55),
+        gliss('harp', C_PENTA, 7 * 6 + 4, 'C4', 'C6', 2, 0.35, 0.65),
       ],
     },
     chorus2: {
-      bars: 16,
+      bars: 8,
       chords: R_CH,
       parts: [
         mel('vln', REFRAIN_VLN, { vel: 0.85 }),
         mel('mandH', SECONDA, { vel: 0.62, tremMin: 2 }),
-        ringOn(shapeArp('harp', HARP_C, HARP_SHAPES, 0.55), 4, bassR2),
-        comp('accC', ACC_PA, { lo: 'F#3', hi: 'E4', n: 3, vel: 0.5 }),
+        ringOn(shapeArp('harp', HARP_C, HARP_SHAPES, 0.55), 6, bassR2),
+        comp('accC', ACC_PA, { lo: 'E3', hi: 'D4', n: 3, vel: 0.5 }),
         bassR2,
         pad('str', { lo: 'A3', hi: 'G4', n: 3, vel: 0.3 }),
       ],
     },
   },
-  form: ['intro', 'verse', 'chorus', 'chorus2'],
+  form: ['intro', 'verse', 'verse2', 'chorus', 'chorus2'],
   loopFrom: 0,
 };
