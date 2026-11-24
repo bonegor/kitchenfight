@@ -51,6 +51,8 @@ export class Input {
     window.addEventListener('blur', () => {
       this.keys.clear();
       this.heldFromGame.clear();
+      // an app switch or a system gesture can take a finger without ever sending its touchend
+      this.releaseTouch();
     });
     window.addEventListener('mousemove', () => this.setDevice('mouse'), { passive: true });
     window.addEventListener('mousedown', () => this.setDevice('mouse'), { passive: true });
@@ -99,8 +101,12 @@ export class Input {
     this.setDevice('touch');
     if (!this.joystickEnabled) return;
     e.preventDefault();
+    // the stick's finger is no longer on the glass (its touchend was lost): the new one takes over
+    if (this.touchId !== null && !Array.from(e.touches).some((t) => t.identifier === this.touchId)) this.releaseTouch();
     if (this.touchId !== null) return;
-    const t = e.changedTouches[0];
+    this.adoptTouch(e.changedTouches[0]);
+  }
+  private adoptTouch(t: Touch) {
     this.touchId = t.identifier;
     this.touchActive = true;
     this.touchOX = this.touchX = t.clientX;
@@ -124,12 +130,17 @@ export class Input {
     }
   }
   private onTouchEnd(e: TouchEvent) {
+    let lifted = false;
     for (const t of Array.from(e.changedTouches)) {
       if (t.identifier === this.touchId) {
         this.touchId = null;
         this.touchActive = false;
+        lifted = true;
       }
     }
+    // switching thumbs: a finger already resting on the play field takes the stick over, centred
+    // where it is (targetTouches: a finger on a button is not steering)
+    if (lifted && this.joystickEnabled && e.targetTouches.length) this.adoptTouch(e.targetTouches[0]);
   }
 
   releaseTouch() {

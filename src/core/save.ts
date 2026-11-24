@@ -9,6 +9,9 @@ export interface Settings {
   flashes: boolean;
   bubbles: boolean;
   quality: 'high' | 'low';
+  /** the quality is settled: the player set it by hand, or the automatic switch to low was tried and
+   *  did not help (a screen capped at 30 fps). The automatic switch leaves it alone from then on. */
+  qualityLocked: boolean;
   showFps: boolean;
 }
 
@@ -102,6 +105,7 @@ export function defaultSave(): SaveData {
       flashes: !calm,
       bubbles: true,
       quality: 'high',
+      qualityLocked: false,
       showFps: false,
     },
   };

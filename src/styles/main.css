@@ -29,6 +29,7 @@ html, body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none; /* iOS: no "save image" sheet on a long press on a sprite */
   -webkit-tap-highlight-color: transparent;
   font-family: var(--font-ui);
   color: var(--ink);
@@ -728,7 +729,10 @@ table.dmg td.star { color: var(--gold-d); font-size: 18px; -webkit-text-stroke: 
   .levelup .lvl-title { font-size: 30px; line-height: 1.25; }
   .levelup .choices { order: 1; flex: none; width: 100%; }
   .lvl-actions { flex-wrap: nowrap; gap: 10px; }
+  /* short screens: the English gloss sits beside the Italian label (without it Rimescola, Salta and Via! are a guess)
+     where the row still fits beside the title; narrower than that it would push the third card off the screen */
   .lvl-actions .btn > div { display: none; }
+  @media (min-width: 800px) { .lvl-actions .btn > div { display: inline; margin: 0 0 0 7px !important; white-space: nowrap; } }
   .lvl-actions .btn .badge { top: -7px; right: -8px; min-width: 20px; height: 20px; padding: 0 5px; font-size: 12px; line-height: 16px; }
   .choice { padding: 4px 10px 4px 8px; }
   .choice .evo-hint { padding-top: 3px; }
@@ -875,7 +879,7 @@ table.dmg td.star { color: var(--gold-d); font-size: 18px; -webkit-text-stroke: 
   .results .stat-box .v { font-size: 21px; }
   .results .panel-foot { padding: 6px 12px 10px; }
   .results .panel-foot .btn { font-size: 18px; padding: 6px 18px 7px; }
-  .results .panel-foot .btn > div { display: none; }
+  .results .panel-foot .btn > div { display: inline; margin: 0 0 0 7px !important; white-space: nowrap; }
   .unlock { padding: 4px 10px; }
   .unlock img { width: 34px; height: 34px; }
   .unlock img.dish { width: 51px; }
@@ -886,7 +890,7 @@ table.dmg td.star { color: var(--gold-d); font-size: 18px; -webkit-text-stroke: 
   .story .story-quote { font-size: 22px !important; margin: 4px; }
   .story .panel-foot { padding: 6px 12px 10px; }
   .story .panel-foot .btn.big { font-size: 22px; padding: 7px 22px; }
-  .story .panel-foot .btn > div { display: none; }
+  .story .panel-foot .btn > div { display: inline; margin: 0 0 0 7px !important; white-space: nowrap; }
   /* Il Menù and Il Ricettario: compact head and foot */
   .menu-panel .panel-head, .coll-panel .panel-head { padding: 6px 14px 2px; }
   .menu-panel .panel-head h2, .coll-panel .panel-head h2 { font-size: 30px; }
@@ -895,7 +899,7 @@ table.dmg td.star { color: var(--gold-d); font-size: 18px; -webkit-text-stroke: 
   .coll-panel .tab { font-size: 14px; padding: 4px 9px; }
   .menu-panel .panel-foot, .coll-panel .panel-foot { padding: 4px 10px 8px; }
   .menu-panel .panel-foot .btn, .coll-panel .panel-foot .btn { font-size: 17px; padding: 5px 16px 6px; }
-  .menu-panel .panel-foot .btn > div, .coll-panel .panel-foot .btn > div { display: none; }
+  .menu-panel .panel-foot .btn > div, .coll-panel .panel-foot .btn > div { display: inline; margin: 0 0 0 7px !important; white-space: nowrap; }
   .coll-list.dishes { gap: 6px; }
   .coll-item.dish img { height: 40px; }
   .rc-art { width: 105px; height: 70px; }

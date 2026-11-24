@@ -17,6 +17,7 @@ import { loadSave, writeSave, resetSave, SaveData } from './core/save';
 import { Run, RunHooks } from './game/run';
 import { Renderer } from './game/render';
 import { UI } from './ui/ui';
+import { installMultiTouchTaps } from './ui/dom';
 import { stageById, STAGES, isDishUnlocked, refreshUnlocks } from './game/stages';
 import { charById, CHARACTERS, refreshChefs } from './game/passives';
 import { WEAPONS, BASE_WEAPON_IDS } from './game/weapons';
@@ -54,18 +55,32 @@ class App {
   bossMusic = false;
   private slowT = 0;
   private autoLowDone = false;
+  /** the frame rate at high quality when the low quality went on trial (0: no trial running) */
+  private trialFps = 0;
+  private wakeLock: { release(): Promise<void> } | null = null;
 
   constructor() {
     (window as any).__kf = this; // handy for debugging & automated playtests
     this.applySettings();
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.run && this.run.state === 'playing') this.ui.showPause();
+      if (!document.hidden) this.keepAwake(); // the browser drops a wake lock when the tab is hidden
+    });
+    // a controller that runs flat or falls asleep mid-run must not leave the chef standing in the crowd
+    window.addEventListener('gamepaddisconnected', () => {
+      if (this.run && this.run.state === 'playing' && this.input.device === 'gamepad') this.ui.showPause();
+    });
+    // Esc in fullscreen belongs to the browser: it leaves fullscreen and no key event arrives. Pause all the same
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && this.run && this.run.state === 'playing') this.ui.showPause();
     });
     window.addEventListener('blur', () => {
       if (this.run && this.run.state === 'playing') this.ui.showPause();
     });
     // the canvas swallows touches for the joystick; UI elements sit above it
     document.addEventListener('contextmenu', (e) => e.preventDefault());
+    // ...and a button tapped while the steering thumb is still down must answer (once: #ui outlives a save reset)
+    installMultiTouchTaps(document.getElementById('ui')!);
     // (re)unlock audio on any user gesture — iOS Safari needs touchend/click
     for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, () => audio.unlock(), { passive: true });
     requestAnimationFrame((t) => this.frame(t));
@@ -77,11 +92,15 @@ class App {
     // music renders in a worker and can start before the first gesture
     audio.preload(['title', 'menu']).catch(() => undefined);
     try {
-      await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]);
-      await Promise.all([
-        document.fonts.load("20px 'Lilita One'"),
-        document.fonts.load("20px 'Lobster'"),
-      ]).catch(() => undefined);
+      // all of it against the clock: a font request that stalls must not hold the loading bar at 0 %
+      const fonts = async () => {
+        await document.fonts.ready;
+        await Promise.all([
+          document.fonts.load("20px 'Lilita One'"),
+          document.fonts.load("20px 'Lobster'"),
+        ]);
+      };
+      await Promise.race([fonts().catch(() => undefined), new Promise((r) => setTimeout(r, 2500))]);
     } catch {
       /* fonts are optional */
     }
@@ -120,6 +139,61 @@ class App {
       r.fx.numbersEnabled = s.damageNumbers;
       r.fx.bubblesEnabled = r === this.attract ? false : s.bubbles;
     }
+  }
+
+  /** Keep the screen on during a run: a controller is not a touch or a key, and a display that sleeps mid-run ends it. */
+  private keepAwake() {
+    if (this.wakeLock || !this.run || document.hidden) return;
+    const wl = (navigator as any).wakeLock;
+    if (!wl?.request) return;
+    Promise.resolve()
+      .then(() => wl.request('screen'))
+      .then((lock: any) => {
+        if (!this.run) return void lock.release().catch(() => undefined);
+        this.wakeLock = lock;
+        lock.addEventListener?.('release', () => {
+          if (this.wakeLock === lock) this.wakeLock = null;
+        });
+      })
+      .catch(() => undefined); // not allowed here (battery saver, an iframe without the permission): play on
+  }
+
+  private letSleep() {
+    this.wakeLock?.release().catch(() => undefined);
+    this.wakeLock = null;
+  }
+
+  /**
+   * Performance mode on slow devices: when the frame rate stays low, try the low quality, and keep
+   * it only if it helps. A screen capped at 30 fps (a phone saving power, a 30 Hz display) is not
+   * slow: lower quality cannot lift a cap, it would only blur the picture. A quality the player
+   * set by hand, or one this trial has settled, is left alone (Settings.qualityLocked).
+   */
+  private autoQuality(run: Run, dt: number) {
+    const s = this.save.settings;
+    if (this.autoLowDone || s.qualityLocked || run.state !== 'playing') return;
+    if (this.trialFps === 0) {
+      if (s.quality !== 'high') return;
+      this.slowT = this.fps < 36 ? this.slowT + dt : Math.max(0, this.slowT - dt * 2);
+      if (this.slowT <= 5) return;
+      this.trialFps = this.fps;
+      this.slowT = 0;
+      s.quality = 'low';
+      this.applySettings();
+      return;
+    }
+    // on trial: four seconds at low quality, then the verdict
+    this.slowT += dt;
+    if (this.slowT < 4) return;
+    this.autoLowDone = true;
+    const helped = this.fps > this.trialFps * 1.15;
+    if (helped) this.ui.toast('Graphics set to low for a smoother game. Change it in Settings.', 'info');
+    else {
+      s.quality = 'high';
+      s.qualityLocked = true; // tried, no gain: not again in the next session
+    }
+    this.applySettings();
+    this.persist();
   }
 
   toggleFullscreen() {
@@ -247,15 +321,25 @@ class App {
       // the dish, plated, with its real ingredients (held: nothing cuts it short but a boss)
       this.ui.dishBanner(run);
       if (this.save.runs === 0) {
-        const touch = matchMedia('(pointer: coarse)').matches;
+        // (a touch-screen laptop reports a fine pointer: what the player used to get here counts too)
+        const touch = this.input.device === 'touch' || matchMedia('(pointer: coarse)').matches;
+        // One thing at a time, each when it is of use: the first half minute also names the dish's
+        // first intruders, and the tip about baskets waits for the first elite that carries one (2:30).
         const tips: [number, string][] = [
           [2.6, touch ? 'Drag anywhere to move. Your weapons fire on their own!' : 'Move with WASD or the arrow keys. Your weapons fire on their own!'],
-          [8, 'Defeated enemies drop green, red and white XP. Pick it up to level up.'],
-          [16, 'Smash crates and flour sacks — they hide food and coins.'],
-          [26, 'Max a weapon + own its passive, then open a picnic basket to EVOLVE it.'],
+          [9, 'Defeated enemies drop green, red and white XP. Pick it up to level up.'],
+          [34, 'Smash crates and flour sacks — they hide food and coins.'],
+          [140, 'Max a weapon + own its passive, then open a picnic basket to EVOLVE it.'],
         ];
-        for (const [t, msg] of tips) setTimeout(() => { if (this.run === run && run.state !== 'dead') this.ui.toast(msg, 'info'); }, t * 1000);
+        // on the run's own clock: a tip does not come up behind a level-up or the pause screen
+        for (const [t, msg] of tips) run.schedule(t, () => { if (this.run === run && run.state !== 'dead') this.ui.toast(msg, 'info'); });
       }
+      this.keepAwake();
+    }).catch((err) => {
+      // the menu is already gone: never leave the player on an empty screen
+      console.error(err);
+      this.run = null;
+      this.toTitle();
     });
   }
 
@@ -298,6 +382,7 @@ class App {
     this.ui.showResults(run, victory, unlocks, newRecord && run.time > 30, fresh[0]);
     this.mode = 'menu';
     this.run = null;
+    this.letSleep();
     this.startAttract();
   }
 
@@ -306,6 +391,7 @@ class App {
     this.ui.closeOverlay();
     this.ui.removeHud();
     this.run = null;
+    this.letSleep();
     this.mode = 'menu';
     if (!this.attract) this.startAttract();
     this.ui.showTitle();
@@ -391,16 +477,7 @@ class App {
       else if (inp.consume('pause') && run.state === 'playing') this.ui.showPause();
       run.input = inp;
       // auto performance mode on slow devices
-      if (!this.autoLowDone && run.state === 'playing' && this.save.settings.quality === 'high') {
-        this.slowT = this.fps < 36 ? this.slowT + dt : Math.max(0, this.slowT - dt * 2);
-        if (this.slowT > 5) {
-          this.autoLowDone = true;
-          this.save.settings.quality = 'low';
-          this.applySettings();
-          this.persist();
-          this.ui.toast('Performance mode on — change it in Settings.', 'info');
-        }
-      }
+      this.autoQuality(run, dt);
       this.renderer.updateCamera(run, step);
       run.update(step);
       this.renderer.render(run, step, inp, this.ui.hudCover);

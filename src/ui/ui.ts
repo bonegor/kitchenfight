@@ -818,7 +818,8 @@ export class UI {
       pause,
       fps,
     );
-    if (matchMedia('(pointer: coarse)').matches) hud.classList.add('touch');
+    // a touch screen anywhere (a laptop with one reports a fine pointer), or touches already used to get here
+    if (matchMedia('(any-pointer: coarse)').matches || this.app.input.device === 'touch') hud.classList.add('touch');
     this.root.appendChild(hud);
     this.hud = hud;
     this.toastsEl = toasts;
@@ -1953,6 +1954,7 @@ export class UI {
     const quality = h('div', { class: 'toggle' + (s.quality === 'high' ? ' on' : ''), 'data-nav': '' });
     quality.addEventListener('click', () => {
       s.quality = s.quality === 'high' ? 'low' : 'high';
+      s.qualityLocked = true; // the player's own choice: the automatic switch leaves it alone
       quality.classList.toggle('on', s.quality === 'high');
       this.app.applySettings();
       this.app.persist();
@@ -1980,7 +1982,8 @@ export class UI {
         ),
         h('div', { class: 'panel-foot' },
           this.btn('◀ Fatto', 'green', back, 'Done', { 'data-nav-default': '' }),
-          this.btn('⛶ Fullscreen', 'cream small', () => this.app.toggleFullscreen(), 'Toggle'),
+          // not where it cannot work (iPhone Safari, an embed without the permission): a button that does nothing looks broken
+          document.fullscreenEnabled || (document as any).webkitFullscreenEnabled ? this.btn('⛶ Fullscreen', 'cream small', () => this.app.toggleFullscreen(), 'Toggle') : null,
           !asOverlay ? this.btn('Reset', 'dark small', () => this.confirm('Erase ALL progress (coins, unlocks, records)?', () => { this.app.resetSave(); }, () => this.showSettings(back)), 'Erase save') : null,
         ),
       ),

@@ -225,3 +225,47 @@ export class Nav {
     return false;
   }
 }
+
+/**
+ * A second finger's tap is a click too.
+ *
+ * Browsers turn only the primary pointer's tap into a click. On a touch screen the steering thumb
+ * is nearly always down: a tap on the pause button with the other hand, or on a level-up card
+ * that opened under a thumb still resting on the glass, would do nothing until that thumb lifts.
+ * This turns a short, still tap of any non-primary touch on an element inside `root` into a click
+ * on it. A browser that does send its own click for such a tap is kept from activating twice.
+ */
+export function installMultiTouchTaps(root: HTMLElement) {
+  const TAP_MS = 700, TAP_MOVE = 14, ECHO_MS = 600;
+  const down = new Map<number, { x: number; y: number; t: number; el: Element }>();
+  let sent: { el: Element; t: number } | null = null;
+  root.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' || e.isPrimary || !(e.target instanceof Element)) return;
+    down.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), el: e.target });
+  }, true);
+  const up = (e: PointerEvent) => {
+    const d = down.get(e.pointerId);
+    if (!d) return;
+    down.delete(e.pointerId);
+    if (e.type !== 'pointerup') return;
+    const now = performance.now();
+    if (now - d.t > TAP_MS || Math.hypot(e.clientX - d.x, e.clientY - d.y) > TAP_MOVE) return;
+    // the finger must lift on what it pressed (a press that slid off a button is not a tap on it)
+    const at = document.elementFromPoint(e.clientX, e.clientY);
+    if (!at || !root.contains(at) || !(d.el === at || d.el.contains(at) || at.contains(d.el))) return;
+    if (!(d.el instanceof HTMLElement) || !d.el.isConnected) return;
+    sent = { el: d.el, t: now };
+    d.el.click();
+  };
+  // on the window: a touch's pointerup goes to the element it went down on, wherever it lifts
+  window.addEventListener('pointerup', up, true);
+  window.addEventListener('pointercancel', up, true);
+  root.addEventListener('click', (e) => {
+    if (!e.isTrusted || !sent || !(e.target instanceof Node)) return;
+    const echo = performance.now() - sent.t < ECHO_MS && (sent.el === e.target || sent.el.contains(e.target) || e.target.contains(sent.el));
+    if (echo) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+  }, true);
+}
