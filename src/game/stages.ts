@@ -19,6 +19,7 @@ import { RECIPES, recipeById, intruderIn, type Course, type RecipeDef } from './
 import type { StageAmbient } from '../gfx/stageenv';
 import { ELITE_DMG, ENEMIES, GARLIC_BUFF, meanClump, REGULAR_ENEMY_IDS, SHOT_DMG, SPEED_JITTER, touchGrowth, type EnemyDef } from './enemies';
 import { baseStats, CHEF_SPEED } from './types';
+import { formatTime } from '../core/math';
 
 export interface WaveMinute {
   /** [enemyId, weight] */
@@ -43,8 +44,12 @@ export interface StageEvent {
   index?: number;
 }
 
-/** Unlock rule: null = from the start; anyOf = win any of these dishes; wins = win N different dishes. */
-export type UnlockRule = null | { anyOf: string[] } | { wins: number };
+/**
+ * Unlock rule: null = from the start; anyOf = win any of these dishes; wins = win N different dishes.
+ * anyOf with `survive` (seconds) asks for less than a win: lasting that long in one of the dishes is
+ * enough (a win, 15:00, always is).
+ */
+export type UnlockRule = null | { anyOf: string[]; survive?: number } | { wins: number };
 
 /** Environment variant: overrides of the env's ambient + a few extra decor props. */
 export interface StageVariant {
@@ -486,7 +491,7 @@ const SPECS: StageSpec[] = [
   },
   // ------------------------------------------------------------------ 2 · Primi Romani
   {
-    id: 'carbonara', env: 'kitchen', tier: 'T2', bosses: ['b_influencer', 'b_alfredo', 'b_panna'], unlock: { anyOf: ['pomodoro'] }, accent: '#f2b632',
+    id: 'carbonara', env: 'kitchen', tier: 'T2', bosses: ['b_influencer', 'b_alfredo', 'b_panna'], unlock: { anyOf: ['pomodoro'], survive: 600 }, accent: '#f2b632',
     variant: { label: 'warm', tint: '#ffe6b0', darkness: 0.14, darkColor: '#2a160c', vignette: 0.4, particles: 'flour', decor: 'pantry' },
     minutes: [
       M([['piselli', 2], ['bacon', 2]]),
@@ -1026,7 +1031,7 @@ export const LEGACY_STAGE_MAP: Record<string, string[]> = {
   foodcourt: ['foodcourt'],
 };
 
-type WinsSource = { records: Record<string, { wins: number } | undefined> };
+type WinsSource = { records: Record<string, { wins: number; bestTime?: number } | undefined> };
 
 /** Has this dish been won (legacy record ids that map to it count too)? */
 export function dishWon(save: WinsSource, id: string): boolean {
@@ -1044,7 +1049,10 @@ export function dishesWon(save: WinsSource): number {
 export function unlockRuleMet(save: WinsSource, st: StageDef): boolean {
   const u = st.unlock;
   if (!u) return true;
-  if ('anyOf' in u) return u.anyOf.some((id) => dishWon(save, id));
+  if ('anyOf' in u) {
+    const t = u.survive;
+    return u.anyOf.some((id) => dishWon(save, id) || (t !== undefined && (save.records[id]?.bestTime ?? 0) >= t));
+  }
   return dishesWon(save) >= u.wins;
 }
 
@@ -1068,11 +1076,14 @@ export function refreshUnlocks(save: WinsSource & { unlockedStages: string[] }):
   return out;
 }
 
-/** "Win Carbonara to unlock" / "Win Alfredo or Amatriciana to unlock" / "Win 6 different dishes". */
+/** "Win Carbonara to unlock" / "Win Alfredo or Amatriciana to unlock" / "Survive 10:00 in Pomodoro to unlock" / "Win 6 different dishes". */
 export function unlockText(st: StageDef): string {
   const u = st.unlock;
   if (!u) return '';
-  if ('anyOf' in u) return 'Win ' + u.anyOf.map((id) => stageById(id).name).join(' or ') + ' to unlock';
+  if ('anyOf' in u) {
+    const names = u.anyOf.map((id) => stageById(id).name).join(' or ');
+    return u.survive !== undefined ? `Survive ${formatTime(u.survive)} in ${names} to unlock` : `Win ${names} to unlock`;
+  }
   return `Win ${u.wins} different dishes to unlock`;
 }
 

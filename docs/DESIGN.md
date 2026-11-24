@@ -33,7 +33,7 @@ The proper recipes, the intruders and their sources are in [RECIPES.md](RECIPES.
 | # | Dish (id) | Course | Environment · variant | Mid-bosses 5:00 / 10:00 | Final boss (15:00) | Unlock |
 |---|-----------|--------|-----------------------|-------------------------|--------------------|--------|
 | 1 | **Spaghetti al Pomodoro** (`pomodoro`) | Le Basi | La Cucina · morning | Lo Scatolone / Il Microonde Maledetto | Il Barone del Ketchup | start |
-| 2 | **Spaghetti alla Carbonara** (`carbonara`) | Primi Romani | La Cucina · warm | L'Influencer della Padella Unica / Il Barattolo Alfredo | Il Colosso di Panna | win the Pomodoro |
+| 2 | **Spaghetti alla Carbonara** (`carbonara`) | Primi Romani | La Cucina · warm | L'Influencer della Padella Unica / Il Barattolo Alfredo | Il Colosso di Panna | survive 10:00 in the Pomodoro |
 | 3 | **Fettuccine Alfredo** (`alfredo`) | Primi Romani | La Trattoria · lunch | Il Microonde Maledetto / Il Colosso di Panna | Il Barattolo Alfredo | win the Carbonara |
 | 4 | **Bucatini all'Amatriciana** (`amatriciana`) | Primi Romani | La Cucina · evening, embers | Lo Scatolone / L'Influencer | **Il Re dell'Aglio** (new) | win the Carbonara |
 | 5 | **Tonnarelli Cacio e Pepe** (`cacioepepe`) | Primi Romani | La Trattoria · late night | L'Influencer / Il Barattolo Alfredo | **Il Panetto Supremo** (new) | win the Alfredo or the Amatriciana |
@@ -53,7 +53,10 @@ The proper recipes, the intruders and their sources are in [RECIPES.md](RECIPES.
   before, and the dolci are a branch, not a gate. A save that has already won a dish's unlocker opens it when
   it loads (`refreshUnlocks()`): a save with all eleven dishes won finds all three open.
 - **Unlock rules** (`StageDef.unlock`): `null` (from the start), `{ anyOf: [...] }` (win any of these
-  dishes) or `{ wins: n }` (win n different dishes). Locked cards say why ("Win Pizza Marinara or Trofie
+  dishes) or `{ wins: n }` (win n different dishes). `anyOf` may carry `survive` (seconds): lasting that
+  long in one of the dishes is enough, a win or not. Only the Carbonara has it (600: reach the 10:00
+  boss of the Pomodoro), so a first player who falls to the second boss or to the Ketchup Baron still
+  opens a second dish; its locked card shows the best time so far. Every later dish asks for a win. Locked cards say why ("Win Pizza Marinara or Trofie
   al Pesto Genovese to unlock").
 - **Difficulty** comes from the dish's tier, one of six, tuned against the old stages (see
   [Difficulty](#difficulty) below). A dish's waves choose *who* comes; its tier sets how many, how fast

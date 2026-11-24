@@ -744,7 +744,14 @@ export class UI {
     let foot: HTMLElement;
     if (!unlocked) {
       const u = st.unlock;
-      foot = h('div', { class: 'lock-note' }, '🔒 ' + unlockText(st) + (u && 'wins' in u ? ` (${Math.min(won, u.wins)}/${u.wins})` : ''));
+      // how far along: dishes won of those asked for, or the best time so far against the one to last
+      let progress = '';
+      if (u && 'wins' in u) progress = ` (${Math.min(won, u.wins)}/${u.wins})`;
+      else if (u && u.survive !== undefined) {
+        const best = Math.max(0, ...u.anyOf.map((id) => this.app.save.records[id]?.bestTime ?? 0));
+        if (best > 0) progress = ` (best ${formatTime(best)})`;
+      }
+      foot = h('div', { class: 'lock-note' }, '🔒 ' + unlockText(st) + progress);
     } else if (!rec) {
       foot = h('div', { class: 'rec' }, h('span', { class: 'tag new' }, '✨ Nuovo! Not cooked yet'));
     } else {
