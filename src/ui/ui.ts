@@ -10,6 +10,7 @@ import { reportSheet } from './results';
 import { lastSupper, tourProgress } from './finale';
 import { BATCHES } from '../game/batches';
 import { kitchenPage } from './kitchen';
+import { demonstration, pickupScene } from './demonstration';
 import { crimePage } from './dossier';
 import { chefPortrait } from './brigata';
 import { ENCOUNTERS } from '../game/bosses/encounters';
@@ -1268,7 +1269,7 @@ export class UI {
     const tip = run.tipAt(n) - run.tipAt(n - 1);
     const progress = n + '/' + recipe.ingredients.length;
     const make = () => h('div', { class: 'big-banner ingredient-banner' + (complete ? ' complete' : ''), role: 'status' },
-      complete ? dishPainting(recipe.id, recipe.it) : img(icon(ing.sprite), 'ingr-icon', ing.it),
+      pickupScene(recipe, ing, complete, () => this.hudClock, this.app.save.settings.quality === 'high'),
       h('div', { class: 'db-txt' },
         h('div', { class: 'db-lbl' }, progress + ' · ' + (complete
           ? 'Full heal, +10% Might, +' + (RECIPE_COMPLETE.coins + tip) + ' coins'
@@ -1933,12 +1934,10 @@ export class UI {
 
   /** Open the same sheet from an order, a win or a loss. Keep the underlying
    * scroll position, report tab and exact button to return to on dismissal. */
-  private showKitchen(r: RecipeDef) {
+  private showKitchen(r: RecipeDef, watch = false) {
     const batch = BATCHES[r.id];
     const st = STAGES.find(s => s.id === r.id);
     if (!batch || !st || !this.screen || this.overlay) return;
-    const done = this.prep.get(r.id) ?? new Set<string>();
-    this.prep.set(r.id, done);
     const prev = this.current, back = this.nav.onBack, focus = this.nav.cur;
     const close = () => {
       this.closeOverlay();
@@ -1946,6 +1945,12 @@ export class UI {
       this.nav.setRoot(this.screen, back, !focus);
       if (focus?.isConnected) this.nav.focus(focus, false, false);
     };
+    if (watch) {
+      this.showOverlay(demonstration(r, batch, close), 'demonstration', close);
+      return;
+    }
+    const done = this.prep.get(r.id) ?? new Set<string>();
+    this.prep.set(r.id, done);
     audio.sfx('ui_click');
     this.showOverlay(kitchenPage(r, batch, st.num, done, () => { audio.sfx('ui_back'); close(); }), 'kitchen', close);
   }
@@ -2014,8 +2019,11 @@ export class UI {
       ),
       batch ? h('div', { class: 'rc-kitchen-head' },
         sec('Gli ingredienti', 'House recipe · ' + batch.makes),
-        h('button', { type: 'button', 'data-nav': '', class: 'open-kitchen', onclick: () => this.showKitchen(r) },
-          glyph('book'), 'Cook along')) : sec('La dispensa', 'Bonus pickups'),
+        h('div', { class: 'rc-cook-tools' },
+          h('button', { type: 'button', 'data-nav': '', class: 'open-demo', onclick: () => this.showKitchen(r, true) },
+            glyph('play'), 'Watch steps'),
+          h('button', { type: 'button', 'data-nav': '', class: 'open-kitchen', onclick: () => this.showKitchen(r) },
+            glyph('book'), 'Cook along'))) : sec('La dispensa', 'Bonus pickups'),
       batch && h('p', { class: 'rc-pantry', 'data-nav': '' }, batch.pantry),
       h('div', { class: 'rc-ings', 'data-nav': '' }, r.ingredients.map((i, index) => {
         const ie = enLine(i.it, i.en);

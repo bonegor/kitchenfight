@@ -27,6 +27,8 @@ const res = await page.evaluate(async () => {
   const { updateEnemy, shoot, lobShot, hazard, danger } = await import('/src/game/ai.ts');
   const { dodgeTip } = await import('/src/game/tactics.ts');
   const { BATCHES } = await import('/src/game/batches.ts');
+  const { FILMS } = await import('/src/gfx/cooking/index.ts');
+  const { W, H } = await import('/src/gfx/cooking/studio.ts');
   const { prepSound } = await import('/src/game/cookingSounds.ts');
   const { KITCHEN_FOLEY } = await import('/src/audio/foley.ts');
   const { renderSfx } = await import('/src/audio/sfx.ts');
@@ -96,6 +98,51 @@ const res = await page.evaluate(async () => {
     }
   }
   for (const id of unusedSounds) problems.push('Unused kitchen sound ' + id);
+  // Match every film to its exact dish and ingredient. Render representative
+  // points on a padded stage. A sleeve, a tossed noodle or a handle that leaves
+  // the safe frame draws in the margin. A static drawing can't pass as a film.
+  let films = 0;
+  {
+    const canvas = document.createElement('canvas');
+    const pad = 12, w = canvas.width = W + pad * 2, h = canvas.height = H + pad * 2;
+    const c = canvas.getContext('2d', { willReadFrequently:true });
+    c.translate(pad,pad);
+    c.lineCap = c.lineJoin = 'round';
+    const unused = new Set(Object.keys(FILMS));
+    for (const dish of DISHES) {
+      const r = RECIPES.find(r => r.id === dish.recipe);
+      unused.delete(r.id);
+      if (Object.keys(FILMS[r.id] ?? {}).length !== r.ingredients.length) problems.push(r.id + ': step count mismatch');
+      for (const i of r.ingredients) {
+        const name = r.id + '.' + i.id, draw = FILMS[r.id]?.[i.id];
+        if (!draw) {
+          problems.push(name + ': missing cooking demonstration');
+          continue;
+        }
+        const hashes = new Set();
+        for (const t of [0,.16,.28,.41,.53,.66,.79,.92,1]) {
+          c.clearRect(-pad,-pad,w,h);
+          c.save();
+          draw(c,t);
+          c.restore();
+          const pixels = c.getImageData(0,0,w,h).data;
+          let count = 0, hash = 0, clipped = false;
+          for (let p = 3; p < pixels.length; p += 4) {
+            if (pixels[p] < 16) continue;
+            const x = (p >> 2) % w - pad, y = Math.floor((p >> 2) / w) - pad;
+            if (x < 0 || x >= W || y < 0 || y >= H) clipped = true;
+            hash = Math.imul(hash ^ pixels[p-1], 16777619) + p | 0;
+            count++;
+          }
+          if (clipped || count < 3200) problems.push(name + ': clipped or empty film at ' + t);
+          hashes.add(hash);
+        }
+        if (hashes.size < 4) problems.push(name + ': cooking demonstration has too little movement');
+        films++;
+      }
+    }
+    for (const id of unused) problems.push('Unused cooking demonstrations for ' + id);
+  }
   // Both browser sample rates, all strokes. The directional cue belongs to the
   // ingredient entering the arena, including when its position had to be adjusted.
   for (const [id, cue] of Object.entries(KITCHEN_FOLEY)) {
@@ -724,7 +771,7 @@ const res = await page.evaluate(async () => {
       else delete window.requestIdleCallback;
     }
   }
-  return { poses, costumes, portraits, effects, weapons: Object.keys(WEAPONS).length, duels, helpers, signals, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
+  return { poses, costumes, portraits, effects, films, weapons: Object.keys(WEAPONS).length, duels, helpers, signals, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
     enemies: Object.values(ENEMIES).filter(e => !e.boss).length, bosses: Object.values(ENEMIES).filter(e => e.boss).length,
     ingredients: Object.keys(INGREDIENTS).length, medals: MEDALS.length, checked: need.size, missing, problems, placeholders: PLACEHOLDER_IDS, envs: Object.keys(STAGE_ENVS), total: S.spriteIds('').length };
 });

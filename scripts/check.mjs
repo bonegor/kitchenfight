@@ -394,10 +394,41 @@ async function touchTasting() {
   await page.locator('.coll-item.dish').filter({ hasText: 'Tiramisù' }).tap();
   await page.locator('.rc-head h3').filter({ hasText: 'Treviso' }).waitFor();
   assert.equal(await page.locator('.rc-amount').count(), 6);
+  // Playback offers a still for reduced motion until Play is explicitly
+  // requested. Chapter changes work without modifying the checklist.
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  await page.locator('.open-demo').tap();
+  await screen('demonstration');
+  const markers = page.locator('.demo-marker'), player = page.locator('.demo-play');
+  assert.equal(await markers.count(), 6);
+  assert.equal(await player.getAttribute('aria-label'), 'Play');
+  assert.equal(await page.locator('.demo-caption h3').innerText(), 'Caffè');
+  await markers.nth(4).tap();
+  assert.match(await page.locator('.demo-step').innerText(), /Dip briefly/);
+  assert.equal(await page.locator('.demo-meta strong').innerText(), '30 biscuits');
+  await page.locator('.demo-prev').tap();
+  assert.equal(await page.locator('.demo-caption h3').innerText(), 'Mascarpone');
+  await page.locator('.demo-next').tap();
+  await player.tap();
+  await page.waitForFunction(() => parseFloat(document.querySelector('.demo-time div').style.transform.slice(7)) > .06);
+  await player.tap();
+  const time = () => page.locator('.demo-time div').evaluate(el => el.style.transform);
+  const frozen = await time();
+  await page.waitForTimeout(100);
+  assert.equal(await time(), frozen);
+  await player.tap();
+  await page.locator('.demo-caption h3').filter({ hasText:'Cacao' }).waitFor();
+  await page.locator('.demo-play[aria-label=Replay]').waitFor();
+  await player.tap();
+  assert.equal(await markers.first().getAttribute('aria-current'),'true');
+  await page.locator('.demo-back').tap();
+  await screen('collection');
+  await page.emulateMedia({ reducedMotion:'no-preference' });
   await page.locator('.open-kitchen').tap();
   await screen('kitchen');
   assert.equal(await page.locator('.kitchen-ingredients button').count(), 6);
   assert.equal(await page.locator('.kitchen-method button').count(), 5);
+  assert.equal(await page.locator('.kitchen-check[aria-pressed=true]').count(), 0);
   for (const check of await page.locator('.kitchen-check').all()) await check.tap();
   assert.equal(await page.locator('.kitchen-count').innerText(), 'Buon appetito!');
   await page.evaluate(() => { window.print = () => window.printCount = (window.printCount || 0) + 1; });
@@ -496,7 +527,7 @@ async function touchTasting() {
     return [run.stage.id, run.stage.tasting, save.lastStage, save.unlockedStages];
   }), ['carbonara', true, 'pomodoro', ['pomodoro']]);
   await close();
-  console.log('Mobile · touch controls, cooking checklist, print, tasting, final boss and save isolation passed');
+  console.log('Mobile · touch controls, illustrated steps, cooking checklist, print, tasting, final boss and save isolation passed');
 }
 
 async function creditsAndMusic() {

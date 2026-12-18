@@ -15,6 +15,7 @@ import './styles/rewards.css';
 import './styles/results.css';
 import './styles/jukebox.css';
 import './styles/kitchen.css';
+import './styles/demonstration.css';
 import './styles/credits.css';
 import './styles/finale.css';
 import './gfx/art/index';
