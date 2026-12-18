@@ -1,7 +1,7 @@
 /** Ancora un like • L'Influencer della Padella Unica
  * The little rising arpeggio is a notification. A clipped version
  * interrupts every other answer. The kitchen steals it for the bridge
- * on real mandolin and pizzicato strings before the backbeat returns. */
+ * on mandolin and pizzicato strings before the backbeat returns. */
 import { arp, bass, comp, mel, pad, type Part, type SongDef } from '../../sequencer';
 import { chamber, ensemble, meter, play } from './desk';
 

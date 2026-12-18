@@ -77,8 +77,11 @@ replay the scene from **Ricettario → Record** and save a postcard with your ow
 
 ## Listening
 
-Select **Music** on the title screen. Pick a record to hear its loop, or turn on **Play all**
-to move from one track to the next. The player prepares the next cue near the end of the current
+Select **Music** on the title screen. **Recipes** has the fourteen dish themes.
+**Rivals** has nineteen tracks. **Classics** includes all ten arrangements, two
+of which also accompany bosses. **All** includes the closing toast.
+Pick a record to hear its loop, or turn on **Play all** to play through the selected shelf.
+Browsing another shelf leaves the current record playing. The player prepares the next cue near the end of the current
 one. The timer follows the audio clock. It excludes the six seconds of overlapping audio that
 keep reverb tails continuous. **Save WAV** produces a stereo recording of one pass and includes
 the composer and instrument credits. It also works when a browser lacks Web Audio, using the
@@ -97,6 +100,17 @@ npm run soundtrack
 in menu order, ending with *A tavola!*. They are stereo MP3s at 48 kHz and 256 kb/s with ID3 cover art, titles,
 credits and track numbers. It also creates a UTF-8 playlist, separate front and back jackets
 and a credits file. An optional output directory can follow `npm run soundtrack --`.
+
+```sh
+npm run soundtrack -- --all
+```
+
+This writes the 42 pieces to `dist-album/complete/` with one master playlist and three
+individual playlists. The first volume is the album above. [I rivali](rivali.md) adds
+nineteen battle tracks. *Cartoline d’Italia* collects the eight remaining arrangements.
+No piece appears on two volumes. Use `--rivals` or `--classics` instead of `--all` for one
+of the other records. Add `--sleeve-only` to print the jackets without rendering audio.
+
 The game and album use the same [recording code](../../src/audio/recording.ts), with triangular
 dither and a 2.5-second cosine fade into the repeat on looping pieces. Pressing **Save WAV** in the game keeps
 the uncompressed audio at the game renderer’s sample rate.
@@ -106,10 +120,10 @@ the uncompressed audio at the game renderer’s sample rate.
 
 ## Listening and render checks
 
-The game has 15 original pieces and 10 arrangements. All 25 played in Chromium and compiled
+The game has 32 original pieces and 10 arrangements. All 42 played in Chromium and compiled
 without timing or range warnings. The instrumental parts and the fallback mix were measured
-separately. The 15 final MP3s measured −16.8 to −16.2 LUFS integrated, with a maximum true
-peak of −1.4 dBTP after decoding.
+separately. The three volumes run for 52 minutes and 49 seconds. After decoding, the
+42 MP3s measured −17.0 to −15.9 LUFS integrated with a maximum true peak of −1.1 dBTP.
 
 The numbers below come from the game renderer. Time is one pass to the nearest second.
 Levels describe the loop body, or the whole cue for a one-shot. The fourth and fifth
@@ -141,6 +155,23 @@ loop, measured in dBFS. The renderer compares matching tails before the repeat.
 | `streets` | 1:30 | 4,852 | -16.46 | -16.47 | -2.68 | -150.5 |
 | `foodcourt` | 1:29 | 1,881 | -16.26 | -16.12 | -3.52 | -150.5 |
 | `boss` | 0:49 | 2,358 | -16.36 | -16.47 | -2.81 | -150.5 |
+| `b_microonde` | 1:03 | 1,460 | -16.68 | -16.72 | -3.28 | -150.5 |
+| `b_ketchup` | 0:58 | 1,839 | -16.47 | -16.58 | -3.48 | -150.5 |
+| `b_influencer` | 1:02 | 2,361 | -16.54 | -16.67 | -2.83 | -150.5 |
+| `b_alfredo` | 1:10 | 1,764 | -16.71 | -15.88 | -3.85 | -150.5 |
+| `b_panna` | 0:55 | 1,290 | -16.58 | -16.20 | -3.31 | -144.5 |
+| `b_aglio` | 1:00 | 2,302 | -16.61 | -15.86 | -3.88 | -150.5 |
+| `b_burro` | 0:59 | 1,917 | -16.32 | -16.93 | -3.73 | -150.5 |
+| `b_deepdish` | 1:08 | 1,666 | -16.46 | -16.54 | -1.21 | -150.5 |
+| `b_ananas` | 1:09 | 2,083 | -16.53 | -16.48 | -1.90 | -150.5 |
+| `b_campanile` | 1:06 | 1,269 | -16.62 | -15.63 | -1.85 | -150.5 |
+| `b_grattugiato` | 1:05 | 1,772 | -16.56 | -16.12 | -4.24 | -150.5 |
+| `b_pepperoni` | 1:00 | 2,461 | -16.38 | -16.63 | -2.68 | -150.5 |
+| `b_bolognese` | 1:04 | 1,453 | -16.51 | -16.72 | -2.70 | -150.5 |
+| `b_frullatore` | 1:04 | 2,440 | -16.44 | -16.76 | -2.67 | -144.5 |
+| `b_cannolo` | 1:04 | 2,602 | -16.40 | -16.26 | -2.78 | -150.5 |
+| `b_panettone` | 1:09 | 1,507 | -16.42 | -16.43 | -3.41 | -150.5 |
+| `b_inzuppone` | 1:14 | 2,473 | -16.63 | -16.07 | -4.09 | -144.5 |
 | `finalboss` | 1:06 | 2,523 | -16.29 | -16.11 | -1.63 | -131.4 |
 | `victory` | 0:41 | 903 | -16.59 | -16.92 | -2.29 | -150.5 |
 | `gameover` | 0:14 | 70 | -16.34 | -15.84 | -1.43 | one-shot |
