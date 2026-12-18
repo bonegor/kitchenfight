@@ -6,7 +6,7 @@
  * sceptre carrying a slice of Hawaiian pizza. Arrogant grin, sunglasses pushed up,
  * a flower lei (it's a *Hawaiian* pizza, darling).
  */
-import { defineSprite } from '../sprites';
+import { defineBossPart, fracture, sparks } from './secondAct';
 import {
   Ctx, Pt, INK, shape, line, ellipsePath, circlePath, roundRectPath, smoothPath, brow, rgba, shade, speckle,
 } from '../painter';
@@ -484,6 +484,7 @@ function collar(ctx: Ctx, f: number, flare: number) {
 }
 
 interface Pose {
+  rage?: boolean;
   f: number;
   lean: number;
   grip: Pt;
@@ -559,7 +560,37 @@ function arrogantGrin(ctx: Ctx, x: number, y: number, w: number, kind: Pose['mou
   line(ctx, [[x + w * 0.5, y - 13], [x + w * 0.6, y - 8], [x + w * 0.55, y - 3]], 1.6, GROOVE, true, 0.85);
 }
 
+/** A gold-trimmed glove for the second round. The thumb curls towards
+ * the hand with the pizza peel. The cuff stays seated on the wrist. */
+function prizeGlove(ctx: Ctx, x: number, y: number, angle: number, f: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  shape(ctx, c => roundRectPath(c, -14, 8, 28, 17, 5), { fill: TRIM, shadow: '#de8125', ink: OUT_IN });
+  line(ctx, [[-10,20],[9,20]], 2, ERMINE);
+  shape(ctx, c => {
+    c.moveTo(-11,14);
+    c.bezierCurveTo(-24,4,-24,-23,-7,-24);
+    c.bezierCurveTo(10,-27,22,-18,17,-4);
+    c.bezierCurveTo(15,9,10,14,4,14);
+    c.closePath();
+  }, { fill: '#f1343a', shadow: RED_SH, shadowOffset: [-6,-5], ink: OUT, gloss: [
+    { x: -9, y: -16, rx: 7, ry: 3.2, rot: -.46 },
+    { x: 1, y: -18, rx: 2, ry: 1.6 },
+  ] });
+  line(ctx, [[-13,3], [-5,1], [6,4]], 2.8, RED_SH, true);
+  shape(ctx, c => ellipsePath(c, 14, 4, 7.6, 11, .38), {
+    fill: RED_HI, shadow: RED, ink: 2.7, gloss: [{x:13,y:-2,rx:2,ry:1.6}],
+  });
+  sparks(ctx, 4, -35, 6, f, TRIM);
+  ctx.restore();
+}
+
 function drawAnanas(ctx: Ctx, p: Pose) {
+  if (p.rage) p = {
+    ...p, glassesDown: true, flare: 1, spread: 1.08, armL: 'fist',
+    glow: true, crownLift: 14, crownTilt: -.44, mouth: p.mouth === 'grin' ? 'clench' : p.mouth,
+  };
   const f = p.f;
   const ph = phase(f);
   const FOOT = ANANAS_R;
@@ -603,6 +634,10 @@ function drawAnanas(ctx: Ctx, p: Pose) {
     brow(ctx, fx - 13, fy - 15, 18, 0.36, 5.2, BROW);
     brow(ctx, fx + 15, fy - 16, 18, -0.4, 5.2, BROW);
     sunglasses(ctx, fx + 1, fy - 1, 1.12, -0.05, true);
+    if (p.rage) {
+      fracture(ctx, [[fx + 16,fy-11],[fx + 11,fy-3],[fx + 17,fy],[fx + 10,fy+8]], 2.1);
+      fracture(ctx, [[fx + 17,fy],[fx + 24,fy-4]], 1.75);
+    }
     // menacing glints on the lenses
     sparkle(ctx, fx - 16, fy - 6, 6.5, '#ffffff', 0.95);
     sparkle(ctx, fx + 22, fy - 4, 3.8, '#ffffff', 0.8);
@@ -625,7 +660,11 @@ function drawAnanas(ctx: Ctx, p: Pose) {
   lei(ctx, f);
 
   // ---- far arm (fist variant: raised clenched fist in the wind-up)
-  if (p.armL === 'fist') {
+  if (p.rage) {
+    const x = -64 + 4 * Math.sin(ph), y = -38 + 7 * Math.cos(ph);
+    limb(ctx, [[-41, 5], [-68, 0], [x, y + 15]], 17, RED, OUT_IN, RED_SH);
+    prizeGlove(ctx, x, y, -.21 + .15 * Math.sin(ph), f);
+  } else if (p.armL === 'fist') {
     limb(ctx, [[-42, -4], [-68, -10], [-64, -36]], 15, RED, OUT_IN, RED_SH);
     fist(ctx, -62, -42, 10, -1.75, { cuff: TRIM, ink: OUT_IN });
     burstLines(ctx, -62, -44, 16, 24, 5, '#ffffff', 2.2, 3, -2.6, -0.9, 0.85);
@@ -675,21 +714,21 @@ const WALK = (f: number): Pose => ({
   spread: 0.86, flare: 0, armL: 'hip', glow: false, sliceGone: false, crownTilt: 0.16, crownLift: 0,
 });
 
-defineSprite({ id: 'boss.ananas', w: W, h: H, ax: AX, ay: AY, frames: 4, flash: true, draw: (ctx, f) => drawAnanas(ctx, WALK(f)) });
+defineBossPart({ id: 'boss.ananas', w: W, h: H, ax: AX, ay: AY, frames: 4, flash: true, draw: (ctx, f, rage) => drawAnanas(ctx, { ...WALK(f), rage }) });
 
-defineSprite({
+defineBossPart({
   id: 'boss.ananas.attack', w: W, h: H, ax: AX, ay: AY, frames: 2, flash: true,
-  draw: (ctx, f) => {
+  draw: (ctx, f, rage) => {
     if (f === 0) {
       // wind-up: shades DOWN, sceptre raised high, the slice charges with pineapple power
-      drawAnanas(ctx, {
+      drawAnanas(ctx, { rage,
         f: 0, lean: -0.07, grip: [54, -42], peelAng: -0.16, peelHd: 64, glassesDown: true, mouth: 'clench',
         spread: 0.95, flare: 0.3, armL: 'fist', glow: true, sliceGone: false, crownTilt: -0.1, crownLift: 4,
       });
     } else {
       // strike: sceptre thrust at the chef, pineapple rings fly, leaves flare, ROAR
       swoosh(ctx, 44, -18, 66, -2.3, -0.5, 20, '#fff4c0', 0.5);
-      drawAnanas(ctx, {
+      drawAnanas(ctx, { rage,
         f: 2, lean: 0.08, grip: [60, -12], peelAng: 0.76, peelHd: 52, glassesDown: true, mouth: 'roar',
         spread: 1.05, flare: 1, armL: 'hip', glow: true, sliceGone: false, crownTilt: 0.3, crownLift: 8,
       });

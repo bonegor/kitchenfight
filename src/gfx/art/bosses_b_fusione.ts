@@ -9,7 +9,7 @@
  * arm and a cream-carton arm on spaghetti sinews, struts on fried-chicken drumsticks,
  * and trails writhing spaghetti tentacles. Magenta "fusion" energy crackles at the seams.
  */
-import { defineSprite } from '../sprites';
+import { defineBossPart, flare, sparks } from './secondAct';
 import {
   Ctx, Pt, INK, shape, line, ellipsePath, circlePath, roundRectPath, polyPath, smoothPath, speckle, rgba, shade,
 } from '../painter';
@@ -41,6 +41,7 @@ const BONE_SH = '#dcc6a0';
 const PZ = { x: 0, y: -22, rx: 63, ry: 55 };
 
 interface Pose {
+  rage?: boolean;
   f: number;
   lean: number;
   mouth: 'grin' | 'clench' | 'roar';
@@ -344,6 +345,7 @@ function drawFusione(ctx: Ctx, p: Pose) {
   const f = p.f;
   const ph = phase(f);
   const FOOT = FUSIONE_R;
+  if (p.rage) p = { ...p, aura: 1, eyesWide: true, tentacleFlare: p.tentacleFlare || .91 };
 
   // ---- fusion aura
   softGlow(ctx, 0, -26, 124, FUSE, 0.3 + p.aura * 0.32, 112);
@@ -366,6 +368,23 @@ function drawFusione(ctx: Ctx, p: Pose) {
   ctx.translate(PZ.x, PZ.y);
   ctx.scale(1.08, 1.08);
   ctx.translate(-PZ.x, -PZ.y);
+
+  if (p.rage) {
+    // The seams give way and two more toppings grow on living pasta.
+    for (const dir of [-1, 1]) {
+      const px = dir * ((dir < 0 ? 87 : 72) + 6 * Math.sin(ph)), py = -93 + dir * 7 * Math.cos(ph);
+      const root: Pt = [dir * 34, -42];
+      const tip: Pt = [px, py];
+      softGlow(ctx, px, py, 32, FUSE, .67);
+      sinew(ctx, root, tip, f + dir, -19);
+      bolt(ctx, [dir * 45, -54], tip, f * 19 + 27 + dir);
+      flare(ctx, px, py, .41 * dir, .78, f + dir, '#e633af', '#ffbcff');
+      pepperoniEye(ctx, px, py, 14, dir * Math.sin(ph) < -.8 ? .35 : 1, [-dir * .4,.49], true);
+    }
+    bolt(ctx, [-65, -96], [-32,-123], f + 11);
+    bolt(ctx, [-32,-123], [19,-118], f * 3 + 1);
+    bolt(ctx, [19,-118], [72,-94], f + 6);
+  }
 
   // ---- cream-carton arm (back, left)
   const cA: Pt = [-58, -22], cB: Pt = [-78, -30];
@@ -484,8 +503,8 @@ function drawFusione(ctx: Ctx, p: Pose) {
   const ey = -31;
   for (const [ex, side] of [[-8, -1], [23, 1]] as [number, number][]) {
     lidEye(ctx, ex, ey, 13, {
-      side, lidOuter: wide ? 0.08 : 0.24, lidInner: wide ? 0.3 : 0.56, look: [0.32, 0.22], iris: '#ffd21e', pupil: 0.3,
-      lidColor: SAUCE_SH, ink: 2.6, slit: true, glow: wide ? '#fff27a' : undefined,
+      side, lidOuter: wide ? 0.08 : 0.24, lidInner: wide ? 0.3 : 0.56, look: [0.32, 0.22], iris: p.rage ? '#ff4dda' : '#ffd21e', pupil: 0.3,
+      lidColor: SAUCE_SH, ink: 2.6, slit: true, glow: p.rage ? FUSE_HI : wide ? '#fff27a' : undefined,
     });
   }
   // brows of burnt crust
@@ -495,7 +514,7 @@ function drawFusione(ctx: Ctx, p: Pose) {
   line(ctx, [[12, -41], [25, -48], [38, -50]], 3.4, '#7a3a16', true);
 
   // ---- the maw
-  maw(ctx, 8, -1, 76, p.mouth, f);
+  maw(ctx, 8, -1, p.rage ? 84 : 76, p.rage && p.mouth === 'grin' ? 'roar' : p.mouth, f);
 
   // ---- ketchup-bottle arm (front, right)
   const kA: Pt = [56, -26], kB: Pt = [72, -32];
@@ -523,7 +542,12 @@ function drawFusione(ctx: Ctx, p: Pose) {
   tentacle(ctx, 54, 8, 26, f + 3, 2.2, p.tentacleFlare * 1.2, false);
 
   // ---- the stolen gold crown, jammed askew on the right side of the crust
-  goldCrown(ctx, 30 + Math.sin(ph) * 1.2, PZ.y - PZ.ry + 9 + Math.cos(ph * 2) * 1.2, 1.05, 0.52 + Math.sin(ph) * 0.05, f);
+  if (p.rage) {
+    const y = -93 - 5 * Math.cos(ph);
+    bolt(ctx, [24, -62], [23,y], f * 11 + 12);
+    sparks(ctx, 38, y - 17, 5.2, f + 1, FUSE_HI);
+    goldCrown(ctx, 23 + Math.sin(ph) * 4, y, 1.08, .27 + Math.sin(ph) * .19, f);
+  } else goldCrown(ctx, 30 + Math.sin(ph) * 1.2, PZ.y - PZ.ry + 9 + Math.cos(ph * 2) * 1.2, 1.05, 0.52 + Math.sin(ph) * 0.05, f);
 
   // ---- fusion sparks
   const sp = [[-72, -70], [70, -80], [-66, 24], [72, 26]];
@@ -542,20 +566,20 @@ const WALK = (f: number): Pose => {
   };
 };
 
-defineSprite({ id: 'boss.fusione', w: W, h: H, ax: AX, ay: AY, frames: 4, flash: true, draw: (ctx, f) => drawFusione(ctx, WALK(f)) });
+defineBossPart({ id: 'boss.fusione', w: W, h: H, ax: AX, ay: AY, frames: 4, flash: true, draw: (ctx, f, rage) => drawFusione(ctx, { ...WALK(f), rage }) });
 
-defineSprite({
+defineBossPart({
   id: 'boss.fusione.attack', w: W, h: H, ax: AX, ay: AY, frames: 2, flash: true,
-  draw: (ctx, f) => {
+  draw: (ctx, f, rage) => {
     if (f === 0) {
       // wind-up: every eye snaps open, jaws clenched, bottle cocked, tentacles coil, aura surges
-      drawFusione(ctx, {
+      drawFusione(ctx, { rage,
         f: 0, lean: -0.05, mouth: 'clench', eyesWide: true, ketchupAng: 0.08, ketchupJet: false,
         cartonAng: -0.44, creamSplash: false, tentacleFlare: -1, aura: 1,
       });
     } else {
       // attack: ROAR, ketchup jet, cream splash, tentacles flare
-      drawFusione(ctx, {
+      drawFusione(ctx, { rage,
         f: 2, lean: 0.04, mouth: 'roar', eyesWide: true, ketchupAng: 0.46, ketchupJet: true,
         cartonAng: -0.15, creamSplash: true, tentacleFlare: 1, aura: 1,
       });

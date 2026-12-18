@@ -8,7 +8,7 @@
  * the other shoves a one-pan "carbonara" drowning in cream (and peas!) at the camera.
  * Like / heart / fire notification bubbles float off it constantly.
  */
-import { defineSprite } from '../sprites';
+import { defineBossPart, fracture, sparks } from './secondAct';
 import {
   Ctx, Pt, INK, shape, line, ellipsePath, circlePath, roundRectPath, starPath, speckle, rgba, shade,
 } from '../painter';
@@ -37,6 +37,7 @@ const NOODLE = '#ffe9a8';
 const HEAD = { x: 2, y: -60, w: 62, h: 86, r: 13 };
 
 interface Pose {
+  rage?: boolean;
   f: number;
   lean: number;
   face: 'smile' | 'cheese' | 'scream';
@@ -53,8 +54,8 @@ interface Pose {
 // parts
 // ---------------------------------------------------------------------------
 
-function ringLight(ctx: Ctx, x: number, y: number, r: number, f: number, glow: number) {
-  softGlow(ctx, x, y, r * (1.45 + glow * 0.5), '#fff2c8', 0.5 + glow * 0.45);
+function ringLight(ctx: Ctx, x: number, y: number, r: number, f: number, glow: number, fault: boolean) {
+  softGlow(ctx, x, y, r * (1.45 + glow * 0.5), fault ? '#ff3880' : '#fff2c8', 0.5 + glow * 0.45);
   // stand (behind the head, down to the shoulders)
   line(ctx, [[x, y + r], [x, y + r + 18]], 6.5, INK);
   line(ctx, [[x, y + r], [x, y + r + 18]], 3, '#8a8a9a');
@@ -67,10 +68,10 @@ function ringLight(ctx: Ctx, x: number, y: number, r: number, f: number, glow: n
   ctx.strokeStyle = INK;
   ctx.stroke();
   ctx.lineWidth = tube;
-  ctx.strokeStyle = '#e9e3ef';
+  ctx.strokeStyle = fault ? '#d82971' : '#e9e3ef';
   ctx.stroke();
   ctx.lineWidth = tube * 0.55;
-  ctx.strokeStyle = RING;
+  ctx.strokeStyle = fault ? '#ff9ae6' : RING;
   ctx.stroke();
   ctx.restore();
   // inner edge shadow (lower-right) + highlight (upper-left)
@@ -99,7 +100,7 @@ function ringLight(ctx: Ctx, x: number, y: number, r: number, f: number, glow: n
 }
 
 /** Notification bubble with an icon. kind: heart | like | fire | star */
-function notif(ctx: Ctx, x: number, y: number, s: number, kind: 'heart' | 'like' | 'fire' | 'star', alpha = 1) {
+function notif(ctx: Ctx, x: number, y: number, s: number, kind: 'heart' | 'like' | 'fire' | 'star', alpha = 1, broken = false) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(x, y);
@@ -108,6 +109,7 @@ function notif(ctx: Ctx, x: number, y: number, s: number, kind: 'heart' | 'like'
   S(ctx, (c) => bubblePath(c, 0, 0, 17, 15, 2), { fill: col, ink: 1.9, shadow: shade(col, 0.25), shadowOffset: [-1.4, -1.4], gloss: [{ x: -4.5, y: -4.5, rx: 3, ry: 1.6, rot: -0.5, alpha: 0.6 }] });
   if (kind === 'heart') {
     shape(ctx, (c) => heartPath(c, 0, 0.3, 4.6), { fill: '#ffffff', ink: 0, shadow: 'none' });
+    if (broken) line(ctx, [[0,-3.3],[-1,.1],[1,.8],[-.5,4.2]], 1.6, '#bd1940');
   } else if (kind === 'like') {
     // thumbs-up: palm block + thumb
     fillPath(ctx, (c) => roundRectPath(c, -3.2, -0.8, 6.6, 5.2, 1.4), '#ffffff');
@@ -459,7 +461,11 @@ function drawInfluencer(ctx: Ctx, p: Pose) {
   pivot(ctx, 0, FOOT, p.lean);
 
   // ring light halo behind the head
-  ringLight(ctx, HEAD.x, HEAD.y - 2, 53, f, p.ringGlow);
+  ringLight(ctx, HEAD.x, HEAD.y - 2, 53, f, p.ringGlow, !!p.rage);
+  if (p.rage) {
+    sparks(ctx, 38 + 2 * Math.cos(ph), -107, 7.3, f, '#51ebff');
+    sparks(ctx, -43, -87 + 2 * Math.sin(ph), 6, f + 2, '#fff57f');
+  }
 
   // selfie arm (back, left): stick raised high, filming everything
   const [sx, sy] = p.stick;
@@ -491,6 +497,7 @@ function drawInfluencer(ctx: Ctx, p: Pose) {
   S(ctx, apron, { fill: '#fffaf4', ink: OUT_IN, shadow: '#e2d8ea', shadowOffset: [-2.6, -1.6] });
   shape(ctx, (c) => heartPath(c, 1.5, 14, 6.4), { fill: PINK, ink: OUT_S, shadow: PINK_SH, shadowOffset: [-1, -1], gloss: [{ x: -1.5, y: 11, rx: 1.5, ry: 1, alpha: 0.8 }] });
   sparkle(ctx, 8, 9, 2.6, '#ffffff', 0.95);
+  if (p.rage) line(ctx, [[2,9],[0,13],[4,15],[.5,20]], 2.2, '#fff2db');
   // fake "authentic" ribbon seal on the apron (a rosette — no text)
   shape(ctx, (c) => starPath(c, -11, 21, 4.4, 3.2, 10), { fill: '#ffc93a', ink: 1.2, shadow: '#d08a14', shadowOffset: [-0.8, -0.8] });
   // neck
@@ -501,7 +508,20 @@ function drawInfluencer(ctx: Ctx, p: Pose) {
   // the phone head
   ctx.save();
   pivot(ctx, HEAD.x, HEAD.y + HEAD.h / 2, Math.sin(ph) * 0.03 + p.lean * 0.4);
-  phoneHead(ctx, p);
+  phoneHead(ctx, p.rage && p.face === 'smile' ? { ...p, face: 'scream' } : p);
+  if (p.rage) {
+    // Crack the glass from two corners, keeping the expression legible.
+    fracture(ctx, [[31,-92],[19,-84],[11,-88],[5,-77],[0,-80],[-1,-65]], 2.2);
+    fracture(ctx, [[19,-84],[21,-77],[28,-75]], 1.8);
+    fracture(ctx, [[-19,-19],[-14,-32],[-22,-40],[-21,-53]], 2.35);
+    fracture(ctx, [[-14,-32],[-7,-31],[-4,-37]], 1.45);
+    for (let j = 0; j < 5; j++) {
+      const t = (f + 2 * j) % 4;
+      const x = j % 2 ? -32 - t : 26, y = -82 + j * 13 + t * 1.5;
+      fillPath(ctx, c => c.rect(x, y, 9 + 2 * t, 3), j & 1 ? '#ff3567' : '#51ebff');
+      fillPath(ctx, c => c.rect(x - 1, y + 3, 5, 2), '#fff7dd');
+    }
+  }
   ctx.restore();
 
   // third arm (yes, a third one): the obligatory selfie peace sign
@@ -526,7 +546,7 @@ function drawInfluencer(ctx: Ctx, p: Pose) {
     const t = (off + f * 0.25 + p.hearts) % 1;
     const yy = by - t * 16;
     const a = t < 0.75 ? 1 : 1 - (t - 0.75) * 3;
-    notif(ctx, bx + Math.sin(t * TAU + i) * 2.5, yy, 0.95 + (i % 2) * 0.12, kind, Math.max(0.15, a));
+    notif(ctx, bx + Math.sin(t * TAU + i) * 2.5, yy, (p.rage ? 1.18 : .95) + (i % 2) * .12, p.rage ? 'heart' : kind, Math.max(.15, a), p.rage);
   });
 }
 
@@ -538,14 +558,14 @@ const WALK = (f: number): Pose => {
   };
 };
 
-defineSprite({ id: 'boss.influencer', w: W, h: H, ax: AX, ay: AY, frames: 4, flash: true, draw: (ctx, f) => drawInfluencer(ctx, WALK(f)) });
+defineBossPart({ id: 'boss.influencer', w: W, h: H, ax: AX, ay: AY, frames: 4, flash: true, draw: (ctx, f, rage) => drawInfluencer(ctx, { ...WALK(f), rage }) });
 
-defineSprite({
+defineBossPart({
   id: 'boss.influencer.attack', w: W, h: H, ax: AX, ay: AY, frames: 2, flash: true,
-  draw: (ctx, f) => {
+  draw: (ctx, f, rage) => {
     if (f === 0) {
       // wind-up: ring light charging, "say cheese!", selfie stick up high
-      drawInfluencer(ctx, {
+      drawInfluencer(ctx, { rage,
         f: 0, lean: -0.05, face: 'cheese', ringGlow: 0.6, stick: [-40, -36], stickAng: -1.85,
         pan: [34, 2], panTilt: -0.25, flash: false, hearts: 0.2,
       });
@@ -553,7 +573,7 @@ defineSprite({
       // FLASH: blinding burst from the ring light, hearts everywhere, pan shoved forward
       softGlow(ctx, HEAD.x, HEAD.y, 82, '#ffffff', 0.9);
       burstLines(ctx, HEAD.x, HEAD.y, 56, 76, 16, '#ffffff', 4, 21, 0, TAU, 0.9);
-      drawInfluencer(ctx, {
+      drawInfluencer(ctx, { rage,
         f: 2, lean: 0.06, face: 'scream', ringGlow: 1, stick: [-42, -30], stickAng: -2.2,
         pan: [40, 6], panTilt: 0.28, flash: true, hearts: 0.5,
       });

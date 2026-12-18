@@ -7,7 +7,7 @@
  * away and back over the 4 frames). A desk-bell "DING" antenna wobbles on top, oven
  * mitts for hands, and the power cord whips behind like a tail, sparking at the plug.
  */
-import { defineSprite } from '../sprites';
+import { defineBossPart, flare, fracture, sparks } from './secondAct';
 import {
   Ctx, Pt, INK, shape, line, ellipsePath, circlePath, roundRectPath, polyPath, speckle, rgba,
 } from '../painter';
@@ -38,6 +38,7 @@ const FX0 = -44, FX1 = 56, FY0 = -54, FY1 = 34;
 const DX = -17, DY = -13;
 
 interface Pose {
+  rage?: boolean;
   f: number;
   lean: number;
   crouch: number;
@@ -87,10 +88,11 @@ function display(ctx: Ctx, p: Pose) {
     for (const s of [-1, 1]) {
       const ex = 6 + s * 20; // eye centre
       const inner = -s; // inner side points to the middle
-      const w = 3;
+      const w = p.rage ? 3.8 : 3;
+    const red = p.rage ? '#ff8424' : LED;
       if (p.eyes === 'slit') {
-        seg(ctx, [ex - 9, cy - 2 + (inner < 0 ? 3 : -3)], [ex + 9, cy - 2 + (inner < 0 ? -3 : 3)], w + 0.6, LED);
-        seg(ctx, [ex - 7, cy + 4], [ex + 7, cy + 4], w, LED);
+        seg(ctx, [ex - 9, cy - 2 + (inner < 0 ? 3 : -3)], [ex + 9, cy - 2 + (inner < 0 ? -3 : 3)], w + 0.6, red);
+        seg(ctx, [ex - 7, cy + 4], [ex + 7, cy + 4], w, red);
       } else if (p.eyes === 'wide') {
         // full "0" rings with a dot pupil — shocked DING eyes
         seg(ctx, [ex - 6, cy - 7], [ex + 6, cy - 7], w, '#ffd23a');
@@ -101,10 +103,10 @@ function display(ctx: Ctx, p: Pose) {
       } else {
         // angry: slanted brow segment, U-shaped lower lid, square pupil
         const hi = cy - 7, lo = cy - 1.5;
-        seg(ctx, [ex - 9, inner > 0 ? hi : lo], [ex + 9, inner > 0 ? lo : hi], w + 0.4, LED);
-        seg(ctx, [ex - 9, cy + 1], [ex - 9, cy + 5], w, LED);
-        seg(ctx, [ex + 9, cy + 1], [ex + 9, cy + 5], w, LED);
-        seg(ctx, [ex - 7, cy + 7.5], [ex + 7, cy + 7.5], w, LED);
+        seg(ctx, [ex - 9, inner > 0 ? hi : lo], [ex + 9, inner > 0 ? lo : hi], w + 0.4, red);
+        seg(ctx, [ex - 9, cy + 1], [ex - 9, cy + 5], w, red);
+        seg(ctx, [ex + 9, cy + 1], [ex + 9, cy + 5], w, red);
+        seg(ctx, [ex - 7, cy + 7.5], [ex + 7, cy + 7.5], w, red);
         fillPath(ctx, (c) => roundRectPath(c, ex - 2.6 + inner * 1.2, cy + 0.6, 5.2, 4.4, 1), '#ffb07a');
       }
     }
@@ -396,6 +398,7 @@ function drawMicroonde(ctx: Ctx, p: Pose) {
   const f = p.f;
   const ph = phase(f);
   const FOOT = MICROONDE_R;
+  if (p.rage) p = { ...p, heat: 1, mouth: p.mouth === 1 ? 2 : p.mouth, shake: true };
 
   // back legs (peeking under the side panel) — a stubby 4-legged trot
   for (const [lx, side] of [[-50, 0], [34, 2]] as [number, number][]) {
@@ -420,6 +423,13 @@ function drawMicroonde(ctx: Ctx, p: Pose) {
   ctx.translate(0, p.crouch);
   if (p.shake) ctx.translate(Math.sin(ph * 5) * 1.2, 0);
 
+  if (p.rage) {
+    // The top vents have turned into burners. Leave a gap for the bell.
+    flare(ctx, -35, FY0 + DY + 5, -.43, 1.21, f);
+    flare(ctx, -19, FY0 + DY + 4, -.23, 1.07, f + 2);
+    flare(ctx, 32, FY0 + DY + 4, .45, 1.33, f + 1);
+    sparks(ctx, 66, -101 + Math.cos(ph) * 4, 6, f);
+  }
   // ---- the box: side panel (left), top, front
   const side = (c: Ctx) => polyPath(c, [[FX0 + 4, FY0 + 4], [FX0 + DX, FY0 + DY + 6], [FX0 + DX, FY1 + DY - 2], [FX0 + 2, FY1 - 2]]);
   const top = (c: Ctx) => {
@@ -464,6 +474,16 @@ function drawMicroonde(ctx: Ctx, p: Pose) {
   display(ctx, p);
   windowMouth(ctx, p);
   keypad(ctx, p);
+  if (p.rage) {
+    // The keypad has shorted to the side of the door.
+    fracture(ctx, [[19, -20], [28, -11], [22, -6], [34, 3]], 2.45);
+    const k = Math.cos(ph) * 3;
+    shape(ctx, c => polyPath(c, [[41, -9], [67, -23 + k], [61, -9],
+      [82 - k, -16], [58, 6], [60, -3], [40, 4]]), {
+      fill: '#fff146', shadow: '#ff982b', ink: 2.5, shadowOffset: [0,-3],
+    });
+    sparks(ctx, 85, -18 + k * 2, 5.2, f + 1);
+  }
 
   // ---- ghostly cursed wisps rising off the top
   for (let i = 0; i < 2; i++) {
@@ -496,15 +516,15 @@ const WALK = (f: number): Pose => ({
   f, lean: 0, crouch: 0, eyes: 'angry', mouth: 1, heat: 0, mitts: 'down', ding: false, shake: false,
 });
 
-defineSprite({ id: 'boss.microonde', w: W, h: H, ax: AX, ay: AY, frames: 4, flash: true, draw: (ctx, f) => drawMicroonde(ctx, WALK(f)) });
+defineBossPart({ id: 'boss.microonde', w: W, h: H, ax: AX, ay: AY, frames: 4, flash: true, draw: (ctx, f, rage) => drawMicroonde(ctx, { ...WALK(f), rage }) });
 
-defineSprite({
+defineBossPart({
   id: 'boss.microonde.attack', w: W, h: H, ax: AX, ay: AY, frames: 2, flash: true,
-  draw: (ctx, f) => {
+  draw: (ctx, f, rage) => {
     if (f === 0) {
       // wind-up: fangs clenched, white-hot core, crouched and rattling, eyes narrowed
       softGlow(ctx, -9, 4, 70, GLOW, 0.45);
-      drawMicroonde(ctx, { f: 1, lean: -0.03, crouch: 5, eyes: 'slit', mouth: 0, heat: 1, mitts: 'up', ding: false, shake: true });
+      drawMicroonde(ctx, { rage, f: 1, lean: -0.03, crouch: 5, eyes: 'slit', mouth: 0, heat: 1, mitts: 'up', ding: false, shake: true });
       // rattle marks
       for (const s of [-1, 1]) {
         line(ctx, [[s * 76 - 6, -24], [s * 80 - 6, -16], [s * 76 - 6, -8]], 2.4, '#ffffff', false, 0.8);
@@ -519,7 +539,7 @@ defineSprite({
       ctx.restore();
       softGlow(ctx, -9, -4, 66, GLOW_HI, 0.6);
       burstLines(ctx, -9, 6, 36, 60, 14, '#fff3c0', 3, 7, 0, TAU, 0.75);
-      drawMicroonde(ctx, { f: 2, lean: 0.04, crouch: -3, eyes: 'wide', mouth: 2, heat: 1, mitts: 'wide', ding: true, shake: false });
+      drawMicroonde(ctx, { rage, f: 2, lean: 0.04, crouch: -3, eyes: 'wide', mouth: 2, heat: 1, mitts: 'wide', ding: true, shake: false });
     }
   },
 });

@@ -457,6 +457,13 @@ async function touchTasting() {
     const boss = b.def.id;
     if (!document.querySelector('.big-banner.boss .db-lesson')?.textContent.includes('coffee')) throw new Error('Wrong boss lesson');
     b.spawnT = b.invuln = 0;
+    const icon = () => document.querySelector('.boss-medallion img')?.src;
+    const original = icon();
+    b.hp = b.maxHp * .4999;
+    r.updateEnemies(1/60);
+    window.checkFightHud();
+    if (!b.bossPhase || !document.querySelector('.boss-bar.enraged') || !original || !icon() || icon() === original)
+      throw new Error('Second-phase portrait out of sync');
     r.hitEnemy(b, b.maxHp * 10, null, 0, 0);
     if (!r.finalBossDefeated) throw new Error('Final boss did not trigger victory');
     if (!document.querySelector('.victory-banner')?.textContent.includes('Ricetta completa')) throw new Error('Missing complete-dish celebration');

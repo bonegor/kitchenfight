@@ -32,6 +32,7 @@ import { Ctx, Pt, INK, line, ellipsePath, circlePath, roundRectPath, polyPath, b
 import {
   OUT, OUT_IN, OUT_S, phase, S, clipTo, fillPath, strokePath, sparkle, fist, limb, swoosh, burstLines, softGlow, stompLegs, lidEye,
 } from './bosses_b_kit';
+import { bead, flare, fountain, fracture, sparks } from './secondAct';
 import { pepperoniFace } from './recipes_enemies_c';
 
 function rot(ctx: Ctx, x: number, y: number, a: number, fn: () => void, s = 1) {
@@ -157,7 +158,7 @@ function cutter(ctx: Ctx, x: number, y: number, a: number, blur = false) {
   pepperoniFace(ctx, x + 9, y + 9, 5, 4, 13, 1.4);
 }
 
-function drawPepperoni(ctx: Ctx, p: PepPose) {
+function drawPepperoni(ctx: Ctx, p: PepPose, rage: boolean) {
   const f = p.f;
   const ph = phase(f);
   const FOOT = 58;
@@ -177,6 +178,13 @@ function drawPepperoni(ctx: Ctx, p: PepPose) {
   } else {
     limb(ctx, [[-46, -62], [-66, -40 + sw], [-64, -18 + sw]], 11, PEP, OUT_IN, PEP_DK);
     fist(ctx, -64, -14 + sw, 10, 1.7, { ink: OUT_IN });
+  }
+  if (rage) {
+    // The cut end is overheating. The slices keep spinning off the log.
+    for (const dir of [-1,1]) {
+      flare(ctx, dir * 39, -130, .67 * dir, 1.16, f + dir);
+      sparks(ctx, dir * 70, -181 + Math.sin(ph)*6, 6, f);
+    }
   }
   // ---- the log
   const TOP = -150, BOT = 34, W = 50, TR = 15;
@@ -214,9 +222,21 @@ function drawPepperoni(ctx: Ctx, p: PepPose) {
   shadeOver(ctx, log, '#3a0804', [-14, -6], 0.3);
   // ---- the cut top: the slice face of the log
   pepperoniFace(ctx, 0, TOP, W - 1.5, TR - 1, 99, OUT_IN);
+  if (rage) {
+    for (let i=0; i<2; i++) {
+      const t = ph + i * Math.PI, dir = i ? -1 : 1;
+      const x = 7 * Math.sin(t) + dir * (i ? 20 : 6);
+      const y = TOP - (i ? 45 : 19) - 5 * Math.cos(t);
+      rot(ctx, x, y, dir * (.2 + .12 * Math.sin(t)), () => {
+        S(ctx, c => ellipsePath(c, 0, 4, 38, 12), { fill: '#9e211c', ink: OUT_IN, shadow: 'none' });
+        pepperoniFace(ctx, 0, -1, 38, 12.5, 22 + i, OUT_IN);
+      });
+    }
+    for (const x of [-21, -1, 19]) line(ctx, [[x-12, 3], [x, -12], [x + 11, -26]], 7, '#611516', true, .72);
+  }
   // grease running over the rim
   for (const [x, len] of [[-30, 10], [12, 16], [36, 8]] as [number, number][]) {
-    const l = len + (f % 2) * 2;
+    const l = len + (f % 2) * 2 + (rage ? 8 : 0);
     S(ctx, (c) => {
       c.moveTo(x - 3.5, TOP + 6);
       c.lineTo(x - 2.6, TOP + 6 + l);
@@ -228,11 +248,11 @@ function drawPepperoni(ctx: Ctx, p: PepPose) {
   // ---- face
   const fx = 8, fy = -88;
   const lo = p.eyes === 'slit' ? 0.32 : 0.2, li = p.eyes === 'slit' ? 0.82 : 0.56;
-  lidEye(ctx, fx - 18, fy, 13, { side: -1, lidOuter: lo, lidInner: li, look: [0.35, 0.2], iris: '#ffb02e', pupil: 0.32, lidColor: PEP_DK, ink: 2.6 });
-  lidEye(ctx, fx + 18, fy - 1, 14, { side: 1, lidOuter: lo, lidInner: li, look: [0.35, 0.2], iris: '#ffb02e', pupil: 0.32, lidColor: PEP_DK, ink: 2.6 });
+  lidEye(ctx, fx - 18, fy, 13, { side: -1, lidOuter: lo, lidInner: li, look: [0.35, 0.2], iris: rage ? '#ff351b' : '#ffb02e', pupil: 0.32, lidColor: PEP_DK, ink: 2.6 });
+  lidEye(ctx, fx + 18, fy - 1, 14, { side: 1, lidOuter: lo, lidInner: li, look: [0.35, 0.2], iris: rage ? '#ff351b' : '#ffb02e', pupil: 0.32, lidColor: PEP_DK, ink: 2.6 });
   brow(ctx, fx - 19, fy - 19, 22, 0.5, 6.2);
   brow(ctx, fx + 19, fy - 21, 24, -0.5, 6.2);
-  bigMouth(ctx, fx + 2, fy + 34, 24, p.mouth);
+  bigMouth(ctx, fx + 2, fy + 34, 24, rage && p.arm === 'walk' ? 'roar' : p.mouth);
   // sweat beads of grease
   for (const [x, y] of [[-40, -110], [44, -104]] as Pt[]) {
     S(ctx, (c) => { c.moveTo(x, y - 7); c.quadraticCurveTo(x + 4, y - 1, x + 3.6, y + 1.6); c.arc(x, y + 1.6, 3.6, 0, Math.PI); c.quadraticCurveTo(x - 4, y - 1, x, y - 7); c.closePath(); }, { fill: '#ffc46a', ink: OUT_S, shadow: GREASE, shadowOffset: [-0.8, -1] });
@@ -257,14 +277,14 @@ function drawPepperoni(ctx: Ctx, p: PepPose) {
 
 const PEP_IDLE = (f: number): PepPose => ({ f, crouch: 0, arm: 'walk', eyes: 'angry', mouth: 'grin', bob: (1 - Math.cos(phase(f) * 2)) / 2, lean: Math.sin(phase(f)) * 0.025 });
 
-registerBoss('pepperoni', 258, 276, 104, 208, (ctx, f, pose: Pose) => {
-  if (pose === 'idle') return drawPepperoni(ctx, PEP_IDLE(f));
+registerBoss('pepperoni', 258, 276, 104, 208, (ctx, f, pose: Pose, rage) => {
+  if (pose === 'idle') return drawPepperoni(ctx, PEP_IDLE(f), rage);
   if (pose === 'windup') {
-    drawPepperoni(ctx, { f: 1, crouch: 5, arm: 'up', eyes: 'slit', mouth: 'clench', bob: 0.5, lean: -0.05 });
+    drawPepperoni(ctx, { f: 1, crouch: 5, arm: 'up', eyes: 'slit', mouth: 'clench', bob: 0.5, lean: -0.05 }, rage);
     for (const s of [-1, 1]) line(ctx, [[s * 70 + 10, -150], [s * 76 + 10, -140], [s * 70 + 10, -130]], 2.4, '#ffffff', false, 0.85);
     return;
   }
-  drawPepperoni(ctx, { f: 2, crouch: -2, arm: 'swing', eyes: 'angry', mouth: 'roar', bob: 0.5, lean: 0.06 });
+  drawPepperoni(ctx, { f: 2, crouch: -2, arm: 'swing', eyes: 'angry', mouth: 'roar', bob: 0.5, lean: 0.06 }, rage);
   // slices flung off the blade
   for (const [x, y, a] of [[124, -70, 0.3], [112, -6, -0.4], [128, -32, 1]] as [number, number, number][]) rot(ctx, x, y, a, () => pepperoniFace(ctx, 0, 0, 6.5, 4.6, Math.round(x), 1.6));
   burstLines(ctx, 118, -36, 24, 34, 6, '#ffffff', 2.2, 4, -1.2, 1.2, 0.85);
@@ -371,10 +391,11 @@ function pipingBag(ctx: Ctx, x: number, y: number, a: number, squeeze: number) {
   });
 }
 
-function drawCannolo(ctx: Ctx, p: CanPose) {
+function drawCannolo(ctx: Ctx, p: CanPose, rage: boolean) {
   const f = p.f;
   const ph = phase(f);
   const FOOT = 58;
+  if (rage) p = { ...p, bulge: 1.06, eyes: p.eyes === 'smug' ? 'angry' : p.eyes, mouth: p.mouth === 'grin' ? 'clench' : p.mouth };
   // red-and-white gondolier stockings
   stompLegs(ctx, 0, 22 + p.crouch, FOOT, f, {
     spread: 18, thick: 11, color: '#fbf8f0', shade: '#d8d2c4', stride: 7, lift: 7,
@@ -426,7 +447,21 @@ function drawCannolo(ctx: Ctx, p: CanPose) {
   shadeOver(ctx, hornPath, '#6a3008', [-16, -6], 0.32);
   // ---- cream, hat
   creamHeap(ctx, p.bulge);
-  boater(ctx, -14, -160 - p.bulge * 10, -0.2);
+  if (rage) {
+    // Cracks in the puff pastry reach both edges, forcing ricotta out.
+    fracture(ctx, [[-51,-90],[-39,-75],[-33,-78],[-26,-59]], 2.45);
+    fracture(ctx, [[44,-69],[36,-63],[38,-53],[29,-47]], 2.45);
+    fracture(ctx, [[-23,-9],[-8,-17],[-2,-10],[21,-16]], 2.5);
+    fountain(ctx, -44, -80, -1.13 + Math.cos(ph) * .14, .92, f, CREAM, CREAM_SH);
+    fountain(ctx, 42, -66, 1.02 - Math.sin(ph) * .13, .73, f + 2, CREAM, CREAM_SH);
+    for (let i=0; i<6; i++) {
+      const x = i%2 ? 55 : -56, y = -129 - 6*i + Math.cos(ph+i)*6;
+      line(ctx, [[x,y],[x + Math.sin(ph+i)*7,y-6]], 3.2, NEON[i%5]);
+    }
+    // A bubble of filling holds the hat off the head.
+    bead(ctx, -13, -168, 8, CREAM, .18, CREAM_SH);
+    boater(ctx, -21 + Math.cos(ph)*5, -179 - Math.sin(ph)*3, -.35 + .11*Math.cos(ph));
+  } else boater(ctx, -14, -160 - p.bulge * 10, -0.2);
   // ---- face: smug, with a twirled gondolier moustache
   const fx = 6, fy = -84;
   const lo = p.eyes === 'slit' ? 0.32 : p.eyes === 'smug' ? 0.42 : 0.2, li = p.eyes === 'slit' ? 0.82 : p.eyes === 'smug' ? 0.42 : 0.56;
@@ -468,14 +503,14 @@ function drawCannolo(ctx: Ctx, p: CanPose) {
 
 const CAN_IDLE = (f: number): CanPose => ({ f, crouch: 0, arm: 'walk', eyes: 'smug', mouth: 'grin', bob: (1 - Math.cos(phase(f) * 2)) / 2, lean: Math.sin(phase(f)) * 0.025, bulge: 0 });
 
-registerBoss('cannolo', 236, 262, 106, 196, (ctx, f, pose: Pose) => {
-  if (pose === 'idle') return drawCannolo(ctx, CAN_IDLE(f));
+registerBoss('cannolo', 236, 262, 106, 196, (ctx, f, pose: Pose, rage) => {
+  if (pose === 'idle') return drawCannolo(ctx, CAN_IDLE(f), rage);
   if (pose === 'windup') {
-    drawCannolo(ctx, { f: 1, crouch: 5, arm: 'up', eyes: 'slit', mouth: 'clench', bob: 0.5, lean: -0.05, bulge: 1 });
+    drawCannolo(ctx, { f: 1, crouch: 5, arm: 'up', eyes: 'slit', mouth: 'clench', bob: 0.5, lean: -0.05, bulge: 1 }, rage);
     for (const s of [-1, 1]) line(ctx, [[s * 72 + 4, -150], [s * 78 + 4, -140], [s * 72 + 4, -130]], 2.4, '#ffffff', false, 0.85);
     return;
   }
-  drawCannolo(ctx, { f: 2, crouch: -2, arm: 'squirt', eyes: 'angry', mouth: 'roar', bob: 0.5, lean: 0.05, bulge: 0.4 });
+  drawCannolo(ctx, { f: 2, crouch: -2, arm: 'squirt', eyes: 'angry', mouth: 'roar', bob: 0.5, lean: 0.05, bulge: 0.4 }, rage);
   // the squirt leaving the nozzle (b_cannolo.ts fires from +92,−86)
   for (const [x, y, r] of [[100, -86, 6], [110, -84, 4.6], [118, -90, 3.4]] as [number, number, number][]) {
     S(ctx, (c) => blobPath(c, x, y, r, r * 0.8, 0.25, 8, Math.round(x)), { fill: CREAM, ink: OUT_S, shadow: CREAM_SH, shadowOffset: [-1, -1] });
@@ -520,10 +555,11 @@ function tub(ctx: Ctx, x: number, y: number, a: number) {
   });
 }
 
-function drawPanettone(ctx: Ctx, p: PanPose) {
+function drawPanettone(ctx: Ctx, p: PanPose, rage: boolean) {
   const f = p.f;
   const ph = phase(f);
   const FOOT = 60;
+  if (rage) p = { ...p, burst: .45, swell: 1, mouth: p.mouth === 'grin' ? 'roar' : p.mouth };
   stompLegs(ctx, 0, 34 + p.crouch, FOOT, f, {
     spread: 30, thick: 12, color: '#5a3a24', shade: '#3a2414', stride: 7, lift: 7,
     shoe: (x, y) => {
@@ -615,12 +651,37 @@ function drawPanettone(ctx: Ctx, p: PanPose) {
   fillPath(ctx, (c) => polyPath(c, [[50, 10], [58, -80], [62, -78], [55, 10]]), '#eaf6ff', 0.4);
   for (const [x, y] of [[-40, -118], [44, -60], [-52, -10]] as Pt[]) sparkle(ctx, x, y, 4.2, '#ffffff', 0.9);
   const ky = -166 * sv - 6;
+  if (rage) {
+    // The gathered wrapper tears apart. The bow carries a scrap with it.
+    for (const dir of [-1,1]) {
+      const edge = dir * (82 + Math.cos(ph) * 5);
+      S(ctx, c => polyPath(c, [
+        [dir*53,-79], [dir*58,-133], [edge,-161 + dir*Math.sin(ph)*8],
+        [edge-6*dir,-135], [edge+7*dir,-144], [edge,-107], [dir*64,-90],
+      ]), {fill:rgba('#ddf5ff',.68), ink:OUT_IN, shadow:'none'});
+      line(ctx, [[dir*60,-105],[edge-4*dir,-137]], 3.2, '#fffdf1');
+      for (let i=0; i<5; i++) {
+        const t = i + ph * dir;
+        const x = dir*(17 + 14*i + 6*Math.sin(t)), y = ky - 20 + i*i*2.7 + 7*Math.cos(t);
+        if (i%2) peelCube(ctx,x,y,4.6,t, i>1 ? '#82bb4c' : PEEL);
+        else raisin(ctx,x,y,5.2,t);
+      }
+    }
+    sparks(ctx, 7, ky+1, 6, f);
+  }
+  ctx.save();
+  if (rage) {
+    ctx.translate(48 + Math.cos(ph) * 5, ky - 6 + Math.sin(ph) * 6);
+    ctx.rotate(.26 + Math.sin(ph) * .24);
+    ctx.translate(0,-ky);
+  }
   S(ctx, (c) => { c.moveTo(-10, ky + 8); c.lineTo(-6, ky - 8); c.lineTo(6, ky - 8); c.lineTo(10, ky + 8); c.closePath(); }, { fill: rgba('#eaf6ff', 0.75), ink: OUT_S, shadow: 'none' });
   for (const s of [-1, 1]) {
     S(ctx, (c) => { c.moveTo(0, ky - 4); c.quadraticCurveTo(s * 18, ky - 26, s * 30, ky - 14); c.quadraticCurveTo(s * 26, ky + 2, 0, ky - 4); c.closePath(); }, { fill: '#d8202e', ink: OUT_IN, shadow: '#9a141e', shadowOffset: [-2, -2], gloss: [{ x: s * 16, y: ky - 16, rx: 5, ry: 1.6, rot: s * 0.4, alpha: 0.6 }] });
     S(ctx, (c) => { c.moveTo(0, ky - 2); c.lineTo(s * 14, ky + 16); c.lineTo(s * 8, ky + 18); c.lineTo(s * 4, ky + 12); c.closePath(); }, { fill: '#d8202e', ink: OUT_S, shadow: '#9a141e', shadowOffset: [-1, -1] });
   }
   S(ctx, (c) => ellipsePath(c, 0, ky - 4, 6, 5), { fill: '#e83a3e', ink: OUT_S, shadow: '#9a141e', shadowOffset: [-1, -1] });
+  ctx.restore();
   // ---- face on the crust
   const fx = 6, fy = -86;
   const lo = p.eyes === 'slit' ? 0.32 : 0.2, li = p.eyes === 'slit' ? 0.82 : 0.56;
@@ -648,15 +709,15 @@ function drawPanettone(ctx: Ctx, p: PanPose) {
 
 const PAN_IDLE = (f: number): PanPose => ({ f, crouch: 0, arm: 'walk', eyes: 'angry', mouth: 'grin', bob: (1 - Math.cos(phase(f) * 2)) / 2, lean: Math.sin(phase(f)) * 0.025, swell: 0, burst: 0 });
 
-registerBoss('panettone', 258, 286, 114, 218, (ctx, f, pose: Pose) => {
-  if (pose === 'idle') return drawPanettone(ctx, PAN_IDLE(f));
+registerBoss('panettone', 258, 286, 114, 218, (ctx, f, pose: Pose, rage) => {
+  if (pose === 'idle') return drawPanettone(ctx, PAN_IDLE(f), rage);
   if (pose === 'windup') {
     softGlow(ctx, 0, -100, 96, '#ffb04a', 0.45, 80);
-    drawPanettone(ctx, { f: 1, crouch: 5, arm: 'up', eyes: 'slit', mouth: 'clench', bob: 0.5, lean: -0.04, swell: 1, burst: 0 });
+    drawPanettone(ctx, { f: 1, crouch: 5, arm: 'up', eyes: 'slit', mouth: 'clench', bob: 0.5, lean: -0.04, swell: 1, burst: 0 }, rage);
     for (const s of [-1, 1]) line(ctx, [[s * 88, -120], [s * 94, -110], [s * 88, -100]], 2.4, '#ffffff', false, 0.85);
     return;
   }
-  drawPanettone(ctx, { f: 2, crouch: -2, arm: 'throw', eyes: 'angry', mouth: 'roar', bob: 0.5, lean: 0.05, swell: 0.5, burst: 1 });
+  drawPanettone(ctx, { f: 2, crouch: -2, arm: 'throw', eyes: 'angry', mouth: 'roar', bob: 0.5, lean: 0.05, swell: 0.5, burst: 1 }, rage);
   // raisins and peel bursting out of the cross cut
   for (const [x, y, k] of [[-30, -200, 0], [10, -210, 1], [40, -196, 0], [-8, -190, 2], [26, -184, 1]] as [number, number, number][]) {
     if (k === 1) peelCube(ctx, x, y, 3.6, x * 0.05);

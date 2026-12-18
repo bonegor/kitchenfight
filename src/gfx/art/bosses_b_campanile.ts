@@ -3,11 +3,11 @@
  *
  * A bell tower stacked from caramel-glazed cappuccino cups: the big bottom cup is the
  * grumpy face (foam eyebrows, foam moustache, gritted teeth, cup handle on the hip),
- * a second cup carries the clock — forever stuck at 11:00, the hour after which no
- * Italian drinks a cappuccino — then a belfry of cinnamon sticks with a swinging bronze
+ * a second cup carries a clock that strikes noon in the second act.
+ * The tower has a belfry of cinnamon sticks with a swinging bronze
  * bell, and an upside-down espresso cup as the dome with a golden coffee bean on top.
  */
-import { defineSprite } from '../sprites';
+import { bead, defineBossPart, fountain, fracture, sparks } from './secondAct';
 import {
   Ctx, Pt, INK, shape, line, ellipsePath, circlePath, roundRectPath, speckle, rgba,
 } from '../painter';
@@ -36,6 +36,7 @@ const SILVER = '#dfe5ee';
 const SILVER_SH = '#9aa6b8';
 
 interface Pose {
+  rage?: boolean;
   f: number;
   lean: number;
   topLean: number;
@@ -172,7 +173,7 @@ function foamBrow(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, r: n
   S(ctx, b, { fill: FOAM, ink: OUT_S + 0.4, shadow: FOAM_SH, shadowOffset: [-1.2, -1.6] });
 }
 
-function clockFace(ctx: Ctx, x: number, y: number, r: number, minuteOff: number) {
+function clockFace(ctx: Ctx, x: number, y: number, r: number, minuteOff: number, noon: boolean) {
   // bronze bezel
   S(ctx, (c) => circlePath(c, x, y, r + 3.4), { fill: BRONZE, ink: OUT_IN, shadow: BRONZE_SH, shadowOffset: [-1.6, -1.6], gloss: [{ x: x - r * 0.6, y: y - r * 0.7, rx: r * 0.3, ry: r * 0.14, rot: -0.7, alpha: 0.7 }] });
   // dial
@@ -188,8 +189,8 @@ function clockFace(ctx: Ctx, x: number, y: number, r: number, minuteOff: number)
     }
     line(ctx, [[x + Math.cos(a) * r0, y + Math.sin(a) * r0], [x + Math.cos(a) * r1, y + Math.sin(a) * r1]], big ? 2.2 : 1.3, INK);
   }
-  // hands at 11:00 (hour hand → 11, minute hand → 12)
-  const hourA = (11 / 12) * TAU - Math.PI / 2;
+  // One last toll shifts the hour hand to noon.
+  const hourA = (noon ? 0 : (11 / 12) * TAU) - Math.PI / 2;
   const minA = -Math.PI / 2 + minuteOff;
   const hand = (a: number, len: number, w: number) => {
     const dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
@@ -361,6 +362,7 @@ function drawCampanile(ctx: Ctx, p: Pose) {
   const f = p.f;
   const ph = phase(f);
   const FOOT = CAMPANILE_R;
+  if (p.rage) p = { ...p, foam: 1, mood: p.mood === 'stern' ? 'shout' : p.mood, minute: 0 };
 
   // legs with sugar-cube shoes
   stompLegs(ctx, 0, 30, FOOT - 1, f, {
@@ -467,12 +469,23 @@ function drawCampanile(ctx: Ctx, p: Pose) {
   foamBrow(ctx, fx + 4.5, fy - 8 + browDrop, fx + 24, fy - 13 + browDrop * 0.3, 4.6);
 
   // ---- upper tower (wobbles like a stack of cups)
-  const sway = p.topLean + Math.sin(ph + 0.6) * 0.024;
+  const sway = p.topLean + (p.rage ? -.18 + Math.sin(ph + .6) * .096 : Math.sin(ph + .6) * .024);
+  if (p.rage) {
+    // Foam and espresso slosh off opposite sides as the stack tips.
+    fountain(ctx, -35, -29, -.74, .89, f, FOAM, FOAM_SH);
+    fountain(ctx, 32, -31, .87, .87, f + 2, '#c37542', COCOA);
+    bead(ctx, 68 + Math.sin(ph) * 6, -33, 5, FOAM, .8, FOAM_SH);
+    fracture(ctx, [[-40,-19], [-30,-6], [-37,-1], [-30,13]], 2.4);
+  }
   ctx.save();
   pivot(ctx, 0, -38, sway);
   saucer(ctx, 0, -38, 33, 6.5, OUT_IN);
   S(ctx, clockCup, { fill: CUP, ink: OUT_IN + 0.4, shadow: CUP_SH, shadowOffset: [-5, -2.5], gloss: [{ x: -21, y: -62, rx: 2.4, ry: 8, rot: 0.1, alpha: 0.4 }] });
-  clockFace(ctx, 2, -58, 15, p.minute);
+  clockFace(ctx, 2, -58, 15, p.minute, !!p.rage);
+  if (p.rage) {
+    fracture(ctx, [[13,-69], [8,-63], [14,-60], [8,-55], [19,-48]], 1.65);
+    sparks(ctx, 27, -122 + Math.sin(ph) * 5, 6, f);
+  }
   foamCrown(ctx, 0, -78, 29, f + 1, p.foam * 0.6, 23, [[-19, 6], [17, 8]]);
   // belfry: cinnamon pillars + biscotto lintel, a big bronze bell inside
   const bellY = -108;
@@ -480,7 +493,7 @@ function drawCampanile(ctx: Ctx, p: Pose) {
   cinnamonPillar(ctx, 21, -82, -110, 7.5);
   ctx.save();
   pivot(ctx, 0, bellY, sway * 2);
-  bell(ctx, 0.5, bellY + 1, p.bell, p.clapper, 1.06, p.ring);
+  bell(ctx, 0.5, bellY + 1, p.bell, p.clapper, 1.06, p.ring || !!p.rage);
   ctx.restore();
   S(ctx, (c) => {
     c.moveTo(-29, -106);
@@ -522,14 +535,14 @@ const WALK = (f: number): Pose => {
   };
 };
 
-defineSprite({ id: 'boss.campanile', w: W, h: H, ax: AX, ay: AY, frames: 4, flash: true, draw: (ctx, f) => drawCampanile(ctx, WALK(f)) });
+defineBossPart({ id: 'boss.campanile', w: W, h: H, ax: AX, ay: AY, frames: 4, flash: true, draw: (ctx, f, rage) => drawCampanile(ctx, { ...WALK(f), rage }) });
 
-defineSprite({
+defineBossPart({
   id: 'boss.campanile.attack', w: W, h: H, ax: AX, ay: AY, frames: 2, flash: true,
-  draw: (ctx, f) => {
+  draw: (ctx, f, rage) => {
     if (f === 0) {
       // wind-up: the bell hauled back, foam swelling, the tower leaning back, spoon raised
-      drawCampanile(ctx, {
+      drawCampanile(ctx, { rage,
         f: 0, lean: -0.05, topLean: -0.06, bell: -0.85, clapper: -0.55, mood: 'tense', foam: 1,
         spoon: [58, -22], spoonAng: -0.35, minute: 0.05, ring: false,
       });
@@ -541,7 +554,7 @@ defineSprite({
       rings(ctx, -10, -100, 26, 9, 3, Math.PI - 0.9, Math.PI + 1.2, '#fff1c8', 3.2, 0.9);
       ctx.restore();
       swoosh(ctx, 52, -10, 30, -1.6, 0.2, 10, '#ffffff', 0.45);
-      drawCampanile(ctx, {
+      drawCampanile(ctx, { rage,
         f: 2, lean: 0.06, topLean: 0.08, bell: 0.95, clapper: 1.25, mood: 'shout', foam: 1,
         spoon: [62, -10], spoonAng: 0.6, minute: 0.1, ring: true,
       });

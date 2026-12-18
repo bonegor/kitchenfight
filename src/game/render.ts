@@ -683,6 +683,7 @@ export class Renderer {
     let sid = def.sprite;
     // Some packaging needs a counter-mirrored print when the actor turns.
     if (e.boss && e.face < 0 && hasSprite(sid + '.left')) sid += '.left';
+    if (e.boss && e.bossPhase) sid += '.rage';
     let frame = e.boss ? Math.floor(this.t * 7 + e.id) & 3 : Math.floor(e.anim) & 3;
     // behaviour-specific key frames (the art has poses for these)
     if (def.behavior === 'charger') {
@@ -758,7 +759,9 @@ export class Renderer {
         scy *= 1 + reach * .09;
         tilt = def.id === 'b_panettone' ? e.face * TAU * k * k * (3 - 2 * k)
           : -e.face * speed * Math.sin(k * Math.PI) * .52;
-        const cy = (s.h * .5 - s.ay) * scy;
+        // Flying accessories can extend the art box. Keep the pivot on the body.
+        const body = e.bossPhase ? getSprite(def.sprite) : s;
+        const cy = (body.h * .5 - body.ay) * scy;
         x += cy * Math.sin(tilt);
         y += cy * (1 - Math.cos(tilt));
       }

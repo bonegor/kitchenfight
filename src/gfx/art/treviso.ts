@@ -27,6 +27,7 @@ import {
   vgrad,
 } from '../painter';
 import { ingr } from './recipes_ingredients';
+import { bead, fountain, sparks } from './secondAct';
 import { registerBoss } from './bosses_a';
 
 const SUGAR = '#fff9e7',
@@ -891,7 +892,7 @@ function layer(c: Ctx, y: number, w: number) {
   shape(c, (p) => smoothPath(p, edge), { fill: '#fff2bd', ink: 2.7, shadow: '#f5ba66', shadowOffset: [-3, -5] });
 }
 
-registerBoss('inzuppone', 326, 268, 129, 217, (c, f, pose) => {
+registerBoss('inzuppone', 326, 268, 129, 217, (c, f, pose, rage) => {
   const up = pose === 'windup',
     pour = pose === 'attack',
     step = pose === 'idle' ? swing(f) : 0;
@@ -999,12 +1000,17 @@ registerBoss('inzuppone', 326, 268, 129, 217, (c, f, pose) => {
     );
     if (up) glow(c, 0, -50, 37, '#ffce32', 0.79);
     place(c, 0, -49, 1.1, 0, () => moka(c));
+    if (rage) {
+      // Pressure builds in the pot even as he brings it up for a pour.
+      fountain(c, 21, -77, up ? .94 : .62, pour ? .54 : .65, f, '#ac5128', COFFEE);
+      bead(c, 31, -59 + step * 6, 3.8, COFFEE, .19);
+    }
   });
   glove(c, fistX, fistY, up ? -0.95 : 0);
   // The layers lean in opposite directions and threaten to slide apart.
   place(c, 0, 0, 1, 0, () => layer(c, -16, 53));
-  place(c, -step * 3, 0, 1, -0.05, () => layer(c, -50, 56));
-  place(c, step * 2.7, 0, 1, 0.04, () => layer(c, -84, 54));
+  place(c, -step * (rage ? 8 : 3), 0, 1, rage ? -.11 : -.05, () => layer(c, -50, 56));
+  place(c, step * (rage ? 6 : 2.7), 0, 1, rage ? .09 : .04, () => layer(c, -84, 54));
   const top = vgrad(c, -136, -86, [
     [0, '#a65230'],
     [0.7, '#6a241e'],
@@ -1039,12 +1045,24 @@ registerBoss('inzuppone', 326, 268, 129, 217, (c, f, pose) => {
     oval(c, Math.cos(angle) * 51 * d, -117 + Math.sin(angle) * 12 * d, 1.55, 0.88, i % 3 ? '#4f1d1b' : '#dd8142', 0);
   }
   glint(c, -48, -101, 5.8, 2, -1.3, 0.69);
-  place(c, -10, -121, 1, up ? -0.32 : -0.14 + step * 0.08, () => crown(c));
+  if (rage) {
+    // Foam lifts the crown. The two sides of the dessert collapse in
+    // opposite directions, trailing coffee under the outer biscuits.
+    fountain(c, -14, -119, -.15 + step * .14, 1.06, f, SUGAR, '#eab675');
+    place(c, -26 + step * 6, -151 - bob(f) * 4, 1, -.32 + step * .26, () => crown(c));
+    sparks(c, 30, -157 + step * 3, 7.6, f, GOLD);
+    for (const dir of [-1, 1]) {
+      const px = dir * 49, lower = -38 + step * dir * 6;
+      inkLine(c, [[px, -86], [px - dir*1.6,-71], [px,lower]], 7, COFFEE, true, 2.2);
+      bead(c, px, lower - 2, 4.5, COFFEE);
+      bead(c, px + dir * 2, lower + 14, 3.2, COFFEE);
+    }
+  } else place(c, -10, -121, 1, up ? -0.32 : -0.14 + step * 0.08, () => crown(c));
   // Blood-orange stare, gilded monocle and its little hanging chain.
   for (const s of [-1, 1]) {
     const x = 6 + s * 19;
     eye(c, x, -80, 15, {
-      iris: pour ? '#ff4a26' : '#f18b18',
+      iris: rage || pour ? '#ff4a26' : '#f18b18',
       look: [0.18, 0.14],
       pupil: 0.48,
       lid: s === 1 ? 'angry-r' : 'angry-l',
@@ -1062,11 +1080,15 @@ registerBoss('inzuppone', 326, 268, 129, 217, (c, f, pose) => {
   c.stroke();
   glint(c, -24, -84, 6, 2, -1);
   for (let i = 0; i < 10; i++) oval(c, -30 - 4 * Math.sin(i / 2), -77 + i * 5.7, i % 2 ? 2 : 3.2, 3.2, GOLD, 1.05);
-  mouth(c, 8, -40, 42, pour ? 'shout' : up ? 'snarl' : 'grin', { teeth: true, tongue: pour });
+  mouth(c, 8, -40, 42, pour || (rage && !up) ? 'shout' : up ? 'snarl' : 'grin', { teeth: true, tongue: pour || rage });
   for (const s of [-1, 1]) {
     c.save();
     c.translate(5, -62);
     c.scale(s, 1);
+    if (rage) {
+      c.rotate(-.16 + s * step * .045);
+      c.scale(1.26, 1.26);
+    }
     shape(
       c,
       (p) =>

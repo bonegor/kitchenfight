@@ -1111,7 +1111,7 @@ export class UI {
         const name = b.def.boss?.title ?? b.def.name;
         r.bossName.textContent = name;
         r.boss.setAttribute('aria-label', name + ' health');
-        r.bossMedallion.replaceChildren(img(foeIcon(b.def.sprite)));
+        L.phase = undefined;
         L.b = undefined;
       }
       L.coverT = 0; // the top band just grew or shrank: measure it now
@@ -1119,12 +1119,16 @@ export class UI {
     // the band also moves with the window size and the fonts: look again every half second
     if ((L.coverT = (L.coverT ?? 0) + 1) % 30 === 1) this.measureHud();
     if (b) {
+      if (L.phase !== b.bossPhase) {
+        L.phase = b.bossPhase;
+        r.boss.classList.toggle('enraged', !!b.bossPhase);
+        r.bossMedallion.replaceChildren(img(foeIcon(b.def.sprite + (b.bossPhase ? '.rage' : ''))));
+      }
       const pct = Math.ceil(clamp(b.hp / b.maxHp, 0, 1) * 1000) / 10;
       if (L.b !== pct) {
         r.bossFill.style.width = pct + '%';
         r.bossPct.textContent = Math.ceil(pct) + '%';
         r.boss.setAttribute('aria-valuenow', String(pct));
-        r.boss.classList.toggle('enraged', pct < 50);
         L.b = pct;
       }
     }

@@ -30,8 +30,11 @@ function portrait(d: EnemyDef, known: boolean) {
   const frames = (id: string) => Array.from({length: spriteSpec(id)?.frames ?? 0}, (_, i) => ({id, i}));
   const stand = still ? [{ id: d.sprite, i: 0 }] : frames(d.sprite);
   const attack = still ? [] : frames(d.sprite + '.attack');
-  const unique = [...stand, ...attack];
-  const order = attack.length ? [...stand, ...stand, ...attack, ...(d.boss ? attack : [])] : stand;
+  // Four walk frames and the tell/release pair for each costume. Both
+  // halves share one crop so a hat flying off never shifts the body.
+  const second = !still && d.boss ? [...frames(d.sprite + '.rage'), ...frames(d.sprite + '.rage.attack')] : [];
+  const unique = [...stand, ...attack, ...second];
+  const order = second.length || !attack.length ? unique : [...stand, ...stand, ...attack];
   const prepared = new Map<(typeof unique)[number], PortraitPose>();
   const paint = () => {
     if (!box.isConnected) return;
@@ -53,7 +56,7 @@ function portrait(d: EnemyDef, known: boolean) {
     order.forEach((p, index) => paintPortrait(ctx, prepared.get(p)!, circle, index));
     strip.style.width = order.length * 100 + '%';
     strip.style.animationTimingFunction = 'steps(' + order.length + ')';
-    strip.style.animationDuration = order.length * (d.boss ? 170 : 145) + 'ms';
+    strip.style.animationDuration = order.length * (d.boss ? 190 : 145) + 'ms';
     box.replaceChildren(strip);
   };
   requestAnimationFrame(paint);

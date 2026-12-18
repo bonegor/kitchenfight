@@ -47,7 +47,10 @@ const res = await page.evaluate(async () => {
     problems.push('Missing or repeated second-phase dialogue');
   for (const e of Object.values(ENEMIES)) {
     need.add(e.sprite);
-    if (e.boss) need.add(e.sprite + '.attack');
+    if (e.boss) for (const suffix of ['', '.attack', '.rage', '.rage.attack']) {
+      need.add(e.sprite + suffix);
+      if (e.id === 'b_panna') need.add(e.sprite + '.left' + suffix);
+    }
     if (!dodgeTip(e) || dodgeTip(e).length > 96) problems.push(e.id + ': missing or overlong dodge hint');
     need.add('fx.splat.' + (e.color ?? 'red'));
     need.add('fx.chunk.' + (e.chunk ?? 'tomato'));
@@ -625,6 +628,34 @@ const res = await page.evaluate(async () => {
       if (motion.includes(id)) effects++; else poses++;
     }
   }
+  // Compare the actual drawings in world coordinates. Larger transparent
+  // margins alone cannot pass this check for a different second costume.
+  const preview = document.createElement('canvas');
+  preview.width = preview.height = 192;
+  const inkLayer = preview.getContext('2d', { willReadFrequently:true });
+  const stamp = (s, i) => {
+    inkLayer.clearRect(0,0,192,192);
+    inkLayer.drawImage(s.frames[i], 78-s.ax/2,135-s.ay/2, s.w/2, s.h/2);
+    return inkLayer.getImageData(0,0,192,192).data;
+  };
+  let costumes = 0;
+  for (const id of S.spriteIds('boss.').filter(id => id.includes('.rage'))) {
+    const first = S.getSprite(id.replace('.rage','')), second = S.getSprite(id);
+    if (first.frames.length !== second.frames.length || second.frames.length !== (id.endsWith('.attack') ? 2 : 4)) {
+      problems.push(id + ': mismatched pose count');
+      continue;
+    }
+    for (let i=0; i<first.frames.length; i++) {
+      const a = stamp(first, i), b = stamp(second, i);
+      let painted = 0, changed = 0;
+      for (let j=0; j<a.length; j+=4) if (a[j+3] > 80 || b[j+3] > 80) {
+        painted++;
+        if (Math.abs(a[j+3]-b[j+3]) + Math.abs(a[j]-b[j]) + Math.abs(a[j+1]-b[j+1]) + Math.abs(a[j+2]-b[j+2]) > 75) changed++;
+      }
+      if (!painted || changed < painted*.03) problems.push(id + ': indistinct second phase in pose ' + i);
+      costumes++;
+    }
+  }
   // A rectangular sprite can pass the previous check and lose its hat
   // inside the circular bestiary frame. Fit all poses to the same disc.
   const { portraitCircle, paintPortrait } = await import('/src/gfx/portrait.ts');
@@ -633,7 +664,7 @@ const res = await page.evaluate(async () => {
   const c = disc.getContext('2d', { willReadFrequently: true });
   let portraits = 0;
   for (const def of Object.values(ENEMIES)) {
-    const poses = [def.sprite, def.sprite+'.attack'].filter(id => S.hasSprite(id)).flatMap(id =>
+    const poses = [def.sprite, def.sprite+'.attack', def.sprite+'.rage', def.sprite+'.rage.attack'].filter(id => S.hasSprite(id)).flatMap(id =>
       S.getSprite(id).frames.map(image => ({spec:S.spriteSpec(id),image})));
     const circle = portraitCircle(poses);
     for (const pose of poses) {
@@ -658,7 +689,7 @@ const res = await page.evaluate(async () => {
         pan === S.getSprite(drop) || dropTint === S.getTinted(drop,color))
       problems.push('Stage sprite or tint kept for the wrong kitchen');
   }
-  return { poses, portraits, effects, weapons: Object.keys(WEAPONS).length, duels, helpers, signals, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
+  return { poses, costumes, portraits, effects, weapons: Object.keys(WEAPONS).length, duels, helpers, signals, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
     enemies: Object.values(ENEMIES).filter(e => !e.boss).length, bosses: Object.values(ENEMIES).filter(e => e.boss).length,
     ingredients: Object.keys(INGREDIENTS).length, medals: MEDALS.length, checked: need.size, missing, problems, placeholders: PLACEHOLDER_IDS, envs: Object.keys(STAGE_ENVS), total: S.spriteIds('').length };
 });

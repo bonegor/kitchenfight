@@ -39,6 +39,7 @@
  *   fx.frullatore_heat    170×236 (85,172)  additive red-hot glow over the overheated (enraged) Frullatore.
  */
 import { registerBoss, type Pose } from './bosses_a';
+import { bead, flare as fire, fountain, fracture, sparks } from './secondAct';
 import { defineSprite } from '../sprites';
 import { danger, sauceBlob } from './projectiles';
 import {
@@ -494,9 +495,10 @@ function boloFace(ctx: Ctx, p: BoloPose) {
   shape(ctx, (c) => circlePath(c, mx + 18 + s, my + 19.5, 1.8), { fill: RAGU, ink: 0.9, shadow: 'none' });
 }
 
-function drawBolognese(ctx: Ctx, p: BoloPose) {
+function drawBolognese(ctx: Ctx, p: BoloPose, rage: boolean) {
   const f = p.f;
   const ph = phase(f);
+  if (rage) p = { ...p, eyes: 'hot', hemFlare: 1, mouth: p.mouth === 'grin' ? 'roar' : p.mouth };
   const flare = p.hemFlare;
 
   // ---- a wide, cool ectoplasm halo (it still reads when the whole sprite is faded) + rising wisps
@@ -512,6 +514,20 @@ function drawBolognese(ctx: Ctx, p: BoloPose) {
   ctx.translate(0, p.lift);
   pivot(ctx, 0, 40, p.lean);
 
+  if (rage) {
+    // Each meatball swings on the end of one unravelling strand.
+    for (const dir of [-1, 1]) {
+      const px = dir * (70 + Math.cos(ph) * 7), py = -114 - dir * Math.sin(ph) * 8;
+      const strand = quadPts([dir * 36, -82], [dir * 88, -41], [px, py], 16);
+      line(ctx, strand, 11, INK_C);
+      line(ctx, strand, 6.7, NOODLE);
+      line(ctx, offsetLine(strand, 1.8, .08, .96), 2.2, NOODLE_HI);
+      softGlow(ctx, px, py, 34, ECTO, .67);
+      fire(ctx, px, py, dir * .46, .74, f + dir, ECTO_DK, ECTO);
+      meatball(ctx, px, py, 12, 31 + dir);
+      bead(ctx, px + dir * 12, py + 18, 3.6, RAGU, .44, RAGU_SH);
+    }
+  }
   // ---- loose spaghetti drooping off the heap (breaks the bell silhouette into noodles)
   noodleDroop(ctx, [60, -64], [70, -40], [15, 9], ph, 0);
   noodleDroop(ctx, [-58, -66], [-68, -42], [-15, 9], ph, 2.1);
@@ -575,12 +591,12 @@ function drawBolognese(ctx: Ctx, p: BoloPose) {
 
 const BOLO_IDLE = (f: number): BoloPose => ({ f, lean: 0, lift: Math.sin(phase(f)) * -2, arms: 'boo', eyes: 'glow', mouth: 'grin', hemFlare: 0 });
 
-registerBoss('bolognese', 240, 220, 120, 150, (ctx, f, pose: Pose) => {
-  if (pose === 'idle') return drawBolognese(ctx, BOLO_IDLE(f));
+registerBoss('bolognese', 240, 220, 120, 150, (ctx, f, pose: Pose, rage) => {
+  if (pose === 'idle') return drawBolognese(ctx, BOLO_IDLE(f), rage);
   if (pose === 'windup') {
     // rears up, arms high, eyes go hot: the lash is coming
     softGlow(ctx, 0, -40, 96, '#ff6a3a', 0.28, 90);
-    drawBolognese(ctx, { f: 1, lean: -0.06, lift: 0, arms: 'rear', eyes: 'hot', mouth: 'clench', hemFlare: 0.6 });
+    drawBolognese(ctx, { f: 1, lean: -0.06, lift: 0, arms: 'rear', eyes: 'hot', mouth: 'clench', hemFlare: 0.6 }, rage);
     for (const s of [-1, 1]) {
       line(ctx, [[s * 100, -70], [s * 106, -60], [s * 100, -50]], 2.6, '#ffffff', false, 0.8);
       line(ctx, [[s * 108, -66], [s * 113, -58], [s * 108, -50]], 2, '#ffffff', false, 0.6);
@@ -590,7 +606,7 @@ registerBoss('bolognese', 240, 220, 120, 150, (ctx, f, pose: Pose) => {
   // attack: lunges forward, the arm cracks like a whip, "IO ESISTO!"
   swoosh(ctx, 64, -30, 46, -2.0, 0.9, 12, '#fff3c4', 0.8);
   swoosh(ctx, 64, -30, 35, -1.8, 0.7, 6, '#ffffff', 0.65);
-  drawBolognese(ctx, { f: 2, lean: 0.07, lift: 2, arms: 'lash', eyes: 'hot', mouth: 'roar', hemFlare: 1 });
+  drawBolognese(ctx, { f: 2, lean: 0.07, lift: 2, arms: 'lash', eyes: 'hot', mouth: 'roar', hemFlare: 1 }, rage);
   burstLines(ctx, 104, -12, 6, 12, 5, '#ffffff', 2.2, 3, -1.0, 1.4, 0.85);
   // sauce flung off the whip
   for (const [x, y, r] of [[102, -44, 3.4], [112, -26, 2.6], [108, 30, 2.2], [86, -58, 2]] as [number, number, number][]) {
@@ -856,12 +872,14 @@ function frullaCord(ctx: Ctx, f: number) {
   ctx.restore();
 }
 
-function drawFrullatore(ctx: Ctx, p: FrullaPose) {
+function drawFrullatore(ctx: Ctx, p: FrullaPose, rage: boolean) {
   const f = p.f;
   const ph = phase(f);
   const FOOT = 58;
 
   // heat haze behind when hot
+  if (rage) p = { ...p, heat: 1, shake: true, swirl: 1, eyes: p.arms === 'walk' ? 'wide' : p.eyes,
+    mouth: p.mouth === 'snarl' ? 'clench' : p.mouth };
   if (p.heat > 0) softGlow(ctx, 0, 0, 80, '#ff5a1a', 0.3 * p.heat, 70);
 
   frullaCord(ctx, f);
@@ -960,7 +978,21 @@ function drawFrullatore(ctx: Ctx, p: FrullaPose) {
     strokePath(ctx, (c) => jarPath(c, 3.2), GLASS_EDGE, 2.2, 0.6);
   });
 
+  if (rage) {
+    fracture(ctx, [[28,-138],[17,-119],[29,-117],[24,-103]], 2.3);
+    fracture(ctx, [[-34,-39],[-26,-47],[-33,-55]], 2.1);
+    // Heat leaks through the vents. Sauce escapes under the tilted lid.
+    sparks(ctx, -42, 16, 5.2, f);
+    sparks(ctx, 37, 22, 4.3, f + 2, '#fff056');
+    fountain(ctx, -22, -139, -.82, .91, f, SLUDGE, SLUDGE_SH);
+    bead(ctx, -64, -107 + Math.cos(ph) * 8, 4.6, SLUDGE, -.27, SLUDGE_SH);
+  }
   // ---- lid + measuring cap
+  ctx.save();
+  if (rage) {
+    ctx.translate(3,-4 + Math.sin(ph)*2);
+    pivot(ctx, 18, -143, .24 + Math.cos(ph)*.05);
+  }
   S(ctx, (c) => roundRectPath(c, -48, -150, 96, 13, 5), { fill: RUBBER, ink: OUT, shadow: RUBBER_SH, shadowOffset: [-2.4, -2.4], gloss: [{ x: -30, y: -146, rx: 14, ry: 1.4, alpha: 0.35 }] });
   const capUp = p.cap === 'rattle' ? 4 + (f % 2) * 2 : 0;
   const capTilt = p.cap === 'rattle' ? (f % 2 ? 0.18 : -0.14) : 0;
@@ -982,6 +1014,7 @@ function drawFrullatore(ctx: Ctx, p: FrullaPose) {
     }
   }
 
+  ctx.restore();
   // ---- front arm (right) holding the spatula
   if (p.arms === 'walk') {
     limb(ctx, [[40, 6], [56, 10 + sw], [62, 22 + sw]], 8, CHROME, OUT_IN, CHROME_SH);
@@ -1001,11 +1034,11 @@ function drawFrullatore(ctx: Ctx, p: FrullaPose) {
 
 const FRULLA_IDLE = (f: number): FrullaPose => ({ f, crouch: 0, shake: false, eyes: 'angry', mouth: 'snarl', swirl: 0, cap: 'on', arms: 'walk', heat: 0.25 });
 
-registerBoss('frullatore', 170, 236, 85, 172, (ctx, f, pose: Pose) => {
-  if (pose === 'idle') return drawFrullatore(ctx, FRULLA_IDLE(f));
+registerBoss('frullatore', 170, 236, 85, 172, (ctx, f, pose: Pose, rage) => {
+  if (pose === 'idle') return drawFrullatore(ctx, FRULLA_IDLE(f), rage);
   if (pose === 'windup') {
     // spinning up: the sludge whirls into a vortex, the cap rattles, the motor shakes
-    drawFrullatore(ctx, { f: 1, crouch: 4, shake: true, eyes: 'slit', mouth: 'clench', swirl: 1, cap: 'rattle', arms: 'up', heat: 0.8 });
+    drawFrullatore(ctx, { f: 1, crouch: 4, shake: true, eyes: 'slit', mouth: 'clench', swirl: 1, cap: 'rattle', arms: 'up', heat: 0.8 }, rage);
     for (const s of [-1, 1]) {
       line(ctx, [[s * 66, 0], [s * 71, 8], [s * 66, 16]], 2.4, '#ffffff', false, 0.85);
       line(ctx, [[s * 74, 2], [s * 79, 10], [s * 74, 18]], 2, '#ffffff', false, 0.65);
@@ -1014,7 +1047,7 @@ registerBoss('frullatore', 170, 236, 85, 172, (ctx, f, pose: Pose) => {
   }
   // attack: FRULLA! the cap blows off and the sludge pours out over the spout in a forward jet
   // (the spray stream leaves from the jet's tip: SPOUT_X/SPOUT_Y = (72,-112) in b_frullatore.ts)
-  drawFrullatore(ctx, { f: 2, crouch: -2, shake: false, eyes: 'angry', mouth: 'roar', swirl: 1, cap: 'off', arms: 'wide', heat: 1 });
+  drawFrullatore(ctx, { f: 2, crouch: -2, shake: false, eyes: 'angry', mouth: 'roar', swirl: 1, cap: 'off', arms: 'wide', heat: 1 }, rage);
   // a short eruption out of the open top
   const splash = (c: Ctx) => puffPath(c, [[-16, -152, 7], [-4, -156, 8.5], [8, -156, 8], [-26, -149, 5]]);
   S(ctx, splash, { fill: SLUDGE, ink: OUT_IN, shadow: SLUDGE_SH, shadowOffset: [-2, -2] });
@@ -1036,7 +1069,7 @@ registerBoss('frullatore', 170, 236, 85, 172, (ctx, f, pose: Pose) => {
   }
   // the cap flying off behind
   ctx.save();
-  ctx.translate(-48, -155);
+  ctx.translate(rage ? -70 : -48, rage ? -176 : -155);
   ctx.rotate(-0.7);
   S(ctx, (c) => roundRectPath(c, -12, -7, 24, 13, 4), { fill: RUBBER, ink: OUT_IN, shadow: RUBBER_SH, shadowOffset: [-1.8, -1.8] });
   ctx.restore();
@@ -1257,7 +1290,8 @@ function sneaker(ctx: Ctx, x: number, y: number, side: number) {
   line(ctx, [[x - 10, y + 0.5], [x + 11, y + 0.5]], 2, '#6a6070', false, 0.9);
 }
 
-function drawGrattugiato(ctx: Ctx, p: BagPose) {
+function drawGrattugiato(ctx: Ctx, p: BagPose, rage: boolean) {
+  if (rage) p = { ...p, spill: 1, puff: Math.max(.45, p.puff), mouth: p.mouth === 'grin' ? 'roar' : p.mouth };
   const f = p.f;
   const ph = phase(f);
   const FOOT = 60;
@@ -1374,6 +1408,25 @@ function drawGrattugiato(ctx: Ctx, p: BagPose) {
     fillPath(ctx, (c) => polyPath(c, [[22, -146], [27, -141], [32, -144], [36, -136], [41, -139], [45, -130], [50, -131], [53, -122], [58, -116], [47, -122], [36, -128], [25, -138]]), '#6b6050', 0.9);
   });
 
+  if (rage) {
+    // The second tear runs right through the flag stripe. Shreds fall at
+    // different speeds on either side of the bag.
+    S(ctx, c => polyPath(c, [[-51,-143],[-34,-134],[-41,-128],[-29,-123],[-46,-118],[-33,-108],[-57,-105]]),
+      { fill: '#644130', shadow: 'none', ink: OUT_IN });
+    S(ctx, c => polyPath(c, [[-48,-129],[-49,-143],[-70,-149],[-67,-131],[-57,-134]]),
+      { fill: '#faf4db', shadow: BAG_SH, ink: OUT_IN });
+    cheeseHeap(ctx, [[-44,-124,12],[-59,-130,11],[-69,-116,13],[-76,-106,10],[-77,-93,6.6]], 15);
+    cheeseHeap(ctx, [[31,-146,10],[45,-149,9],[60,-146,11],[65,-135,8.5],[77,-130,5.6]], 17);
+    for (const dir of [-1,1]) {
+      const dust: [number,number,number][] = [];
+      for (let i=0; i<10; i++) {
+        const d = (f * .25 + i * .31 + dir * .085 + 1) % 1;
+        const x = (dir < 0 ? 76 : 68) + Math.sin(i*3.7 + ph)*9 + d*14;
+        dust.push([dir*x, (dir < 0 ? -106 : -131) + d*101, 2.3+(i%3)*1.1]);
+      }
+      flakes(ctx, dust);
+    }
+  }
   // ---- cheese heap bursting out of the torn corner + flakes falling
   const sp = p.spill;
   const heave = Math.sin(ph) * 1.2;
@@ -1413,18 +1466,18 @@ const BAG_IDLE = (f: number): BagPose => ({
   look: [0.3 + Math.sin(phase(f)) * 0.08, 0.2], bob: (1 - Math.cos(phase(f) * 2)) / 2,
 });
 
-registerBoss('grattugiato', 200, 226, 100, 160, (ctx, f, pose: Pose) => {
-  if (pose === 'idle') return drawGrattugiato(ctx, BAG_IDLE(f));
+registerBoss('grattugiato', 200, 226, 100, 160, (ctx, f, pose: Pose, rage) => {
+  if (pose === 'idle') return drawGrattugiato(ctx, BAG_IDLE(f), rage);
   if (pose === 'windup') {
     // puffs up, scoop raised high, cheese welling out of the tear
-    drawGrattugiato(ctx, { f: 1, crouch: 5, puff: 1, lean: -0.04, eyes: 'slit', mouth: 'clench', arms: 'up', spill: 0.6, look: [0.3, 0.2], bob: 0.5 });
+    drawGrattugiato(ctx, { f: 1, crouch: 5, puff: 1, lean: -0.04, eyes: 'slit', mouth: 'clench', arms: 'up', spill: 0.6, look: [0.3, 0.2], bob: 0.5 }, rage);
     for (const s of [-1, 1]) {
       line(ctx, [[s * 84 + 4, -110], [s * 89 + 4, -102], [s * 84 + 4, -94]], 2.4, '#ffffff', false, 0.85);
     }
     return;
   }
   // attack: "ABBONDANTE!" it bellows and the scoop flings a spray of cheese forward, the tear bursts
-  drawGrattugiato(ctx, { f: 2, crouch: -2, puff: 0.4, lean: 0.06, eyes: 'angry', mouth: 'roar', arms: 'throw', spill: 1, look: [0.45, 0.1], bob: 0.5 });
+  drawGrattugiato(ctx, { f: 2, crouch: -2, puff: 0.4, lean: 0.06, eyes: 'angry', mouth: 'roar', arms: 'throw', spill: 1, look: [0.45, 0.1], bob: 0.5 }, rage);
   cheeseHeap(ctx, [[80, -50, 6.5], [86, -40, 5.5], [76, -38, 5], [87, -56, 3.6]], 23);
   flakes(ctx, [[90, -68, 2.6], [91, -26, 2.2], [74, -64, 2], [56, -150, 2.4], [70, -148, 2], [80, -136, 2.4]]);
   burstLines(ctx, 72, -38, 12, 18, 5, '#ffffff', 2.2, 4, -1.4, 0.7, 0.85);

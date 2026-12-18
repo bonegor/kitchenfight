@@ -39,6 +39,7 @@
  */
 import { defineSprite } from '../sprites';
 import { registerBoss, type Pose as BossPose } from './bosses_a';
+import { bead, sparks } from './secondAct';
 import { danger } from './projectiles';
 import {
   Ctx, Pt, INK, shape, line, ellipsePath, circlePath, roundRectPath, smoothPath, polyPath, brow, rgba, rng,
@@ -559,7 +560,30 @@ function agCrown(ctx: Ctx, x: number, y: number, tilt: number, f: number) {
   ctx.restore();
 }
 
-function drawAglioKing(ctx: Ctx, p: AgPose) {
+/** Loose, veined skins curling back from the shoulders of the bulb. */
+function peelBack(ctx: Ctx, x: number, y: number, angle: number, scale: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(scale, scale);
+  shape(ctx, c => {
+    c.moveTo(0, 0);
+    c.bezierCurveTo(-22, -9, -17, -33, -38, -41);
+    c.quadraticCurveTo(-27, -43, -18, -38);
+    c.lineTo(-18, -42);
+    c.bezierCurveTo(0, -37, -8, -15, 0, 0);
+    c.closePath();
+  }, { fill: '#fff3da', ink: 2.4, shadow: '#dfb1d5', shadowOffset: [-7, -3] });
+  line(ctx, [[-26,-38],[-15,-30],[-5,-9]], 1.65, VIO, true);
+  ctx.restore();
+}
+
+function drawAglioKing(ctx: Ctx, p: AgPose, rage: boolean) {
+  if (rage) p = {
+    ...p, eyes: p.eyes === 'haughty' ? 'furious' : p.eyes,
+    mouth: p.mouth === 'smug' ? 'roar' : p.mouth,
+    stink: 1.14, glow: 1, crownTilt: .29, crownLift: 13, flare: 1,
+  };
   const f = p.f;
   const ph = phase(f);
   const FOOT = AGLIO_R;
@@ -597,6 +621,18 @@ function drawAglioKing(ctx: Ctx, p: AgPose) {
 
   agBeard(ctx, f, p.mouth === 'roar' ? 1 : 0);
   agBulb(ctx);
+  if (rage) {
+    peelBack(ctx, -35,-8,-.25 + .22 * Math.sin(ph), 1.15);
+    ctx.save();
+    ctx.scale(-1,1);
+    peelBack(ctx,-37,-16, .08 - .2 * Math.cos(ph), 1.12);
+    ctx.restore();
+    // A loose curl, shaken off above his left fist.
+    peelBack(ctx, -75 + Math.cos(ph)*8, -70 - Math.sin(ph)*8, -.41 - Math.sin(ph) * .45, .55);
+    stinkPuff(ctx, -48 + Math.cos(ph)*5, -93, 14, 7, .91);
+    stinkPuff(ctx, -60, -108 + Math.sin(ph)*6, 9.5, 6, .86);
+    sparks(ctx, 10, -95, 6, f, STINK);
+  }
   agFace(ctx, p);
 
   // near arm + sceptre
@@ -624,21 +660,21 @@ const AG_WALK = (f: number): AgPose => ({
   flare: 0, crownLift: 0, crownTilt: -0.12, stink: 0,
 });
 
-function drawAglioPose(ctx: Ctx, f: number, pose: BossPose) {
-  if (pose === 'idle') return drawAglioKing(ctx, AG_WALK(f));
+function drawAglioPose(ctx: Ctx, f: number, pose: BossPose, rage: boolean) {
+  if (pose === 'idle') return drawAglioKing(ctx, AG_WALK(f), rage);
   if (pose === 'windup') {
     // inhale: sceptre raised, the clove charges with stink, cheeks puffed, cape flares
     drawAglioKing(ctx, {
       f: 1, lean: -0.06, crouch: 3, eyes: 'narrow', mouth: 'puff', arm: 'fist',
       grip: [70, -40], rod: 0.04, glow: 1, flare: 0.5, crownLift: 4, crownTilt: -0.2, stink: 0.8,
-    });
+    }, rage);
     return;
   }
   // ROAR: sceptre swung forward, stink breath and a fan of cloves
   drawAglioKing(ctx, {
     f: 2, lean: 0.07, crouch: -2, eyes: 'furious', mouth: 'roar', arm: 'fist',
     grip: [58, -22], rod: 0.4, glow: 1, flare: 1, crownLift: 8, crownTilt: 0.1, stink: 1,
-  });
+  }, rage);
   // breath blast toward the chef
   ctx.save();
   stinkPuff(ctx, 36, 14, 9, 21, 0.9);
@@ -1142,7 +1178,27 @@ function butterPat(ctx: Ctx, s = 1) {
   ctx.restore();
 }
 
-function drawButter(ctx: Ctx, p: BuPose) {
+/** Butter spilling over a hard edge. A thin curl connects a heavy drop
+ * to its puddle. Each spill has a different delay in the walk cycle. */
+function butterSpill(ctx: Ctx, x: number, y: number, w: number, h: number) {
+  shape(ctx, c => {
+    c.moveTo(x-w, y+1);
+    c.bezierCurveTo(x-w*2,y-9,x+w*1.6,y-9,x+w,y+1);
+    c.bezierCurveTo(x+w*.6,y+h*.32,x+w*.44,y+h*.7,x+w*.55,y+h);
+    c.bezierCurveTo(x+w*.64,y+h+w,x-w*.6,y+h+w,x-w*.56,y+h);
+    c.quadraticCurveTo(x-w*.4,y+h*.26,x-w,y+1);
+    c.closePath();
+  }, { fill: BUT, ink: 2.2, shadow: BUT_SH, shadowOffset: [-2,-3], gloss: [
+    { x: x-w*.49, y: y-2, rx: w*.36, ry: 1.5, rot: -.5 },
+    { x:x-w*.2, y:y+h, rx:1.55, ry:2.5 },
+  ] });
+}
+
+function drawButter(ctx: Ctx, p: BuPose, rage: boolean) {
+  if (rage) p = {
+    ...p, eyes: p.eyes === 'smug' ? 'fierce' : p.eyes,
+    mouth: p.mouth === 'smug' ? 'clench' : p.mouth, melt: 1.22, sweat: true,
+  };
   const f = p.f;
   const ph = phase(f);
   dishLegs(ctx, f);
@@ -1159,7 +1215,15 @@ function drawButter(ctx: Ctx, p: BuPose) {
   const [sx, sy] = p.shield;
   limb(ctx, [[FX0 + BDX * 0.5, -6], [sx + 10, sy + 10], [sx + 4, sy + 2]], 12, ARM, OUT_IN, ARM_SH);
   butterBlock(ctx, p);
-  butterCurl(ctx, 4, FY0 - 12, f);
+  if (rage) {
+    // The curl slides off the block as it softens.
+    butterCurl(ctx, -17 + 3 * Math.cos(ph), FY0 - 8, f, .72);
+    butterSpill(ctx, -49, -55, 11, 42 + Math.sin(ph) * 9);
+    butterSpill(ctx, 43, -56, 10, 52 - Math.sin(ph) * 7);
+    butterSpill(ctx, -29, 42, 13, 10 + Math.cos(ph) * 2);
+    butterSpill(ctx, 33, 40, 8, 8 + Math.sin(ph) * 4);
+    bead(ctx, 40, 13 - Math.cos(ph) * 5, 4.2, BUT, .1, BUT_SH);
+  } else butterCurl(ctx, 4, FY0 - 12, f);
   butterFace(ctx, p);
   if (p.sweat) {
     for (const [dx, dy, r] of [[-56, -66, 3.6], [62, -70, 3.2], [-46, -84, 2.6]] as [number, number, number][]) {
@@ -1183,6 +1247,10 @@ function drawButter(ctx: Ctx, p: BuPose) {
   ctx.translate(gx, gy);
   ctx.rotate(p.knife);
   butterKnife(ctx, f, p.eyes !== 'smug');
+  if (rage) {
+    butterSpill(ctx, -1, -69, 11, 16 + Math.cos(ph) * 5);
+    bead(ctx, -12, -42 + Math.sin(ph) * 6, 4.4, BUT, .28, BUT_SH);
+  }
   ctx.restore();
   const ex = gy > -30 ? gx - 6 : gx + 8, ey = gy > -30 ? gy + 14 : (gy - 6) / 2 + 6;
   limb(ctx, [[FX1 - 4, -4], [ex, ey + Math.sin(ph) * 1.2], [gx - 1, gy + 2]], 12, ARM, OUT_IN, ARM_SH);
@@ -1196,15 +1264,15 @@ const BU_WALK = (f: number): BuPose => ({
   shield: [-74, 2 + Math.cos(phase(f)) * 1.2], shieldTilt: -0.08, sweat: false, melt: 0,
 });
 
-function drawButterPose(ctx: Ctx, f: number, pose: BossPose) {
-  if (pose === 'idle') return drawButter(ctx, BU_WALK(f));
+function drawButterPose(ctx: Ctx, f: number, pose: BossPose, rage: boolean) {
+  if (pose === 'idle') return drawButter(ctx, BU_WALK(f), rage);
   if (pose === 'windup') {
     // knife raised high behind the head, shield up, glaring and sweating butter
     softGlow(ctx, 6, -20, 92, '#ffe680', 0.35, 70);
     drawButter(ctx, {
       f: 1, lean: -0.05, crouch: 4, eyes: 'glare', mouth: 'clench',
       grip: [76, -36], knife: -0.32, shield: [-64, -8], shieldTilt: -0.18, sweat: true, melt: 0.4,
-    });
+    }, rage);
     return;
   }
   // the slash: knife swung forward (the real pats fly from the knife tip / around him: see b_burro.ts)
@@ -1213,7 +1281,7 @@ function drawButterPose(ctx: Ctx, f: number, pose: BossPose) {
   drawButter(ctx, {
     f: 2, lean: 0.06, crouch: -2, eyes: 'fierce', mouth: 'shout',
     grip: [66, -6], knife: 2.0, shield: [-70, 0], shieldTilt: 0.06, sweat: false, melt: 0.7,
-  });
+  }, rage);
   burstLines(ctx, 148, 30, 10, 18, 7, '#fff6c8', 2.4, 9, -1.4, 1.5, 0.95);
 }
 

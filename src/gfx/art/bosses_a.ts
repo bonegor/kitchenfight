@@ -2,6 +2,7 @@
  * BOSSES (part A) — crimes against Italian cuisine, made huge and theatrical.
  *
  *   boss.<id>          4-frame idle/walk loop with secondary motion, hit flash
+ *   boss.<id>.rage     the same animation in the second costume, with .attack poses too
  *   boss.<id>.attack   2 frames: 0 = wind-up / telegraph, 1 = attack. Same box/anchor.
  *
  * Anchor = centre of the collision circle; the feet/base rest at y ≈ +radius.
@@ -14,7 +15,7 @@
  *   scatolone  188×223     (94,165)        54      tin silver + orange
  *   deepdish   220×200     (110,122)       74      golden crust + tomato
  */
-import { defineSprite } from '../sprites';
+import { bead, defineBossPart, fountain, fracture, flare, sparks } from './secondAct';
 import {
   Ctx, Pt, INK, shape, group, ellipsePath, circlePath, roundRectPath, smoothPath,
   line, inkLine, eye, brow, mouth, speckle, glint, rgba, starPath, polyPath, flat, volume, vgrad,
@@ -26,9 +27,9 @@ const TAU = Math.PI * 2;
 const BI = 3.4;
 
 /** boss.<id> (4 frames, idle) + boss.<id>.attack (2 frames: wind-up, attack), same box. Exported for the Il Menù art files. */
-export function registerBoss(id: string, w: number, h: number, ax: number, ay: number, draw: (ctx: Ctx, f: number, pose: Pose) => void) {
-  defineSprite({ id: `boss.${id}`, w, h, ax, ay, frames: 4, flash: true, draw: (ctx, f) => draw(ctx, f, 'idle') });
-  defineSprite({ id: `boss.${id}.attack`, w, h, ax, ay, frames: 2, flash: true, draw: (ctx, f) => draw(ctx, f, f === 0 ? 'windup' : 'attack') });
+export function registerBoss(id: string, w: number, h: number, ax: number, ay: number, draw: (ctx: Ctx, f: number, pose: Pose, rage: boolean) => void) {
+  defineBossPart({ id: `boss.${id}`, w, h, ax, ay, frames: 4, flash: true, draw: (ctx, f, rage) => draw(ctx, f, 'idle', rage) });
+  defineBossPart({ id: `boss.${id}.attack`, w, h, ax, ay, frames: 2, flash: true, draw: (ctx, f, rage) => draw(ctx, f, f === 0 ? 'windup' : 'attack', rage) });
 }
 
 // ---------------------------------------------------------------------------
@@ -349,7 +350,7 @@ function waxedMoustache(ctx: Ctx, x: number, y: number, w: number, curl: number)
   shape(ctx, build, { fill: '#2f1d18', ink: 2.2, shadow: '#160b08', shadowOffset: [-1.2, -1.6], gloss: [{ x: x - w * 0.34, y: y + 0.4, rx: w * 0.16, ry: 1.2, rot: 0.15, alpha: 0.4 }, { x: x + w * 0.3, y: y + 0.4, rx: w * 0.14, ry: 1.1, rot: -0.15, alpha: 0.4 }] });
 }
 
-function drawKetchup(ctx: Ctx, f: number, pose: Pose) {
+function drawKetchup(ctx: Ctx, f: number, pose: Pose, rage: boolean) {
   const ph = (f / 4) * TAU;
   const s = Math.sin(ph), c4 = Math.cos(ph);
   const wind = pose === 'windup', atk = pose === 'attack';
@@ -381,8 +382,8 @@ function drawKetchup(ctx: Ctx, f: number, pose: Pose) {
 
   // Wine-coloured tails fan out under the glass on the wind-up.
   for (const side of [-1,1]) {
-    const lift = wind ? 12 : atk ? 20 : 2 + s * 4 * side;
-    const dx = wind ? 60 : atk ? 63 : 53;
+    const lift = rage ? 30 + s * side * 6 : wind ? 12 : atk ? 20 : 2 + s * 4 * side;
+    const dx = rage ? 67 : wind ? 60 : atk ? 63 : 53;
     shape(ctx,c => {
       c.moveTo(21*side,-32);
       c.bezierCurveTo(45*side,-30,42*side,16-lift,dx*side,31-lift);
@@ -482,8 +483,8 @@ function drawKetchup(ctx: Ctx, f: number, pose: Pose) {
     effortMarks(ctx, -2, -40, 40, -2.6, -0.6, 4, 7, 2.4);
   } else {
     // haughty: smug half-lid left eye, wide monocled right eye
-    eye(ctx, -15, -33, 7, { look: atk ? [0.2, -0.2] : [0.42, 0.1], lid: atk ? 'none' : 'half', lidColor: '#c62632', pupil: atk ? 0.34 : 0.5, iris: '#3f86d6', ink: 2.2 });
-    if (!atk) {
+    eye(ctx, -15, -33, 7, { look: atk ? [0.2, -0.2] : [0.42, 0.1], lid: atk || rage ? 'none' : 'half', lidColor: '#c62632', pupil: atk ? 0.34 : 0.5, iris: rage ? '#ffb011' : '#3f86d6', ink: 2.2 });
+    if (!atk && !rage) {
       ctx.save();
       ctx.beginPath();
       ellipsePath(ctx, -15, -33, 7.6, 8.6);
@@ -491,25 +492,25 @@ function drawKetchup(ctx: Ctx, f: number, pose: Pose) {
       line(ctx, [[-23, -35.2], [-15, -34.4], [-7, -35.6]], 2.4, INK, true);
       ctx.restore();
     }
-    eye(ctx, 10, -34, 8.2, { look: atk ? [0.2, -0.2] : [0.4, 0.1], pupil: atk ? 0.34 : 0.48, iris: '#3f86d6', ink: 2.2 });
-    brow(ctx, -15.6, atk ? -47 : -45.4, 14, atk ? -0.3 : -0.28, 3.6);
-    brow(ctx, 10.6, atk ? -49 : -47, 14, atk ? 0.1 : 0.24, 3.6);
+    eye(ctx, 10, -34, 8.2, { look: atk ? [0.2, -0.2] : [0.4, 0.1], pupil: atk ? 0.34 : 0.48, iris: rage ? '#ffb011' : '#3f86d6', ink: 2.2 });
+    brow(ctx, -15.6, atk ? -47 : -45.4, 16, rage ? .49 : atk ? -0.3 : -0.28, rage ? 4.8 : 3.6);
+    brow(ctx, 10.6, atk ? -49 : -47, 16, rage ? -.48 : atk ? 0.1 : 0.24, rage ? 4.8 : 3.6);
   }
   // nose in the air
   shape(ctx, (c) => ellipsePath(c, -1.6, -24.6, 5.2, 4.4, -0.3), { fill: '#f0473f', ink: 2, shadow: K_RED_SH, shadowOffset: [-1.6, -1.6], gloss: [{ x: -3.4, y: -26.4, rx: 1.8, ry: 1.1, rot: -0.4, alpha: 0.85 }] });
   // mouth
-  if (atk) {
-    mouth(ctx, -2, -6, 20, 'shout', { teeth: true, tongue: true });
+  if (atk || (rage && !wind)) {
+    mouth(ctx, -2, -6, rage ? 23 : 20, 'shout', { teeth: true, tongue: true });
   } else if (wind) {
     line(ctx, [[-10, -8], [-2, -10], [7, -8]], 2.4, INK, true);
   } else {
     line(ctx, [[-9, -9.6], [-2, -8], [6, -11.6]], 2.4, INK, true);
   }
   // waxed moustache (tips bounce)
-  waxedMoustache(ctx, -2, -16.4, 24, wind ? 3 : atk ? -2 : 1.4 * s);
+  waxedMoustache(ctx, -2, -16.4, 24, rage ? 5 + c4 * 3 : wind ? 3 : atk ? -2 : 1.4 * s);
 
   // --- monocle (pops out on the attack, dangling on its chain)
-  const mx = atk ? 24 : 10, my = atk ? -12 : -34;
+  const mx = rage ? 30 + 3 * s : atk ? 24 : 10, my = rage ? -14 + 4 * c4 : atk ? -12 : -34;
   if (!wind) {
     line(ctx, [[mx + 7, my + 9], [mx + 14, my + 18 + (idle ? s * 1.5 : 0)], [24, -1]], 3, INK, true);
     ctx.save();
@@ -530,13 +531,14 @@ function drawKetchup(ctx: Ctx, f: number, pose: Pose) {
     ctx.restore();
     glint(ctx, mx - 4.4, my - 4.6, 3, 1.2, -0.7, 0.85);
     glint(ctx, mx + 3.6, my + 5, 1.2, 0.6, -0.7, 0.6);
+    if (rage) fracture(ctx, [[mx + 4, my - 9], [mx - 2, my], [mx + 2, my + 1], [mx - 5, my + 8]], 1.4);
     flashPoint(ctx, mx+7.5, my-8.6, atk ? 6 : 2.8 + s*1.9);
   }
 
   // --- collar: white flip-top cap + black bow tie, drips oozing from under the hat
   shape(ctx, (c) => roundRectPath(c, -18.6, -76, 37.2, 15, 3), { fill: K_CAP, ink: BI * 0.85, shadow: K_CAP_SH, shadowOffset: [-4, -1.4] });
   for (let i = -3; i <= 3; i++) line(ctx, [[i * 4.6, -73.6], [i * 4.6, -63]], 1, '#bdb8c6', false, 0.9);
-  if (atk) {
+  if (atk || rage) {
     // exposed nozzle
     shape(ctx, (c) => roundRectPath(c, -5, -84, 10, 9, 2), { fill: K_CAP, ink: 2.4, shadow: K_CAP_SH, shadowOffset: [-1.6, -1] });
   }
@@ -581,7 +583,12 @@ function drawKetchup(ctx: Ctx, f: number, pose: Pose) {
       shape(ctx, (c) => circlePath(c, dx, topY + dy + 8, r), { fill: K_SAUCE, ink: 2, shadow: 'none', gloss: [{ x: dx - r * 0.3, y: topY + dy + 8 - r * 0.3, rx: r * 0.35, ry: r * 0.2, alpha: 0.6 }] });
     }
   }
-  topHat(ctx, atk ? -30 : 0, atk ? topY - 6 : topY - 1 + hatLift, atk ? -0.45 : hatTilt, atk ? 0.92 : 1);
+  if (rage) {
+    // A blown seal. The jet keeps the hat just out of reach.
+    fountain(ctx, 0, topY - 7, -.39 + .1 * s, atk ? .76 : .88, f, K_RED, K_SAUCE_SH);
+    topHat(ctx, -22 - 6 * s, topY - 30 + 5 * c4, -.57 + s * .23, .95);
+    bead(ctx, 38 + s * 5, topY - 19 - c4 * 6, 4, K_RED, .8, K_RED_SH);
+  } else topHat(ctx, atk ? -30 : 0, atk ? topY - 6 : topY - 1 + hatLift, atk ? -0.45 : hatTilt, atk ? 0.92 : 1);
   if (atk) effortMarks(ctx, -30, topY - 28, 30, 1.9, 3.0, 3, 7, 2.4);
 
   // --- near arm + cane
@@ -730,7 +737,7 @@ function crownLid(ctx: Ctx, x: number, y: number, rot: number) {
   ctx.restore();
 }
 
-function drawAlfredo(ctx: Ctx, f: number, pose: Pose) {
+function drawAlfredo(ctx: Ctx, f: number, pose: Pose, rage: boolean) {
   const ph = (f / 4) * TAU;
   const s = Math.sin(ph), c4 = Math.cos(ph);
   const wind = pose === 'windup', atk = pose === 'attack';
@@ -745,7 +752,7 @@ function drawAlfredo(ctx: Ctx, f: number, pose: Pose) {
   ctx.translate(-pivX, -53);
 
   // --- far noodle arm (behind the jar, seen through the glass)
-  const wv = idle ? s * 3 : 0;
+  const wv = idle ? s * (rage ? 8 : 3) : 0;
   if (wind) noodleArm(ctx, [[-36, -52], [-50, -64], [-56, -80], [-50, -96], [-38, -104]], 3);
   else if (atk) noodleArm(ctx, [[-36, -52], [-52, -58], [-62, -46], [-66, -28], [-70, -14]], 3);
   else noodleArm(ctx, [[-36, -52], [-52, -58], [-60, -46], [-62 - wv * 0.3, -26], [-63 - wv, -10], [-64 - wv * 1.2, 2]], 3);
@@ -759,7 +766,7 @@ function drawAlfredo(ctx: Ctx, f: number, pose: Pose) {
   ctx.restore();
   // slosh: surface tilts against the motion
   const slT = wind ? 0.32 : atk ? -0.3 : -s * 0.12;
-  const slA = idle ? 2.4 : 4;
+  const slA = rage ? 6.5 : idle ? 2.4 : 4;
   const surfY = wind ? -26 : -24;
   const surf = (x: number) => surfY + slT * x + slA * Math.sin(x * 0.09 + ph * 1 + 0.6);
   const sauce = (c: Ctx) => {
@@ -828,15 +835,15 @@ function drawAlfredo(ctx: Ctx, f: number, pose: Pose) {
   const fy = idle ? s * 1.2 : wind ? -2 : 2;
   const fx = atk ? 4 : wind ? -3 : 0;
   if (wind) {
-    eye(ctx, -19 + fx, -2 + fy, 10, { look: [0.35, 0.05], lid: 'angry-l', pupil: 0.36, iris: '#7d9a3a', ink: 2.4 });
-    eye(ctx, 16 + fx, -4 + fy, 10, { look: [0.35, 0.05], lid: 'angry-r', pupil: 0.36, iris: '#7d9a3a', ink: 2.4 });
+    eye(ctx, -19 + fx, -2 + fy, 10, { look: [0.35, 0.05], lid: 'angry-l', pupil: 0.36, iris: rage ? '#ff562c' : '#7d9a3a', ink: 2.4 });
+    eye(ctx, 16 + fx, -4 + fy, 10, { look: [0.35, 0.05], lid: 'angry-r', pupil: 0.36, iris: rage ? '#ff562c' : '#7d9a3a', ink: 2.4 });
   } else {
-    eye(ctx, -19 + fx, -2 + fy, 10, { look: [0.35, 0.12], lid: 'angry-l', pupil: 0.46, iris: '#7d9a3a', ink: 2.4 });
-    eye(ctx, 16 + fx, -4 + fy, 10, { look: [0.35, 0.12], lid: 'angry-r', pupil: 0.46, iris: '#7d9a3a', ink: 2.4 });
+    eye(ctx, -19 + fx, -2 + fy, 10, { look: [0.35, 0.12], lid: 'angry-l', pupil: 0.46, iris: rage ? '#ff562c' : '#7d9a3a', ink: 2.4 });
+    eye(ctx, 16 + fx, -4 + fy, 10, { look: [0.35, 0.12], lid: 'angry-r', pupil: 0.46, iris: rage ? '#ff562c' : '#7d9a3a', ink: 2.4 });
   }
   brow(ctx, -19 + fx, -16 + fy, 20, 0.45, 5);
   brow(ctx, 16 + fx, -18 + fy, 20, -0.45, 5);
-  if (idle) bossMouth(ctx, -1 + fx, 22 + fy, 36, 11, { frown: 0.5, bottomTeeth: true, ink: 2.8 });
+  if (idle) bossMouth(ctx, -1 + fx, 22 + fy, rage ? 42 : 36, rage ? 16 : 11, { frown: 0.5, bottomTeeth: true, ink: 2.8 });
   else if (wind) {
     // gritted teeth
     const gm = (c: Ctx) => roundRectPath(c, -17 + fx, 18 + fy, 32, 11, 5);
@@ -907,10 +914,26 @@ function drawAlfredo(ctx: Ctx, f: number, pose: Pose) {
     { build: (c) => dripPath(c, 24, -50, 7, 8 + oz * 0.6, 3), style: { fill: A_SAUCE, shadow: A_SAUCE_SH, shadowOffset: [-1.4, -1.4] } },
   ], 2.4);
 
+  if (rage) {
+    // The seal has gone. Follow the long fracture all the way to its leak.
+    fracture(ctx, [[39, -49], [30, -32], [40, -26], [35, -13], [45, 0], [42, 6], [51, 10]], 2.7);
+    fracture(ctx, [[35, -13], [42, -17], [46, -23]], 1.6);
+    fracture(ctx, [[-47, 42], [-36, 28], [-39, 19], [-29, 13]], 2.4);
+    fracture(ctx, [[-36, 28], [-44, 27], [-48, 23]], 1.55);
+    inkLine(ctx, [[48, 8], [48, 20], [46, 26 + s * 4]], 6.6, A_SAUCE, true, 1.8);
+    bead(ctx, 48, 34 + s * 4, 3.5, A_SAUCE, 0, A_SAUCE_SH);
+    // One corner of the crown rides up as a loose noodle curls out.
+    if (!atk) {
+      noodleArm(ctx, [[17, -48], [28, -63], [47, -65], [61, -80], [51 + 5 * c4, -93 + s * 6], [40, -81]], 4);
+      sparks(ctx, 49 + c4 * 3, -102 + s * 4, 6, f);
+    }
+  }
+
   // --- crown lid (rattles in the wind-up; flips off on the attack, drawn below)
   if (!atk) {
     const rattle = wind ? (f === 0 ? -5 : -4) : idle ? Math.max(0, s) * -1.2 : 0;
-    crownLid(ctx, 0, -55 + rattle, (wind ? 0.06 : -0.09) + (idle ? c4 * 0.015 : 0));
+    if (rage) crownLid(ctx, -11 + s * 3, -69 + rattle + 4 * c4, -.4 + s * .09);
+    else crownLid(ctx, 0, -55 + rattle, (wind ? 0.06 : -0.09) + (idle ? c4 * 0.015 : 0));
     if (wind) {
       for (const [px, py, r] of [[-50, -64, 7], [-60, -74, 5], [50, -66, 7], [60, -77, 5]] as [number, number, number][]) puff(ctx, px, py, r, 0.7);
       effortMarks(ctx, 0, -78, 44, -2.7, -0.45, 5, 7, 2.6);
@@ -926,7 +949,8 @@ function drawAlfredo(ctx: Ctx, f: number, pose: Pose) {
 
   if (atk) {
     // lid flips off; a geyser of Alfredo erupts forward
-    crownLid(ctx, -30, -84, -0.55);
+    crownLid(ctx, -30, rage ? -95 : -84, rage ? -.76 : -.55);
+    if (rage) sparks(ctx, 25, -127, 6.8, f);
     effortMarks(ctx, -30, -92, 40, 2.2, 3.3, 3, 8, 2.4);
     const g: Pt[] = [[14, -60], [20, -76], [32, -88], [48, -92], [64, -88]];
     group(ctx, [
@@ -996,7 +1020,7 @@ function cowbell(ctx: Ctx, x: number, y: number, angle: number) {
   ctx.restore();
 }
 
-function drawPanna(ctx: Ctx, f: number, pose: Pose, reversePrint = false) {
+function drawPanna(ctx: Ctx, f: number, pose: Pose, rage: boolean, reversePrint = false) {
   const ph = (f / 4) * TAU;
   const s = Math.sin(ph), c4 = Math.cos(ph);
   const wind = pose === 'windup', atk = pose === 'attack';
@@ -1168,8 +1192,8 @@ function drawPanna(ctx: Ctx, f: number, pose: Pose, reversePrint = false) {
     ctx.fill();
   });
   const snY = cy + 12;
-  shape(ctx, (c) => ellipsePath(c, cx + 1, snY, 21, 12), { fill: '#f6a9b6', ink: BI * 0.8, shadow: '#d97f92', shadowOffset: [-3, -2.4], gloss: [{ x: cx - 7, y: snY - 6, rx: 6, ry: 2, rot: -0.1, alpha: 0.55 }] });
-  const flare = wind ? 1.4 : atk ? 1.25 : 1 + Math.max(0, s) * 0.15;
+  shape(ctx, (c) => ellipsePath(c, cx + 1, snY, 21, 12), { fill: rage ? '#ff7975' : '#f6a9b6', ink: BI * 0.8, shadow: '#d97f92', shadowOffset: [-3, -2.4], gloss: [{ x: cx - 7, y: snY - 6, rx: 6, ry: 2, rot: -0.1, alpha: 0.55 }] });
+  const flare = rage ? 1.55 : wind ? 1.4 : atk ? 1.25 : 1 + Math.max(0, s) * 0.15;
   for (const sgn of [-1, 1]) {
     shape(ctx, (c) => ellipsePath(c, cx + 1 + sgn * 8, snY - 3, 2.8 * flare, 3.8 * flare, sgn * 0.3), { fill: '#7a2b3c', ink: 1.6, shadow: 'none' });
   }
@@ -1180,14 +1204,23 @@ function drawPanna(ctx: Ctx, f: number, pose: Pose, reversePrint = false) {
     squeezeEye(ctx, cx + 12, cy - 10, 7, 1);
     line(ctx, [[cx - 6, snY + 8], [cx + 8, snY + 8]], 2.4, '#7a2b3c');
   } else {
-    eye(ctx, cx - 11, cy - 10, 7.4, { look: [0.42, 0.12], lid: 'angry-l', pupil: atk ? 0.36 : 0.5, ink: 2.2 });
-    eye(ctx, cx + 12, cy - 11, 7.4, { look: [0.42, 0.12], lid: 'angry-r', pupil: atk ? 0.36 : 0.5, ink: 2.2 });
-    if (atk) bossMouth(ctx, cx + 1, snY + 5, 20, 9, { frown: 0.1, tongue: true, bottomTeeth: true, ink: 2.4 });
+    eye(ctx, cx - 11, cy - 10, 7.4, { look: [0.42, 0.12], lid: 'angry-l', pupil: rage || atk ? 0.36 : 0.5, iris: rage ? '#ea5226' : undefined, ink: 2.2 });
+    eye(ctx, cx + 12, cy - 11, 7.4, { look: [0.42, 0.12], lid: 'angry-r', pupil: rage || atk ? 0.36 : 0.5, iris: rage ? '#ea5226' : undefined, ink: 2.2 });
+    if (atk || rage) bossMouth(ctx, cx + 1, snY + 5, 20, 9, { frown: 0.1, tongue: true, bottomTeeth: true, ink: 2.4 });
     else line(ctx, [[cx - 7, snY + 7.4], [cx + 1, snY + 5.6], [cx + 9, snY + 7.4]], 2.4, '#7a2b3c', true);
   }
   brow(ctx, cx - 11, cy - 21, 14, 0.42, 4.2);
   brow(ctx, cx + 12, cy - 22, 14, -0.42, 4.2);
 
+  if (rage) {
+    // Two snorting jets. They pulse in opposition as the hooves land.
+    for (const dir of [-1, 1]) {
+      const t = 1 + .21 * dir * s, x = cx + dir * 9;
+      line(ctx, [[x, snY - 2], [x + dir * 6, snY + 2], [x + dir * 19, snY + 9]], 3.2, '#fffdf8', true);
+      puff(ctx, x + dir * (18 + 5 * t), snY + 9, 7.7 * t, .97);
+      puff(ctx, x + dir * (29 + 7 * t), snY + 4 - 3 * t, 4.9 * t, .91);
+    }
+  }
   // Whipped cowlick, with two pinpoints of light on the horns.
   shape(ctx,c=>{
     c.moveTo(cx-7,cy-27);
@@ -1199,7 +1232,7 @@ function drawPanna(ctx: Ctx, f: number, pose: Pose, reversePrint = false) {
   if(!wind)flashPoint(ctx,cx-28,cy-33,3+s);
   // --- spout cap on the top-left + cream dribbling down the left margin
   const capX = -34, capY = T - 7;
-  const ooze = idle ? f * 3 : wind ? 10 : 4;
+  const ooze = rage ? 19 + s * 6 : idle ? f * 3 : wind ? 10 : 4;
   const dx0 = L + 7;
   group(ctx, [
     { build: (c) => { c.moveTo(capX - 8, capY + 2); c.quadraticCurveTo(capX - 14, T - 2, dx0 - 5, T + 1); c.lineTo(dx0 + 5, T + 1); c.quadraticCurveTo(capX - 4, T - 1, capX + 2, capY + 3); c.closePath(); }, style: { fill: P_CREAM, shadow: 'none' } },
@@ -1225,6 +1258,14 @@ function drawPanna(ctx: Ctx, f: number, pose: Pose, reversePrint = false) {
     }
   } else {
     shape(ctx, (c) => ellipsePath(c, capX, capY, 10, 3.8), { fill: '#5b4f4a', ink: BI * 0.8, shadow: 'none' });
+  }
+  if (rage) {
+    // The side seam bursts even while the screw cap is still on.
+    flat(ctx, c => polyPath(c, [[38,-87], [42,-107], [46,-101], [54,-115], [54,-94], [65,-84], [54,-76]]), '#b9dfff', 2.5);
+    fracture(ctx, [[45,-86], [51,-71], [43,-58], [50,-55], [47,-44]], 2.3);
+    fountain(ctx, 48, -90, .58 + s * .11, .83, f, P_CREAM, P_CREAM_SH);
+    shape(ctx, c => dripPath(c, 47, -94, 10, 25 + s * 6, 4.6), { fill: P_CREAM, shadow: P_CREAM_SH, ink: 2 });
+    bead(ctx, 67 + c4 * 3, -60 + s * 12, 4, P_CREAM, -.14, P_CREAM_SH);
   }
   ctx.restore();
 
@@ -1314,7 +1355,7 @@ function tinTongs(ctx: Ctx, side: number, swing: number, squeeze: number, pose: 
   ctx.restore();
 }
 
-function drawScatolone(ctx: Ctx, f: number, pose: Pose) {
+function drawScatolone(ctx: Ctx, f: number, pose: Pose, rage: boolean) {
   const ph = (f / 4) * TAU;
   const s = Math.sin(ph), c4 = Math.cos(ph);
   const wind = pose === 'windup', atk = pose === 'attack';
@@ -1343,7 +1384,7 @@ function drawScatolone(ctx: Ctx, f: number, pose: Pose) {
   ctx.scale(sx, sy);
   ctx.translate(0, -(BOT + RY));
 
-  for (const side of [-1,1]) tinTongs(ctx, side, idle ? s * side : 0, idle ? c4*.68 : wind ? .88 : -.95, pose);
+  for (const side of [-1,1]) tinTongs(ctx, side, idle ? s * side * (rage ? 1.4 : 1) : 0, idle ? c4 * (rage ? 1 : .68) : wind ? .88 : -.95, pose);
 
   // --- can body (metal)
   const body = (c: Ctx) => {
@@ -1452,11 +1493,26 @@ function drawScatolone(ctx: Ctx, f: number, pose: Pose) {
     c.closePath();
   }, { fill: '#fff4dc', ink: 1.8, shadow: '#d8c7a4', shadowOffset: [-1.2, -1.2] });
 
+  if (rage) {
+    // Paper peeling back off a buckled tin.
+    flat(ctx, c => polyPath(c, [[-46,-15],[-34,-7],[-42,-2],[-31,5],[-45,11]]), '#bdc3cf', 2.2);
+    flat(ctx, c => polyPath(c, [[-46,-15],[-34,-7],[-42,-2],[-56 - c4 * 3,-4]]), '#fff3d4', 2.2);
+    line(ctx, [[-46,-15], [-41,-8], [-42,-2]], 1.7, '#c78a48');
+    // Mouthful of hot pasta escaping through both corners.
+    for (const dir of [-1, 1]) {
+      const px = dir * (67 + s * 7), py = -89 + dir * 12 * c4;
+      inkLine(ctx, [[dir * 32, -50], [dir * 52, -64], [px - dir * 4, py + 11]], 6.2, S_SAUCE, true, 2.1);
+      pastaRing(ctx, px, py + 6, 6, .35 * dir);
+      pastaRing(ctx, px - 8 * dir, py - 17, 4.5, -.43 * dir);
+      bead(ctx, px + 9 * dir, py - 7, 3.6, S_SAUCE, dir * .4);
+    }
+  }
+
   // --- the jaw: lid (upper jaw, with the eyes) over a dark throat
   const chomp = idle ? [0, -3, -1, 1.5][f] : 0;
   const lidRY = wind ? 21 : atk ? 30 : 27;
-  const lidCY = wind ? TOP - 12 : atk ? TOP - RY - 44 : TOP - RY - 28 + chomp;
-  const lidRot = wind ? 0.02 : atk ? -0.14 : 0.05 + (idle ? s * 0.025 : 0);
+  const lidCY = (wind ? TOP - 12 : atk ? TOP - RY - 44 : TOP - RY - 28 + chomp) - (rage ? wind ? 2 : 18 + s * 5 : 0);
+  const lidRot = rage ? .22 - c4 * .12 : wind ? 0.02 : atk ? -0.14 : 0.05 + (idle ? s * 0.025 : 0);
   const lidBot = lidCY + lidRY;
   const throat = (c: Ctx) => {
     c.moveTo(-RX + 2, TOP);
@@ -1505,7 +1561,7 @@ function drawScatolone(ctx: Ctx, f: number, pose: Pose) {
   };
   shape(ctx, rimFront, { fill: '#eef2f7', ink: 2.4, shadow: '#a7b0bf', shadowOffset: [3, -1.4] });
   // sauce + rings spilling over the front rim and down the label
-  const dl = idle ? f * 2.6 : wind ? 12 : 6;
+  const dl = rage ? 15 + f * 2 : idle ? f * 2.6 : wind ? 12 : 6;
   group(ctx, [
     { build: (c) => { c.moveTo(-24, TOP + 6); c.quadraticCurveTo(-8, TOP + 20, 10, TOP + 9); c.lineTo(12, TOP + 2); c.lineTo(-24, TOP + 2); c.closePath(); }, style: { fill: S_SAUCE, shadow: 'none' } },
     { build: (c) => dripPath(c, -12, TOP + 10, 12, 18 + dl, 4.6), style: { fill: S_SAUCE, shadow: S_SAUCE_SH, shadowOffset: [-2, -2], gloss: [{ x: -14, y: TOP + 18, rx: 1.4, ry: 4, alpha: 0.6 }] } },
@@ -1541,7 +1597,7 @@ function drawScatolone(ctx: Ctx, f: number, pose: Pose) {
   // the changing light from the windows and ovens behind the boss.
   ctx.save();
   ctx.translate(-10,-lidRY+5);
-  ctx.rotate(wind ? .5 : atk ? -.73 : -.3 + s*.21);
+  ctx.rotate(rage ? -.94 + s * .26 : wind ? .5 : atk ? -.73 : -.3 + s*.21);
   const ring = (c: Ctx) => {
     roundRectPath(c,-10,-24,20,30,9);
     c.moveTo(6.6,-14);
@@ -1581,13 +1637,18 @@ function drawScatolone(ctx: Ctx, f: number, pose: Pose) {
     ctx.fill();
   });
   flashPoint(ctx, -35, -lidRY*.54, 3.4 + (idle ? s*1.75 : 0));
+  if (rage) {
+    fracture(ctx, [[28,-21],[34,-12],[28,-11],[32,-2]], 2);
+    line(ctx, [[-39,2], [-35,-5]], 2.7, '#686a74');
+    line(ctx, [[-34,6], [-29,-3]], 2.5, '#686a74');
+  }
   const er = Math.min(10.5, lidRY * 0.4);
   if (wind) {
     squeezeEye(ctx, -16, 0, er * 0.85, -1);
     squeezeEye(ctx, 16, -1, er * 0.85, 1);
   } else {
-    eye(ctx, -16, 0, er, { look: [0.4, 0.2], lid: 'angry-l', pupil: atk ? 0.34 : 0.48, iris: '#e0442c', ink: 2.4 });
-    eye(ctx, 16, -1, er, { look: [0.4, 0.2], lid: 'angry-r', pupil: atk ? 0.34 : 0.48, iris: '#e0442c', ink: 2.4 });
+    eye(ctx, -16, 0, er, { look: [0.4, 0.2], lid: 'angry-l', pupil: atk ? 0.34 : 0.48, iris: rage ? '#ffae12' : '#e0442c', ink: 2.4 });
+    eye(ctx, 16, -1, er, { look: [0.4, 0.2], lid: 'angry-r', pupil: atk ? 0.34 : 0.48, iris: rage ? '#ffae12' : '#e0442c', ink: 2.4 });
   }
   brow(ctx, -16, -er - 5, 20, 0.42, 4.6, '#3d4352');
   brow(ctx, 16, -er - 6, 20, -0.42, 4.6, '#3d4352');
@@ -1667,7 +1728,7 @@ function cheesePull(ctx: Ctx, lift: number, sway: number) {
   ctx.restore();
 }
 
-function drawDeepDish(ctx: Ctx, f: number, pose: Pose) {
+function drawDeepDish(ctx: Ctx, f: number, pose: Pose, rage: boolean) {
   const ph = (f / 4) * TAU;
   const s = Math.sin(ph), c4 = Math.cos(ph);
   const wind = pose === 'windup', atk = pose === 'attack';
@@ -1716,6 +1777,14 @@ function drawDeepDish(ctx: Ctx, f: number, pose: Pose) {
     stubLeg(40, 54, 44 + (idle ? Math.cos(ph + Math.PI) * 4 : 0) + (atk ? 8 : 0), 68 - legLift(1), false);
   }
 
+  if (rage) {
+    // Heat climbs up from the back of the pan, clear of the face.
+    flare(ctx, -62, TY - 14, -.39, 1.18, f);
+    flare(ctx, -36, TY - 22, -.2, 1.06, f + 2);
+    flare(ctx, 10, TY - 22, .08, atk ? 1.46 : .97, f + 1);
+    flare(ctx, 62, TY - 14, .47, 1.25, f + 2);
+    sparks(ctx, 76 + 4 * c4, TY - 76 + s * 6, 5.2, f);
+  }
   // --- crust wall
   const wall = (c: Ctx) => {
     c.moveTo(-RX, TY);
@@ -1836,29 +1905,38 @@ function drawDeepDish(ctx: Ctx, f: number, pose: Pose) {
     if (b2 > 0) shape(ctx, (c) => circlePath(c, -40 + slosh, TY + 4, b2), { fill: D_CHEESE, ink: 1.2, inkColor: '#b9822a', shadow: 'none', gloss: [{ x: -41, y: TY + 3, rx: b2 * 0.35, ry: b2 * 0.22, alpha: 0.85 }] });
   });
 
-  if (!atk) cheesePull(ctx, wind ? 32 : 21 + 5*s, wind ? 4 : -3 * c4);
+  if (rage) {
+    // A second wedge stretches against the first and jumps on impact.
+    ctx.save();
+    ctx.scale(-.91, .93);
+    ctx.translate(9, 0);
+    cheesePull(ctx, atk ? 37 : wind ? 20 : 23 - s * 7, 6 + c4 * 5);
+    ctx.restore();
+    if (atk) fountain(ctx, 26, -21, .5, 1.18, f, D_CHEESE, D_CHEESE_SH);
+  }
+  if (!atk) cheesePull(ctx, rage ? 37 + s * 6 : wind ? 32 : 21 + 5*s, wind ? 4 : -3 * c4);
 
   // --- angry face on the crust wall (drawn after the top so the brows sit under the lip)
   const fyo = idle ? s * 0.8 : 0;
   const EY = 27;
   if (wind) {
-    eye(ctx, -38, EY, 12.4, { look: [0.45, 0.05], lid: 'angry-l', pupil: 0.34, iris: '#7a3a12', ink: 2.8 });
-    eye(ctx, 26, EY - 2, 12.4, { look: [0.45, 0.05], lid: 'angry-r', pupil: 0.34, iris: '#7a3a12', ink: 2.8 });
+    eye(ctx, -38, EY, 12.4, { look: [0.45, 0.05], lid: 'angry-l', pupil: 0.34, iris: rage ? '#fb331c' : '#7a3a12', ink: 2.8 });
+    eye(ctx, 26, EY - 2, 12.4, { look: [0.45, 0.05], lid: 'angry-r', pupil: 0.34, iris: rage ? '#fb331c' : '#7a3a12', ink: 2.8 });
     bossMouth(ctx, -6, 42, 60, 15, { frown: 0.15, tongue: true, bottomTeeth: true });
   } else if (atk) {
-    eye(ctx, -38, EY + 1, 12.4, { look: [0.3, 0.2], lid: 'angry-l', pupil: 0.3, iris: '#7a3a12', ink: 2.8 });
-    eye(ctx, 26, EY - 1, 12.4, { look: [0.3, 0.2], lid: 'angry-r', pupil: 0.3, iris: '#7a3a12', ink: 2.8 });
+    eye(ctx, -38, EY + 1, 12.4, { look: [0.3, 0.2], lid: 'angry-l', pupil: 0.3, iris: rage ? '#fb331c' : '#7a3a12', ink: 2.8 });
+    eye(ctx, 26, EY - 1, 12.4, { look: [0.3, 0.2], lid: 'angry-r', pupil: 0.3, iris: rage ? '#fb331c' : '#7a3a12', ink: 2.8 });
     bossMouth(ctx, -6, 44, 72, 11, { frown: 0.1, tongue: true, bottomTeeth: true });
   } else {
-    eye(ctx, -38, EY + fyo, 12.4, { look: [0.42, 0.12], lid: 'angry-l', pupil: 0.48, iris: '#7a3a12', ink: 2.8 });
-    eye(ctx, 26, EY - 2 + fyo, 12.4, { look: [0.42, 0.12], lid: 'angry-r', pupil: 0.48, iris: '#7a3a12', ink: 2.8 });
+    eye(ctx, -38, EY + fyo, 12.4, { look: [0.42, 0.12], lid: 'angry-l', pupil: 0.48, iris: rage ? '#fb331c' : '#7a3a12', ink: 2.8 });
+    eye(ctx, 26, EY - 2 + fyo, 12.4, { look: [0.42, 0.12], lid: 'angry-r', pupil: 0.48, iris: rage ? '#fb331c' : '#7a3a12', ink: 2.8 });
     bossMouth(ctx, -6, 44 + fyo * 0.5, 62, 13, { frown: 0.55, bottomTeeth: true, tongue: true });
   }
   brow(ctx, -38, EY - 15 + fyo, 30, 0.4, 7.4, '#5a2a10');
   brow(ctx, 26, EY - 17 + fyo, 30, -0.4, 7.4, '#5a2a10');
 
   // --- cheese oozing over the lip, dripping down the wall
-  const dl = idle ? [0, 4, 8, 11][f] : wind ? 2 : 14;
+  const dl = rage ? 23 + s * 6 : idle ? [0, 4, 8, 11][f] : wind ? 2 : 14;
   for (const [x0, w, len] of [[-80, 14, 22], [70, 16, 24]] as [number, number, number][]) {
     const ly = TY + Math.sqrt(Math.max(0, 1 - (x0 / RX) ** 2)) * RY - 3;
     group(ctx, [
@@ -1872,7 +1950,7 @@ function drawDeepDish(ctx: Ctx, f: number, pose: Pose) {
   ctx.restore();
 
   // --- steam / splash
-  if (idle || wind) {
+  if (!rage && (idle || wind)) {
     for (const [x0, y0, k] of [[-38, -60, 0], [65, -54, 2]] as [number, number, number][]) {
       const t = ((idle ? f : 1) / 4 + k / 4) % 1;
       const rise = t * 14;
@@ -1899,6 +1977,6 @@ function drawDeepDish(ctx: Ctx, f: number, pose: Pose) {
 registerBoss('ketchup', 150, 200, 75, 150, drawKetchup);
 registerBoss('alfredo', 170, 200, 85, 140, drawAlfredo);
 registerBoss('panna', 180, 220, 90, 160, drawPanna);
-registerBoss('panna.left', 180, 220, 90, 160, (c, f, pose) => drawPanna(c, f, pose, true));
+registerBoss('panna.left', 180, 220, 90, 160, (c, f, pose, rage) => drawPanna(c, f, pose, rage, true));
 registerBoss('scatolone', 188, 223, 94, 165, drawScatolone);
 registerBoss('deepdish', 220, 200, 110, 122, drawDeepDish);
