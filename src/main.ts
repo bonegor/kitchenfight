@@ -259,7 +259,7 @@ class App {
         onChest: (rewards, gold) => this.ui.showChest(run, rewards, gold),
         onBoss: (e: Enemy, final: boolean) => {
           audio.playMusic(final ? 'finalboss' : 'boss', { fade: 0.6 });
-          this.ui.banner(e.def.boss?.title ?? e.def.name, final ? 'FINAL BOSS — defeat it to win!' : 'BOSS', true);
+          this.ui.bossBanner(run, e, final);
         },
         onBossDefeated: (e: Enemy, final: boolean) => {
           this.ui.toast((e.def.boss?.title ?? e.def.name) + ' defeated! Perfetto!', 'good');
@@ -270,7 +270,7 @@ class App {
               audio.playMusic(st.score[movement], { fade: 1.2 });
             }
           } else {
-            this.ui.banner('Vittoria!', 'Tradition is safe', false);
+            this.ui.victoryBanner(run);
           }
         },
         onGameOver: () => this.finishRun(false),

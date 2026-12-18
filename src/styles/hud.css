@@ -97,11 +97,22 @@
 @keyframes riPulse { 50% { box-shadow: 0 0 0 3px rgba(124, 255, 138, 0.55), 0 0 12px rgba(124, 255, 138, 0.8); } }
 .boss-bar {
   position: absolute; top: calc(114px + var(--safe-top)); left: 50%; transform: translateX(-50%);
-  width: min(390px, 70%); padding: 4px 10px 6px; border-radius: 13px; background: #360f19ed;
+  width: min(394px, 70%); padding: 4px 10px 6px 6px; border-radius: 24px 12px 12px 24px; background: #360f19f2;
+  display: flex; align-items: center; gap: 7px;
 }
+.boss-medallion {
+  flex: none; width: 39px; height: 39px; margin: -5px 0 -6px -6px; padding: 1px;
+  border-radius: 50%; background: radial-gradient(#ffeb82,#ed6f40); border: 2px solid #411616;
+  box-shadow: inset 0 0 0 1px #ffdb7b;
+}
+.boss-medallion img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.boss-vitals { flex: 1; min-width: 0; }
+.boss-bar.enraged .boss-medallion { background: radial-gradient(#ffe44a,#f92721 82%); border-color: #da3221; }
+.boss-bar.enraged .bar i { background: linear-gradient(#ffe885,#ff832b 60%,#ef291b); }
 .boss-title { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 16px; color: #ffe8ba; line-height: 1.1; }
 .boss-title span { color: #ffaf8a; }
-.boss-bar .bar { height: 9px; border-radius: 7px; background: #180e10; overflow: hidden; margin-top: 3px; }
+.boss-bar .bar { position: relative; height: 9px; border-radius: 7px; background: #180e10; overflow: hidden; margin-top: 3px; }
+.boss-bar .bar::after { content: ''; position: absolute; inset: 0 auto 0 50%; width: 2px; background: #fff7b2b5; }
 .boss-bar .bar i { display: block; height: 100%; background: linear-gradient(#ffad75, #ff3c29 63%, #e11e1e); transition: width .12s linear; }
 .fps { position: absolute; bottom: calc(6px + var(--safe-bottom)); left: 8px; font-size: 13px; color: #9f9; text-shadow: 0 1px 0 #000; }
 
@@ -130,11 +141,26 @@
   border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 4px 0 var(--ink), 0 12px 24px #30110240;
   background: linear-gradient(160deg, #fffdfa, #ffe9b7);
 }
-.big-banner .bn-t { font: 36px/1.1 var(--font-title); color: var(--red-d); }
-.big-banner small { font-size: 16px; color: var(--green-d); }
-.big-banner.boss { background: linear-gradient(130deg,#781522,#431522); border-color: #ffba68; }
-.big-banner.boss .bn-t { color: #fff1be; }
-.big-banner.boss small { color: #ffe4c5; }
+.big-banner.boss {
+  background: linear-gradient(135deg,#921e22,#420f22 76%); border-color: #ffba68; color: #fff6d8;
+  box-shadow: inset 0 0 0 2px #4e0c1a, 0 4px 0 #361022, 0 9px 18px #30110240;
+  padding: 8px 20px 10px 11px;
+}
+.big-banner.boss .db-name { color: #fff1be; }
+.big-banner.boss .db-lbl { color: #ffce73; }
+.big-banner .rival {
+  display: grid; place-items: center; width: 79px; aspect-ratio: 1; flex: none; border-radius: 50%;
+  background: repeating-conic-gradient(#ffa42b 0deg 14deg,#ffd25b 14deg 28deg);
+  box-shadow: inset 0 0 0 2px #fdea91, 0 2px 0 #390d14; border: 2px solid #51151c;
+}
+.big-banner .rival img { width: 100%; height: 100%; max-height: 78px; object-fit: contain; transform: scale(1.13) rotate(-5deg); }
+.big-banner.victory-banner {
+  background: linear-gradient(128deg,#147756,#0c4237 84%); border-color: #f7c854; color: #fff3bf;
+  max-width: min(92%,700px); bottom: max(8%, var(--safe-bottom)); padding: 11px 26px 11px 11px;
+}
+.big-banner.victory-banner .plate { width: clamp(95px,18vw,164px); transform: rotate(-3deg); border-color: #ffc455; max-height: 120px; }
+.big-banner.victory-banner .db-lbl, .big-banner.victory-banner .db-lesson { color: #ffe085; display: flex; align-items: center; gap: 6px; }
+.big-banner.victory-banner .db-name { font-size: clamp(24px, 3.2vw, 40px); color: #fffde0; text-shadow: 0 2px 0 #082f24; }
 .big-banner.dish-banner, .big-banner.ingredient-banner { padding: 9px 19px 10px 10px; }
 .big-banner .plate { width: 120px; border-radius: 12px; align-self: stretch; min-height: 74px; flex: none; border: 2px solid var(--ink); }
 .big-banner .ingr-icon { width: 64px; height: 64px; padding: 5px; border-radius: 50%; border: 2px solid var(--ink); background: #ffc545; object-fit: contain; }
@@ -175,6 +201,10 @@
   .recipe-target { font-size: 11px; }
   .boss-bar { top: calc(94px + var(--safe-top)); width: min(44%, 310px); }
   .boss-title { font-size: 14px; }
+  .boss-medallion { width: 35px; height: 35px; }
+  .big-banner.boss, .big-banner.victory-banner { padding: 7px 11px 7px 7px; gap: 9px; }
+  .big-banner .rival { width: 55px; }
+  .big-banner .rival img { max-height: 51px; }
   .toast { font-size: 15px; }
 }
 @media (max-width: 600px) {
@@ -197,8 +227,8 @@
   .big-banner .plate { width: 84px; min-height: 58px; max-height: 78px; align-self: center; }
   .big-banner .ingr-icon { width: 44px; height: 44px; }
   .db-lbl { font-size: 11px; letter-spacing: .3px; }
-  .db-name, .big-banner .bn-t { font-size: 23px; }
-  .db-lesson, .big-banner small { font-size: 14px; }
+  .db-name { font-size: 23px; }
+  .db-lesson { font-size: 14px; }
   .toast { padding: 7px 11px; font-size: 14px; }
 }
 @media (max-width: 370px) {
@@ -206,6 +236,10 @@
   .hud-right { gap: 3px; }
   .hud-stat { gap: 2px; font-size: 12px; }
   .hud-timer { font-size: 18px; }
+  .big-banner .rival { width: 45px; }
+  .big-banner .rival img { max-height: 41px; }
+  .big-banner.boss .db-name { font-size: 21px; }
+  .big-banner.victory-banner .plate { width: 73px; }
   .health-name { font-size: 10px; }
 }
 @media (max-height: 520px) {
@@ -216,10 +250,15 @@
   .big-banner .plate { width: 90px; min-height: 56px; }
   .big-banner .ingr-icon { width: 42px; height: 42px; }
   .db-lbl { font-size: 11px; }
-  .db-name, .big-banner .bn-t { font-size: 22px; }
-  .db-lesson, .big-banner small { font-size: 14px; margin-top: 1px; }
+  .db-name { font-size: 22px; }
+  .db-lesson { font-size: 14px; margin-top: 1px; }
   .boss-bar { padding: 3px 7px; top: calc(85px + var(--safe-top)); width: min(46%, 300px); }
   .boss-title { font-size: 12px; }
+  .boss-medallion { width: 29px; height: 29px; }
+  .big-banner.boss .rival { width: 47px; }
+  .big-banner .rival img { max-height: 43px; }
+  .big-banner.victory-banner { bottom: 5%; }
+  .big-banner.victory-banner .plate { width: 94px; max-height: 62px; }
   .boss-bar .bar { height: 6px; }
   .boss-active .recipe-target { display: none; }
   .boss-active .dish-charge { height: 28px; width: 28px; }

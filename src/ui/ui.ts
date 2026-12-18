@@ -8,6 +8,7 @@ import { pauseBook } from './pause';
 import { basketCards, choiceCard } from './rewards';
 import { reportSheet } from './results';
 import { BATCHES } from '../game/batches';
+import { ENCOUNTERS } from '../game/bosses/encounters';
 import { dishPainting, glyph, portrait, wordmark } from './art';
 import { SFX_CREDITS } from '../audio/sfxsamples';
 import { INSTRUMENT_CREDITS, MUSIC_PIECES } from '../audio/musiccredits';
@@ -818,7 +819,12 @@ export class UI {
     const bossName = h('div', { class: 'nm' }, '');
     const bossFill = h('i');
     const bossPct = h('span');
-    const boss = h('div', { class: 'boss-bar hidden' }, h('div', { class: 'boss-title' }, bossName, bossPct), h('div', { class: 'bar' }, bossFill));
+    const bossMedallion = h('div', { class: 'boss-medallion' });
+    const boss = h('div', { class: 'boss-bar hidden', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100' },
+      bossMedallion,
+      h('div', { class: 'boss-vitals' },
+        h('div', { class: 'boss-title' }, bossName, bossPct), h('div', { class: 'bar' }, bossFill)),
+    );
     const toasts = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
     const fps = h('div', { class: 'fps hidden' }, '');
     const pause = h('button', { type: 'button', class: 'hud-pause', title: 'Pause and read the recipe (Esc)', 'aria-label': 'Pause and read the recipe' }, glyph('pause'));
@@ -872,7 +878,7 @@ export class UI {
     this.root.appendChild(hud);
     this.hud = hud;
     this.toastsEl = toasts;
-    this.hudRefs = { xpFill, lv, hp, hpFill, timer, nextBoss, target, charge, bossPct, kills, coins, wslots, pslots, boss, bossName, bossFill, fps, strip, ingSlots };
+    this.hudRefs = { xpFill, lv, hp, hpFill, timer, nextBoss, target, charge, bossPct, kills, coins, wslots, pslots, boss, bossName, bossMedallion, bossFill, fps, strip, ingSlots };
     this.lastHud = {};
     this.bossTracked = null;
     this.bannerQ = [];
@@ -1023,20 +1029,33 @@ export class UI {
         }
       }
     }
-    // boss bar
-    const b = run.bosses.find((e) => e.alive) ?? null;
+    // The final boss is the win condition even when a previous visitor
+    // remains in the kitchen. Make its identity and its health unambiguous.
+    const b = run.finalBossDefeated ? null : run.bosses.find(e => e.alive && e.isFinal) ?? run.bosses.find(e => e.alive) ?? null;
     if (b !== this.bossTracked) {
       this.bossTracked = b;
       r.boss.classList.toggle('hidden', !b);
       this.hud.classList.toggle('boss-active', !!b);
-      if (b) r.bossName.textContent = b.def.boss?.title ?? b.def.name;
+      if (b) {
+        const name = b.def.boss?.title ?? b.def.name;
+        r.bossName.textContent = name;
+        r.boss.setAttribute('aria-label', name + ' health');
+        r.bossMedallion.replaceChildren(img(foeIcon(b.def.sprite)));
+        L.b = undefined;
+      }
       L.coverT = 0; // the top band just grew or shrank: measure it now
     }
     // the band also moves with the window size and the fonts: look again every half second
     if ((L.coverT = (L.coverT ?? 0) + 1) % 30 === 1) this.measureHud();
     if (b) {
-      const pct = Math.round(clamp(b.hp / b.maxHp, 0, 1) * 1000) / 10;
-      if (L.b !== pct) { r.bossFill.style.width = pct + '%'; r.bossPct.textContent = Math.ceil(pct) + '%'; L.b = pct; }
+      const pct = Math.ceil(clamp(b.hp / b.maxHp, 0, 1) * 1000) / 10;
+      if (L.b !== pct) {
+        r.bossFill.style.width = pct + '%';
+        r.bossPct.textContent = Math.ceil(pct) + '%';
+        r.boss.setAttribute('aria-valuenow', String(pct));
+        r.boss.classList.toggle('enraged', pct < 50);
+        L.b = pct;
+      }
     }
     if (this.app.save.settings.showFps) {
       r.fps.classList.remove('hidden');
@@ -1121,20 +1140,33 @@ export class UI {
     for (const ev of evs) document.addEventListener(ev, onGesture, { passive: true });
   }
 
-  /**
-   * One banner at a time. A new banner replaces the one on screen, except that a "held" banner
-   * (boss, dish, recipe complete) is not cut short: a plain or held banner waits for it to end.
-   * Only a boss banner always shows at once (it replaces even a held one).
-   * opt.icon: a sprite shown beside the text (ingredient badge, plated dish).
-   * Timed on game time: a banner waits behind a level-up or the pause menu.
-   */
-  banner(text: string, sub = '', boss = false, opt: { icon?: string; cls?: string; ms?: number; hold?: boolean } = {}) {
-    const make = () => h('div', { class: 'big-banner' + (boss ? ' boss' : '') + (opt.cls ? ' ' + opt.cls : '') },
-      opt.icon ? h('span', { class: 'bn-ico' }, img(icon(opt.icon))) : null,
-      h('span', { class: 'bn-t' }, text),
-      sub ? h('small', {}, sub) : null,
+  /** The boss makes a claim in the arena. The recipe answers on the rail. */
+  bossBanner(run: Run, e: Enemy, final: boolean) {
+    const name = e.def.boss?.title ?? e.def.name;
+    const lesson = ENCOUNTERS[run.stage.recipe]?.[e.def.id]?.lesson ?? e.def.info.crime;
+    const index = run.stage.bosses.findIndex(b => b.id === e.def.id) + 1;
+    const label = final ? 'Final boss · Defeat to win' : 'Boss ' + index + ' of ' + run.stage.bosses.length;
+    const make = () => h('div', { class: 'big-banner boss', role: 'status' },
+      h('span', { class: 'rival' }, img(foeIcon(e.def.sprite))),
+      h('div', { class: 'db-txt' },
+        h('div', { class: 'db-lbl' }, label),
+        h('div', { class: 'db-name' }, name),
+        h('div', { class: 'db-lesson' }, lesson)),
     );
-    this.showBanner(make, opt.ms ?? 2500, boss ? 'boss' : opt.hold ? 'hold' : 'plain');
+    this.showBanner(make, 3450, 'boss');
+  }
+
+  victoryBanner(run: Run) {
+    const complete = run.recipeComplete;
+    const make = () => h('div', { class: 'big-banner victory-banner', role: 'status' },
+      dishPainting(run.stage.id, run.stage.name),
+      h('div', { class: 'db-txt' },
+        h('div', { class: 'db-lbl' }, glyph('cup'), run.stage.tasting ? 'Assaggio' : 'Vittoria!'),
+        h('div', { class: 'db-name' }, run.stage.name),
+        h('div', { class: 'db-lesson' }, complete ? [glyph('star'), ' Ricetta completa!'] : 'Final boss defeated!')),
+    );
+    this.bannerQ.length = this.toastWait.length = 0;
+    this.showBanner(make, 4200, 'victory');
   }
 
   /** Keep the centre of the arena clear while naming the dish and its chief intruder. */
@@ -1171,18 +1203,21 @@ export class UI {
     this.showBanner(make, complete ? 4200 : 3600, 'hold');
   }
 
-  private showBanner(make: () => HTMLElement, ms: number, kind: 'plain' | 'hold' | 'boss') {
+  private showBanner(make: () => HTMLElement, ms: number, kind: 'hold' | 'boss' | 'victory') {
     if (!this.hud) return;
-    if (kind === 'boss' || (this.hudClock >= this.bannerHeldUntil && !this.bannerQ.length)) this.putBanner(make, ms, kind);
+    if (kind === 'boss' && this.bannerCur?.kind === 'hold' && this.bannerCur.endT - this.hudClock > 1.2) {
+      // A late ingredient may coincide with the entrance. Resume its cooking step afterwards.
+      this.bannerQ.unshift({ make: this.bannerCur.make, ms: 3100, kind: 'hold' });
+    }
+    if (kind !== 'hold' || (this.hudClock >= this.bannerHeldUntil && !this.bannerQ.length)) this.putBanner(make, ms, kind);
     else this.bannerQ.push({ make, ms, kind }); // tickMessages shows it when the held one is done
   }
 
-  private putBanner(make: () => HTMLElement, ms: number, kind: 'plain' | 'hold' | 'boss') {
+  private putBanner(make: () => HTMLElement, ms: number, kind: 'hold' | 'boss' | 'victory') {
     const hud = this.hud;
     if (!hud) return;
     hud.querySelectorAll('.big-banner').forEach((el) => el.remove());
-    // a plain banner can be replaced at once, unless others are waiting: then it gets 1.5 s
-    this.bannerHeldUntil = this.hudClock + (kind !== 'plain' ? ms : this.bannerQ.length ? 1500 : 0) / 1000;
+    this.bannerHeldUntil = this.hudClock + ms / 1000;
     const b = make();
     b.style.animationDuration = (ms - 100) / 1000 + 's';
     hud.appendChild(b);
@@ -1192,15 +1227,15 @@ export class UI {
     this.toastWait = this.toastWait.filter((t) => !t.ico?.startsWith('ingr.'));
     this.toastsEl?.replaceChildren();
     this.toastList = [];
-    this.bannerCur = { el: b, endT: this.hudClock + ms / 1000 };
+    this.bannerCur = { el: b, make, kind, endT: this.bannerHeldUntil };
     this.lastHud.coverT = 0;
   }
   // banner and toast timing, in seconds of game time (hudClock only runs while playing)
   private hudClock = 0;
   private hudLastT = 0;
   private bannerHeldUntil = 0;
-  private bannerQ: { make: () => HTMLElement; ms: number; kind: 'plain' | 'hold' | 'boss' }[] = [];
-  private bannerCur: { el: HTMLElement; endT: number } | null = null;
+  private bannerQ: { make: () => HTMLElement; ms: number; kind: 'hold' | 'boss' | 'victory' }[] = [];
+  private bannerCur: { el: HTMLElement; make: () => HTMLElement; kind: 'hold' | 'boss' | 'victory'; endT: number } | null = null;
   private toastList: { el: HTMLElement; endT: number }[] = [];
   private toastWait: { text: string; kind: 'info' | 'warn' | 'good'; ico?: string }[] = [];
   private toastHoldUntil = 0;

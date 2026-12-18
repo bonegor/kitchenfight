@@ -20,7 +20,10 @@ const res = await page.evaluate(async () => {
   const { MEDALS } = await import('/src/game/medals.ts');
   const { STAGE_ENVS } = await import('/src/gfx/stageenv.ts');
   const { STAGES, DISHES, stageRuleProblems, tastingStage, TASTING_SECONDS } = await import('/src/game/stages.ts');
-  const { RECIPES, INGREDIENTS } = await import('/src/game/recipes.ts');
+  const { RECIPES, INGREDIENTS, intruderIn } = await import('/src/game/recipes.ts');
+  const { ENCOUNTERS, BOSS_TACTICS } = await import('/src/game/bosses/encounters.ts');
+  const { Run } = await import('/src/game/run.ts');
+  const { updateEnemy } = await import('/src/game/ai.ts');
   const { BATCHES } = await import('/src/game/batches.ts');
   const { SONGS } = await import('/src/audio/songs/index.ts');
   const { MUSIC_PIECES } = await import('/src/audio/musiccredits.ts');
@@ -58,11 +61,51 @@ const res = await page.evaluate(async () => {
     if (MUSIC_PIECES.filter(p => p.id === id).length !== 1) problems.push(`Invalid music credits for ${id}`);
   }
   for (const p of MUSIC_PIECES) if (!SONGS[p.id]) problems.push(`Missing track ${p.id}`);
+  let duels = 0, helpers = 0;
   for (const st of STAGES) {
     if (new Set(st.score).size !== 3 || st.score.some(id => !SONGS[id])) problems.push(`${st.id}: invalid score`);
     variantSprites(st).forEach(id => need.add(id));
     for (const w of st.waves) for (const [id] of w.pool) if (!ENEMIES[id]) problems.push(`${st.id}: wave enemy ${id} unknown`);
-    for (const b of st.bosses) if (!ENEMIES[b.id]?.boss) problems.push(`${st.id}: boss ${b.id} unknown`);
+    for (const slot of st.bosses) {
+      const id = slot.id;
+      const label = st.id + '/' + id;
+      const duel = ENCOUNTERS[st.recipe]?.[id];
+      if (!ENEMIES[id]?.boss || !duel?.taunt || !duel.lesson || !BOSS_TACTICS[id]) {
+        problems.push(label + ': missing boss, encounter or tactic');
+        continue;
+      }
+      // Run the boss brain in isolation. Advancing the boss alone lets it
+      // complete the whole attack rotation without dying first. This also
+      // exercises reinforcements created inside a custom pattern.
+      const r = new Run(st, CHARACTERS[0], structuredClone(window.__kf.save), {});
+      r.muted = true;
+      r.time = slot.at;
+      const boss = r.spawnEnemy(ENEMIES[id], 140, 0);
+      boss.spawnT = 0;
+      const dt = 1/30;
+      for (let k = 0; k < 1500; k++) {
+        r.time += dt;
+        if (k === 720) boss.hp = boss.maxHp * 0.45;
+        updateEnemy(r, boss, dt);
+        // Keep the body on screen for attacks with visual cues.
+        if (boss.state !== 50 && !boss.bossAttack) { boss.x = 140; boss.y = 0; }
+      }
+      const spawned = r.enemies.filter(e => e.add);
+      for (const [type, count] of duel.crew) {
+        if (count < 1 || spawned.filter(e => e.def.id === type).length < count) problems.push(label + ': missing help from ' + type);
+      }
+      if (st.id !== 'foodcourt') {
+        const ids = new Set([...spawned.map(e => e.def.id), ...st.waves.flatMap(w => w.pool.map(([id]) => id))]);
+        for (const type of ids) {
+          const into = ENEMIES[type]?.split?.into;
+          if (into) ids.add(into);
+          if (!intruderIn(r.recipe, type) && !r.recipe.extras.includes(type)) problems.push(label + ': unrelated enemy ' + type);
+        }
+      }
+      if (!boss.bossStep || !boss.bossPhase) problems.push(label + ': boss did not attack or enrage');
+      helpers += spawned.length;
+      duels++;
+    }
     for (const ev of st.events) if (ev.enemy && !ENEMIES[ev.enemy]) problems.push(`${st.id}: event enemy ${ev.enemy} unknown`);
     if (!envForStage(st)) problems.push(`${st.id}: env ${st.env} missing`);
   }
@@ -133,7 +176,7 @@ const res = await page.evaluate(async () => {
       poses++;
     }
   }
-  return { poses, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
+  return { poses, duels, helpers, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
     enemies: Object.values(ENEMIES).filter(e => !e.boss).length, bosses: Object.values(ENEMIES).filter(e => e.boss).length,
     ingredients: Object.keys(INGREDIENTS).length, medals: MEDALS.length, checked: need.size, missing, problems, placeholders: PLACEHOLDER_IDS, envs: Object.keys(STAGE_ENVS), total: S.spriteIds('').length };
 });

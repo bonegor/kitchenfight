@@ -244,9 +244,11 @@ async function touchTasting() {
     const b = r.bosses[0];
     if (!b?.isFinal) throw new Error('Tasting has no final boss');
     const boss = b.def.id;
+    if (!document.querySelector('.big-banner.boss .db-lesson')?.textContent.includes('coffee')) throw new Error('Wrong boss lesson');
     b.spawnT = b.invuln = 0;
     r.hitEnemy(b, b.maxHp * 10, null, 0, 0);
     if (!r.finalBossDefeated) throw new Error('Final boss did not trigger victory');
+    if (!document.querySelector('.victory-banner')?.textContent.includes('Ricetta completa')) throw new Error('Missing complete-dish celebration');
     r.victoryT = 0.01;
     r.update(1/30);
     return { boss, tips:r.tips, coins:r.coins };

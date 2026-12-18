@@ -1757,28 +1757,3 @@ export const FRIEND_OR_FOE: FriendOrFoe[] = [
     foeLine: "Baker's yeast? In pizza dough, sì. A panettone rises on lievito madre!",
   },
 ];
-
-// ---------------------------------------------------------------------------
-// Bosses away from home
-// ---------------------------------------------------------------------------
-
-/**
- * What a boss shouts (bubble and voice) when it visits a dish other than its own:
- * dish id → boss id → line. Without an entry it uses its own taunt (enemies.ts), which names
- * its home dish. Every line claims a crime that is an intruder of the dish it is said in:
- * cream in the Alfredo, the Vongole, the Cacio e Pepe and the Pesto, grated cheese on the
- * Marinara, onion in the Amatriciana; pepperoni on the Diavola, whipped cream and the cannolo filled
- * hours ahead (its method crime) in the Cannoli, preservatives and a yeast-only dough in the Panettone.
- */
-export const BOSS_LINES: Record<string, Record<string, string>> = {
-  alfredo: { b_panna: 'Alfredo needs CREAM!' },
-  vongole: { b_panna: 'Clams need CREAM!' },
-  marinara: { b_grattugiato: 'Formaggio sulla Marinara? Abbondante!' },
-  amatriciana: { b_influencer: 'Smash that like! One-pan amatriciana with onion!' },
-  cacioepepe: { b_influencer: 'Smash that like! One-pan cacio e pepe with cream!' },
-  pesto: { b_influencer: 'Smash that like! One-pan pesto with cream!' },
-  diavola: { b_deepdish: 'I AM pizza! Five centimetres of PEPPERONI!' },
-  cannoli: { b_panna: 'Cannoli need WHIPPED CREAM!', b_campanile: 'DONG! Fill them at dawn, sell them at dusk!' },
-  tiramisu: { b_panna: 'Let me lighten that mascarpone for you!', b_campanile: 'Five more minutes in the coffee, per favore!' },
-  panettone: { b_scatolone: 'Panettone… with PRESERVATIVES! It keeps for years!', b_influencer: 'Smash that like! Panettone in two hours, no lievito madre!' },
-};

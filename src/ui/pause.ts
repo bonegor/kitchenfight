@@ -1,5 +1,6 @@
 import type { Run } from '../game/run';
 import { ENEMIES } from '../game/enemies';
+import { BOSS_TACTICS, ENCOUNTERS } from '../game/bosses/encounters';
 import { PASSIVES } from '../game/passives';
 import { RECIPE_COMPLETE, recipeById } from '../game/recipes';
 import { shortIntruderName, sightingReason } from '../game/sightings';
@@ -54,10 +55,15 @@ function foesPage(run: Run) {
       const d = ENEMIES[b.id];
       const faced = run.time >= b.at;
       const defeated = faced && !run.bosses.some(live => live.alive && live.def.id === b.id);
-      return h('div', { class: 'lineup-foe' },
+      const encounter = ENCOUNTERS[r.id]?.[b.id];
+      return h('div', { class: 'lineup-foe' + (defeated ? ' beaten' : faced ? ' present' : '') },
         img(spriteIconURL(d.sprite)),
-        h('div', {}, h('span', {}, defeated ? 'Defeated' : faced ? 'In the arena' : formatTime(b.at)),
-          h('div', {}, d.boss?.title ?? d.name)));
+        h('div', {},
+          h('div', { class: 'rival-title' },
+            h('b', {}, d.boss?.title ?? d.name),
+            h('span', {}, defeated ? 'Defeated' : faced ? 'In the arena' : formatTime(b.at))),
+          h('div', { class: 'step-text' }, encounter?.lesson ?? d.info.crime),
+          h('div', { class: 'duel-tip' }, BOSS_TACTICS[b.id])));
     })),
     h('h3', {}, 'Gli intrusi'),
     h('div', { class: 'intruder-list' }, r.intruders.map(i => {

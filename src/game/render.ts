@@ -42,6 +42,11 @@ interface DrawItem {
   ref: any;
 }
 
+/** Bounds of a character or pickup that must stay legible through scenery. */
+interface Sightline {
+  left: number; right: number; top: number; bottom: number; depth: number;
+}
+
 interface Mote {
   x: number; y: number; vx: number; vy: number; s: number; a: number; t: number;
 }
@@ -97,6 +102,8 @@ export class Renderer {
   zoom = 1;
   private items: DrawItem[] = [];
   private pickups: Pickup[] = [];
+  private sightlines: Sightline[] = [];
+  private sightlineCount = 0;
   private tileImages = new Map<string, HTMLCanvasElement>();
   private tileRoom = '';
   private daylight?: HTMLCanvasElement | null;
@@ -255,11 +262,17 @@ export class Renderer {
     this.drawAuras(run);
     // pickups (shadows batched in one path)
     this.pickups.length = 0;
+    this.sightlineCount = 0;
+    const pl = run.player;
+    this.protect(pl.x, pl.y, 22, 59, 21, pl.y + 18);
     ctx.fillStyle = 'rgba(30,16,10,0.22)';
     ctx.beginPath();
     for (const p of run.pickups) {
       if (!p.alive || p.x < x0 - 30 || p.x > x1 + 30 || p.y < y0 - 30 || p.y > y1 + 40) continue;
       this.pickups.push(p);
+      // Ingredients already have a floating badge. Reveal the ring on the
+      // ground too, so the exact pickup position remains clear under awnings.
+      if (p.kind === 'ingredient' || p.kind === 'chest') this.protect(p.x, p.y - p.z, 18, 19, 13, -Infinity);
       if (p.kind === 'xp' && this.quality === 'low') continue;
       ctx.moveTo(p.x + p.r * 0.8, p.y + p.r * 0.7);
       ctx.ellipse(p.x, p.y + p.r * 0.7, p.r * 0.8, p.r * 0.3, 0, 0, TAU);
@@ -298,7 +311,6 @@ export class Renderer {
       ctx.moveTo(e.x + sh * 1.05 * k, e.y + e.r * 0.92);
       ctx.ellipse(e.x, e.y + e.r * 0.92, sh * 1.05 * k, sh * 0.4 * k, 0, 0, TAU);
     }
-    const pl = run.player;
     ctx.moveTo(pl.x + 21, pl.y + 19);
     ctx.ellipse(pl.x, pl.y + 19, 21, 7, 0, 0, TAU);
     ctx.fill();
@@ -325,7 +337,11 @@ export class Renderer {
       const margin = e.boss ? 188 : e.elite ? 80 : 54;
       const y = e.y - e.z;
       if (e.x < x0 - margin || e.x > x1 + margin || y < y0 - margin || y > y1 + margin * 1.8) continue;
-      items.push({ y: e.y + e.r * 0.9, k: 1, ref: e });
+      const depth = e.y + e.r * 0.9;
+      items.push({ y: depth, k: 1, ref: e });
+      if (e.fade < 0.5 && (e.boss || e.elite || e.telegraph > 0 || (e.def.behavior === 'charger' && e.state === 2))) {
+        this.protect(e.x, y, e.r * 1.15, e.r * 1.9, e.r, depth);
+      }
     }
     items.push({ y: pl.y + 18, k: 2, ref: pl });
     for (const p of run.projectiles) if (p.alive && p.layer === 0) items.push({ y: p.y + p.r * 0.9, k: 3, ref: p });
@@ -434,25 +450,44 @@ export class Renderer {
     ctx.globalAlpha = 1;
   }
 
+  private protect(x: number, y: number, radius: number, above: number, below: number, depth: number) {
+    const i = this.sightlineCount++;
+    const box = this.sightlines[i] ??= { left: 0, right: 0, top: 0, bottom: 0, depth: 0 };
+    box.left = x - radius;
+    box.right = x + radius;
+    box.top = y - above;
+    box.bottom = y + below;
+    box.depth = depth;
+  }
+
+  /** Feather the frontmost furniture over 16 world pixels. Scenery behind
+   * an actor never has to fade, even when their silhouettes intersect. */
+  private propOpacity(p: PropInst, overhead: boolean) {
+    const s = getSprite(p.sprite);
+    const left = p.x - (p.flip ? s.w - s.ax : s.ax), right = left + s.w;
+    const top = p.y - s.ay, bottom = top + s.h;
+    const depth = overhead ? Infinity : p.y + (p.sortOffset ?? 0);
+    let overlap = 0;
+    for (let i = 0; i < this.sightlineCount; i++) {
+      const box = this.sightlines[i];
+      if (depth <= box.depth || box.right <= left || box.left >= right) continue;
+      overlap = Math.max(overlap, Math.min(box.right - left, right - box.left, box.bottom - top, bottom - box.top));
+      if (overlap >= 16) return 0.26;
+    }
+    const base = overhead ? 0.92 : 1;
+    return base - (base - 0.26) * overlap / 16;
+  }
+
   private drawProp(p: PropInst, overhead = false, run?: Run) {
     const ctx = this.ctx;
     let frame = p.frame ?? 0;
     if (p.animFps) frame = Math.floor(this.t * p.animFps + Math.abs(p.x * 0.013)) + frame;
     const shake = p.shake > 0 && run?.fx.shakeEnabled !== false ? Math.sin(this.t * 70) * p.shake * 2.5 : 0;
-    if (overhead) ctx.globalAlpha = 0.92;
-    // Never lose the chef behind a chimney or a market awning. Use
-    // distance into the overlap to feather the fade over the last 16px.
-    if (run && (overhead || p.y + (p.sortOffset ?? 0) > run.player.y)) {
-      const s = getSprite(p.sprite);
-      const dx = (run.player.x - p.x) * (p.flip ? -1 : 1) + s.ax;
-      const dy = run.player.y - p.y + s.ay;
-      const overlap = Math.min(dx+20, s.w-dx+20, dy+18, s.h-dy+59);
-      if (overlap > 0) ctx.globalAlpha = 1 - 0.74 * clamp(overlap / 16, 0, 1);
-    }
+    if (run) ctx.globalAlpha = this.propOpacity(p, overhead);
     drawSprite(ctx, p.sprite, frame, p.x + shake, p.y, p.flip ? -1 : 1, 1);
     if (p.hitFlash > 0 && run?.fx.flashesEnabled !== false) {
       const s = getSprite(p.sprite);
-      ctx.globalAlpha = 0.6;
+      ctx.globalAlpha *= 0.6;
       drawSpriteCanvas(ctx, s, getTinted(p.sprite, '#ffffff', frame % s.frames.length), p.x + shake, p.y, p.flip ? -1 : 1, 1);
     }
     ctx.globalAlpha = 1;

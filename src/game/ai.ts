@@ -6,6 +6,7 @@ import type { Enemy } from './entities';
 import { DEVOUR, ENEMIES, LOB_CLOUD_DMG, SHOT_DMG } from './enemies';
 import { TAU } from '../core/math';
 import { BOSS_PATTERNS } from './bosses';
+import { ENCOUNTERS } from './bosses/encounters';
 
 const tmp: Enemy[] = [];
 
@@ -537,6 +538,13 @@ export function summon(run: Run, e: Enemy, id: string, n: number) {
   }
 }
 
+/** Visiting bosses bring only ingredients and mistakes from this dish. */
+function summonCrew(run: Run, e: Enemy) {
+  const encounter = ENCOUNTERS[run.stage.recipe]?.[e.def.id];
+  if (!encounter) return;
+  for (const [id, count] of encounter.crew) summon(run, e, id, count);
+}
+
 /** Jump to (tx,ty) over `time`, slam on landing. */
 export function leap(e: Enemy, tx: number, ty: number, time: number, r = e.r * 1.8) {
   e.onLand = null;
@@ -693,8 +701,7 @@ const PATTERNS: Record<string, Pattern> = {
         return t > 1.6;
       }
       if (first) {
-        summon(run, e, 'panna', 3);
-        summon(run, e, 'pollo', 2);
+        summonCrew(run, e);
         e.attackPose = 0.6;
         run.sfx('boss_roar', { volume: 0.6 }, e.x);
       }
@@ -731,8 +738,7 @@ const PATTERNS: Record<string, Pattern> = {
         return t > 1.8;
       }
       if (first) {
-        summon(run, e, 'panna', 4);
-        summon(run, e, 'alfredo', 1);
+        summonCrew(run, e);
         e.attackPose = 0.6;
       }
       return t > 0.8;
@@ -767,8 +773,7 @@ const PATTERNS: Record<string, Pattern> = {
       }
       steer(e, 0, 0, dt, 6);
       if (first) {
-        summon(run, e, 'spezzato', 6);
-        summon(run, e, 'scatoletta', 1);
+        summonCrew(run, e);
         e.attackPose = 0.5;
       }
       return t > 0.8;
@@ -799,8 +804,7 @@ const PATTERNS: Record<string, Pattern> = {
         return t > 2.6;
       }
       if (first) {
-        summon(run, e, 'hawaiana', 3);
-        summon(run, e, 'polpetta', 2);
+        summonCrew(run, e);
         e.attackPose = 0.5;
       }
       return t > 0.8;
@@ -836,8 +840,7 @@ const PATTERNS: Record<string, Pattern> = {
       if (a === 'summon') {
         steer(e, 0, 0, dt, 6);
         if (first) {
-          summon(run, e, 'ananas', 2);
-          summon(run, e, 'hawaiana', 3);
+          summonCrew(run, e);
           e.attackPose = 0.6;
           run.sfx('boss_roar', { volume: 0.6 }, e.x);
         }
@@ -889,8 +892,7 @@ const PATTERNS: Record<string, Pattern> = {
         return t > 1.7;
       }
       if (first) {
-        summon(run, e, 'cappuccino', 4);
-        summon(run, e, 'frappe', 2);
+        summonCrew(run, e);
         run.fx.bubble(e, 'DONG!', -e.r * 2.4, '#fff3d6', 1.2, true);
         e.attackPose = 0.6;
       }
@@ -902,8 +904,7 @@ const PATTERNS: Record<string, Pattern> = {
       steer(e, 0, 0, dt, 6);
       if (a === 'viral') {
         if (first) {
-          const pool = ['ketchup', 'panna', 'ananas_pezzo', 'pastachips', 'frappe', 'smartphone'];
-          for (let i = 0; i < 3; i++) summon(run, e, pool[Math.floor(Math.random() * pool.length)], 2);
+          summonCrew(run, e);
           run.fx.bubble(e, '#VIRALE!', -e.r * 2.2, '#ffd6f0', 1.4, true);
           e.attackPose = 0.7;
         }
@@ -943,8 +944,7 @@ const PATTERNS: Record<string, Pattern> = {
         return t > 1.3;
       }
       if (first) {
-        summon(run, e, 'surgelata', 1);
-        summon(run, e, 'scatoletta', 3);
+        summonCrew(run, e);
         e.attackPose = 0.6;
       }
       return t > 0.8;
@@ -971,9 +971,7 @@ const PATTERNS: Record<string, Pattern> = {
       }
       if (a === 'summon') {
         if (first) {
-          summon(run, e, 'ananas', 2);
-          summon(run, e, 'panna', 2);
-          summon(run, e, 'pollo', 2);
+          summonCrew(run, e);
           e.attackPose = 0.6;
           run.sfx('boss_roar', {}, e.x);
         }
