@@ -1040,7 +1040,7 @@ const SPECS: StageSpec[] = [
   // ------------------------------------------------------------------ Fuori menù
   {
     score: ['foodcourt', 'kitchen', 'streets'],
-    id: 'foodcourt', env: 'foodcourt', tier: 'T6', bosses: ['b_campanile', 'b_influencer', 'b_fusione'], rateMul: 0.94, speedMul: 0.94, dmgMul: 0.9, unlock: { wins: 6 }, accent: '#d93fd0',
+    id: 'foodcourt', env: 'foodcourt', tier: 'T6', bosses: ['b_campanile', 'b_influencer', 'b_fusione'], rateMul: 0.94, speedMul: 0.94, hpGrowthMul: 0.89, unlock: { wins: 6 }, accent: '#d93fd0',
     minutes: [
       // every crime of the menu turns up at least once (stageRuleProblems checks the listed ones)
       M([['spezzato', 3], ['pastachips', 3], ['piselli', 2], ['anacardo', 2], ['scotta_mini', 1.5], ['bocconcino', 1.2]]),
