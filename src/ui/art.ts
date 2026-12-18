@@ -25,6 +25,16 @@ export function dishPainting(id: string, name: string) {
   return panel('plate dolci', 3, 2, 2, name);
 }
 
+const scenes = ['menu', 'kitchen', 'trattoria', 'streets', 'foodcourt', 'boss', 'finalboss', 'victory', 'gameover'];
+/** One record jacket for each track. The original themes share the dish
+ * painting with the cookbook. The other ten have their own illustrations. */
+export function recordPainting(track: { id: string; dish?: string; where: string }) {
+  if (track.dish) return dishPainting(track.dish, track.where);
+  const scene = scenes.indexOf(track.id);
+  if (scene >= 0) return panel('canzoni', scene, 3, 3, track.where);
+  return h('span', { class: 'painting maestro', role: 'img', 'aria-label': 'Chef Enzo conducting the band' }, h('i'));
+}
+
 const cast = ['enzo', 'nonna', 'peppe', 'sofia', 'tommaso', 'concetta', 'micio', 'ketchup'];
 export function portrait(id: string, name: string) {
   return panel('brigata', Math.max(0, cast.indexOf(id)), 4, 2, name);
@@ -46,6 +56,7 @@ const paths = {
   cross: 'm5 5 14 14m0-14L5 19',
   back: 'M20 12H4m7-7-7 7 7 7',
   next: 'M4 12h16m-7-7 7 7-7 7',
+  playlist: 'M3 5h17M3 11h9M3 17h7m5-5v10l7-5z',
   pause: 'M6 4h3v16H6zm9 0h3v16h-3z',
   print: 'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1',
   download: 'M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5',

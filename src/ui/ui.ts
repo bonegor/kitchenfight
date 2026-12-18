@@ -106,7 +106,12 @@ export class UI {
     window.addEventListener('resize', this.onResize);
   }
 
-  private onResize = () => this.applyScale();
+  private onResize = () => {
+    this.applyScale();
+    if (this.current === 'music') {
+      this.screen?.querySelector('.track[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  };
 
   /** Detach from the window and the document (the app builds a new UI after a save reset). */
   dispose() {

@@ -404,6 +404,15 @@ async function creditsAndMusic() {
   }
   await page.locator('.track[data-id=mare][aria-pressed=true]').waitFor();
   assert.equal(await page.locator('.now-playing h3').innerText(), 'Vento di mare');
+  const sleeves = await page.locator('.track .painting > i').evaluateAll(nodes => {
+    const covers = new Set();
+    for (const node of nodes) {
+      const css = getComputedStyle(node);
+      if (css.backgroundImage !== 'none') covers.add(node.parentElement.className + css.backgroundPosition);
+    }
+    return covers.size;
+  });
+  assert.equal(sleeves, 24, 'one sleeve for each piece');
   // Verify a complete stereo recording, even in a web view without Web Audio.
   const [recording] = await Promise.all([page.waitForEvent('download'), page.locator('.save-score').click()]);
   assert.match(recording.suggestedFilename(), /Vento di mare\.wav/);
@@ -425,6 +434,14 @@ async function creditsAndMusic() {
   if (live) {
     assert.equal(await page.evaluate(() => window.__kfSampler.status().playing), 'mare');
     assert.equal(await page.locator('.timeline time').last().innerText(), '01:51');
+    await page.locator('.play-toggle').click();
+    await page.locator('.play-toggle[aria-label=Play]').waitFor();
+    await page.locator('.timeline input').fill('111');
+    await page.locator('.autoplay').click();
+    await page.locator('.track[data-id=cannoli][aria-pressed=true]').waitFor();
+    await page.waitForFunction(() => window.__kfSampler.status().playing === 'cannoli');
+    await page.locator('.autoplay').click();
+    assert.equal(await page.locator('.autoplay').getAttribute('aria-pressed'), 'false');
     await page.locator('.play-toggle').click();
     await page.locator('.play-toggle[aria-label=Play]').waitFor();
   }

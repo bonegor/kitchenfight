@@ -1,6 +1,6 @@
 # Menu illustrations
 
-The five original paintings use the built-in OpenAI ImageGen tool. The key art sets the look for the portraits and the food. The portraits also use the original seven-chef selection screen as a reference. The second plate sheet and dessert sheet use the first plate sheet for visual continuity.
+The seven original paintings use the built-in OpenAI ImageGen tool. The key art sets the look for the portraits and the food. The portraits also use the original seven-chef selection screen as a reference. The second plate sheet and dessert sheet use the first plate sheet for visual continuity. The record art uses the title painting and, for the scene grid, the in-game sprites of the Ketchup Baron and the Pineapple King.
 
 The game ships WebP copies of the full paintings. The interface crops the atlas cells in CSS, keeping the whole picture in one resource. All text, borders, badges, gameplay animation and combat sprites are drawn separately. The filenames below link to the final assets and each prompt records the corresponding art direction.
 
@@ -70,4 +70,33 @@ Top RIGHT: PANETTONE. Tall voluptuous dome of golden Italian Christmas panettone
 Bottom LEFT: TIRAMISÙ DI TREVISO. A very generous thick single triangular wedge on a dark teal ceramic plate, visible TWO neat layers of individual coffee soaked round-ended ladyfinger biscuits with luxurious thick ivory mascarpone cream between layers and on top, a smooth, flat, velvety coating of DARK BROWN cocoa powder on top. NO drizzle, NO toppings and NO garnish. In background a single small cup of black espresso in porcelain and dappled sunlit Italian cafe by a canal at sunset.
 Bottom RIGHT: Still life of a big beautifully worn leather bound RED family cookbook with an EMBOSSED GOLDEN SPOON symbol only (no lettering), green fabric bookmark poking out. Alongside copper pot, a fresh ripe tomato on vine, basil leaves, garlic and bottle of olive oil. Moody teal pantry background, wood table, golden dust motes. No text.
 No pasta, no people, no faces, no writing or letters ANYWHERE, no watermark. Absolutely FOUR equal size panels in two columns and TWO rows, each 1.6:1 aspect ratio.
+```
+
+## [maestro.webp](../../src/artwork/maestro.webp)
+
+```text
+Use case: illustration-story. Create the square, full-bleed, TEXT-FREE LP cover illustration for the original orchestral soundtrack to this same game. Reference image sets the character designs and the painting style. Make an entirely new composition: the game's funny food villains and Chef Enzo spending an evening as musicians in a tiny outdoor concert on the Neapolitan coast.
+A symmetrical, exuberant Italian vintage screen-printed album painting. Large expressive upper bodies in a triangle, cropped at the waist. At (50%,40%) the SAME stout Chef Enzo with his recognizable round nose, large curled dark brown moustache and puffy white chef's toque, white jacket and red neckscarf, smiling hugely with eyes closed in the joy of conducting. Both arms up and out, holding one single wooden cooking spoon aloft in his right hand as a conductor's baton, his left hand with graceful curved fingers cueing the band. His full white toque has to be in frame.
+On the LEFT at (24%,68%), a little red anthropomorphic ketchup bottle with yellow nozzle cap and white gloves playing a golden TRUMPET, with cheeks puffed out. On the RIGHT at (75%,68%), a golden pineapple with a green spiky crown, eyes squeezed shut in concentration, white gloves playing a brown and red button ACCORDION, bellows spread open. No weapons. No food on plates. Instruments must be distinct and convincing. Clear separation between each musician and their hands. A few curling gold musical notes and tiny flecks of tomato red float up around them. Sunset over a bay with small lit towns down both sides, a few bobbing wooden boats, and a pink and ochre sky glowing behind the three musicians. Inky teal leafy vines and clusters of lemons frame the top corners. Vibrant pools of amber stage light, festive string lights. Table with shadowy gingham runs along bottom. Main palette dark teal, sunset coral, vivid lemon and creamy white. Lovely hot rim lights, juicy gouache brushwork, simplified shapes, crisp aubergine ink lines, textured shadows and very clear readable silhouette. Zoom in on the trio.
+IMPORTANT layout: leave the TOP 18 percent of the square continuous deep petrol blue evening sky, edges can have little leaves. No character or prop can be in this strip, it is for later lettering. Leave bottom 9 percent darker gingham table shadow. No typography in the image. No text, letters, logos, border, records, frames or UI; the game will add its own. No photorealism.
+```
+
+## [canzoni.webp](../../src/artwork/canzoni.webp)
+
+```text
+Use case: illustration-story. Artwork for NINE little vinyl record jackets in the music room of this original game. Make a landscape 4:3 image consisting of a precise 3 by 3 grid (9 illustrations) like a sprite atlas. EXACTLY 3 equal-width columns, EXACTLY 3 equal-height rows. Each small picture is a separate FULL-BLEED landscape vignette. Sharp cuts BETWEEN pictures at x=33.33%, x=66.67%, y=33.33% and y=66.67%. NO gaps, NO drawn lines, NO borders. Each panel completely fills its rectangle. The centre of EVERY third must show the subject prominently with clear shapes, and safely inside the cell. No image can spill into another. No text, letters, labels, numbers or UI anywhere.
+The first reference is the game's title painting: match its rich poster-gouache colours, line work, Italian midcentury illustration and character designs. The second reference shows just two specific original game villains, a bottle baron and a pineapple king. Render them in the same hand-painted style as the first image rather than flat vectors.
+ROW ONE, LEFT to RIGHT:
+1. Moonlight over the Bay of Naples, bright warm crescent moon in deep turquoise, a single white sail on the blue water and lanterns glowing on the shore. Peaceful and luminous.
+2. Inside a sunny Italian kitchen: still life with a shiny copper pot of steaming tomato sauce with a wooden spoon sticking out of it, basil, blue and white majolica tiles and golden window light. No characters.
+3. Cozy little trattoria: candle glowing on a table for two, red and cream gingham tablecloth, empty bentwood chairs, dark red curtains and an amber interior. No characters.
+ROW TWO, LEFT to RIGHT:
+4. Sunset in a picturesque narrow Naples alley with balconies, laundry lines, red flowers and a small red motor scooter, cantaloupe-coloured buildings, distant blue bay. No characters.
+5. Arcade food court gone mad: a giant gaudy burger and a towering red carton of fries against fizzy purple and pink neon arcade lights. No written signs. No characters.
+6. Portrait close up of the villain Ketchup Baron from reference 2, a stout red ketchup bottle wearing a black top hat, gold monocle, villainous curled moustache, haughty eyebrow and cane against a warm red opera curtain. Dramatic spot lighting. Only the baron.
+ROW THREE, LEFT to RIGHT:
+7. Close-up of the villain Pineapple King in reference 2, huge wicked grin, gleaming jeweled crown on pointed green leaves, crimson cape and pizza-slice sceptre raised in a burst of hot orange and violet fire. Only the king.
+8. Victory! Radiant portrait of Chef Enzo from reference 1 holding up a gleaming gold trophy, open mouth in a huge victorious grin, gold confetti, cerulean sky. Only Enzo.
+9. Defeat! Comic portrait of the SAME Chef Enzo slumped on the table, sad moustache drooping under a flopped white chef's hat, tragic single teardrop and tomato splat on his cheek, moody teal background. Only Enzo.
+Each jacket image is readable at thumbnail size, one dominant focal point, bold forms and gesture. Full vibrant painted cartoon film quality like classic Italian tourism posters. 3x3 regular GRID. No lettering or captions.
 ```
