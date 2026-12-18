@@ -6,7 +6,7 @@
  * BALANCE: the difficulty numbers live in TIERS (+ the BASE_RATE / BASE_MAX curves, the three
  * ramps RATE_RAMP / SPEED_RAMP / DMG_RAMP, DMG_FACTOR_MAX and BOSS_HP_FACTOR). A level's waves
  * only choose WHO comes (pools); HOW MANY, HOW FAST and HOW TOUGH come from its tier, with five
- * optional per-dish factors (StageSpec.rateMul / speedMul / dmgMul / bossHpMul / bossDmgMul).
+ * optional per-dish factors (StageSpec.rateMul / hpGrowthMul / speedMul / dmgMul / bossHpMul / bossDmgMul).
  * HOW HARD they hit is bounded for every dish by the hit-size rule (HIT_CAP, hitRuleProblems()).
  *
  * POOLS: over the whole run, each intruder's share of the spawn weight follows the order of
@@ -406,6 +406,8 @@ interface StageSpec {
   bossHpMul?: [number, number, number];
   /** optional factor on the tier's spawn rate (phases in like the tier's): soft intruders come in larger numbers, tough ones in smaller */
   rateMul?: number;
+  /** Adjust toughness after the opening for a crowd that can often evade or soak up hits. */
+  hpGrowthMul?: number;
   /** optional factor on the tier's dmgBase (the bosses and their adds keep the tier's bossDmg); the hit-size rule bounds it */
   dmgMul?: number;
   /** optional factor on the tier's walk-speed factor: a crowd of slow intruders that has to press harder */
@@ -436,7 +438,7 @@ function stage(num: number, s: StageSpec): StageDef {
     score: s.score,
     tier: s.tier,
     hpBase: T.hpBase,
-    hpGrowth: T.hpGrowth,
+    hpGrowth: T.hpGrowth * (s.hpGrowthMul ?? 1),
     dmgBase: Math.round(T.dmgBase * (s.dmgMul ?? 1) * 100) / 100,
     bossDmg: T.bossDmg,
     speed: Math.round(T.speed * (s.speedMul ?? 1) * 100) / 100,
@@ -706,7 +708,7 @@ const SPECS: StageSpec[] = [
   },
   {
     score: ['streets', 'pomodoro', 'kitchen'],
-    id: 'marinara', env: 'streets', tier: 'T4', bosses: ['b_grattugiato', 'b_campanile', 'b_deepdish'], rateMul: 1.15, unlock: { anyOf: ['margherita'] }, accent: '#c9302c',
+    id: 'marinara', env: 'streets', tier: 'T4', bosses: ['b_grattugiato', 'b_campanile', 'b_deepdish'], rateMul: 0.92, speedMul: 0.9, dmgMul: 0.87, unlock: { anyOf: ['margherita'] }, accent: '#c9302c',
     variant: { label: 'night', nightRamp: [0.45, 0.7], darkColor: '#101634', tint: '#f0ecff', particles: 'fireflies', decor: 'tomatoes' },
     minutes: [
       // the cheese pull leads; the hopping shrimp join slowly (they are the pool's only leapers)
@@ -715,17 +717,17 @@ const SPECS: StageSpec[] = [
       M([['vongola', 3], ['filante', 3], ['parmesan', 1], ['gamberi', 0.3], ['bocconcino', 0.99]]),
       M([['cheddar', 2], ['gamberi', 1.5], ['vongola', 2], ['filante', 2]]),
       M([['parmesan', 2], ['cheddar', 3], ['gamberi', 2], ['filante', 2], ['bocconcino', 1.22]]),
-      M([['gamberi', 3], ['filante', 3], ['bocconcino', 1.05]]),
+      M([['gamberi', 2], ['filante', 3], ['bocconcino', 1.05]]),
       M([['vongola', 3], ['parmesan', 2], ['cheddar', 2], ['gamberi', 2]]),
       M([['filante', 3], ['gamberi', 3], ['vongola', 2], ['parmesan', 2], ['bocconcino', 1.36]]),
       M([['cheddar', 3], ['filante', 3], ['vongola', 3], ['gamberi', 3]]),
       M([['parmesan', 3], ['vongola', 3], ['gamberi', 3.5], ['cheddar', 2], ['bocconcino', 1.56]]),
-      M([['gamberi', 3], ['filante', 3], ['bocconcino', 1.05]]),
+      M([['gamberi', 2], ['filante', 3], ['bocconcino', 1.05]]),
       M([['vongola', 3], ['cheddar', 3], ['filante', 3], ['parmesan', 2]]),
       M([['gamberi', 4], ['parmesan', 3], ['vongola', 3], ['filante', 3], ['bocconcino', 1.77]]),
       M([['cheddar', 3], ['filante', 4], ['gamberi', 3], ['parmesan', 3]]),
       M([['vongola', 4], ['gamberi', 3], ['cheddar', 3], ['filante', 3], ['parmesan', 2], ['bocconcino', 2.04]]),
-      M([['gamberi', 3], ['filante', 3], ['bocconcino', 1.05]]),
+      M([['gamberi', 2], ['filante', 3], ['bocconcino', 1.05]]),
     ],
     events: [
       T(20, 'A Marinara for the sailors! Tomato, garlic, oregano and olive oil.'),
@@ -735,12 +737,12 @@ const SPECS: StageSpec[] = [
       E(270, 'elite', 'vongola'),
       E(400, 'ring', 'vongola', 24),
       E(460, 'elite', 'cheddar'),
-      E(520, 'stampede', 'gamberi', 20),
+      E(520, 'stampede', 'bocconcino', 18),
       E(570, 'elite', 'parmesan'),
       T(660, 'Cheese pull! Somebody ordered EXTRA mozzarella.', 'warn'),
       E(662, 'stampede', 'filante', 22),
       E(760, 'elite', 'gamberi'),
-      E(820, 'ring', 'gamberi', 28),
+      E(820, 'ring', 'gamberi', 20),
       E(865, 'elite', 'filante'),
     ],
   },
@@ -787,22 +789,24 @@ const SPECS: StageSpec[] = [
   },
   // ------------------------------------------------------------------ Dal Nord
   {
+    // The spaghetti can't be hit during 40% of its cycle. The timer resists
+    // knockback. Let a mid-tier loadout clear a lane between the two.
     score: ['trattoria', 'pomodoro', 'romano'],
-    id: 'ragu', env: 'trattoria', tier: 'T5', bosses: ['b_scatolone', 'b_microonde', 'b_bolognese'], bossHpMul: [0.5, 0.45, 0.7], rateMul: 1.15, unlock: { anyOf: ['cacioepepe', 'marinara'] }, accent: '#8a3a2a',
+    id: 'ragu', env: 'trattoria', tier: 'T5', bosses: ['b_scatolone', 'b_microonde', 'b_bolognese'], bossHpMul: [0.5, 0.45, 0.7], rateMul: 1.03, hpGrowthMul: 0.68, speedMul: 0.94, dmgMul: 0.9, unlock: { anyOf: ['cacioepepe', 'marinara'] }, accent: '#8a3a2a',
     variant: { label: 'Bologna afternoon', tint: '#ffcf96', darkness: 0.26, darkColor: '#2a160c', vignette: 0.45, particles: 'dust', decor: 'bologna' },
     minutes: [
-      // no ranged crimes in Bologna: the pressure comes from the ghosts, the garlic's buff, the meatballs
-      // and a few frozen lasagne (the microwave at 10:00 brings more)
+      // Garlic speeds the ghosts up. Keep it scarce until the second boss and let timers
+      // telegraph the microwave's crew before it arrives.
       M([['bacon', 2.5], ['fantasma', 0.3]]),
       M([['bacon', 2.5], ['fantasma', 0.6], ['panna', 0.5]]),
       M([['fantasma', 1.5], ['bacon', 2], ['panna', 1.5], ['aglio', 0.5]]),
       M([['panna', 3.5], ['fantasma', 3], ['bacon', 2], ['aglio', 1]], ['polpetta'], 0.06),
-      M([['fantasma', 3], ['aglio', 2], ['bacon', 2], ['panna', 3.5]], ['polpetta', 'timer'], 0.1),
+      M([['fantasma', 3], ['aglio', 1], ['bacon', 2], ['panna', 3.5]], ['polpetta', 'timer'], 0.1),
       M([['bacon', 2.5], ['fantasma', 2]], ['polpetta'], 0.12),
-      M([['fantasma', 3], ['panna', 5], ['aglio', 2], ['bacon', 1]], ['polpetta'], 0.12),
-      M([['bacon', 2.5], ['fantasma', 3], ['aglio', 2]], ['polpetta', 'timer'], 0.12),
-      M([['panna', 5], ['fantasma', 3], ['bacon', 2], ['aglio', 2]], ['polpetta'], 0.12),
-      M([['fantasma', 3.5], ['aglio', 3], ['bacon', 2], ['panna', 3.5]], ['polpetta', 'timer'], 0.12),
+      M([['fantasma', 3], ['panna', 5], ['aglio', 1], ['bacon', 1.5]], ['polpetta'], 0.12),
+      M([['bacon', 2.5], ['fantasma', 2.5], ['aglio', 1], ['panna', 1]], ['polpetta', 'timer'], 0.12),
+      M([['panna', 5], ['fantasma', 3], ['bacon', 2], ['aglio', 1]], ['polpetta'], 0.12),
+      M([['fantasma', 3.5], ['aglio', 1.5], ['bacon', 2], ['panna', 3.5]], ['polpetta', 'timer'], 0.12),
       M([['bacon', 2.5], ['fantasma', 3]], ['polpetta'], 0.12),
       M([['fantasma', 3.5], ['panna', 5], ['aglio', 3], ['bacon', 2]], ['polpetta'], 0.12),
       M([['bacon', 3], ['fantasma', 4], ['panna', 5], ['aglio', 2.5]], ['polpetta', 'timer'], 0.12),
@@ -816,8 +820,8 @@ const SPECS: StageSpec[] = [
       E(160, 'elite', 'bacon'),
       E(230, 'stampede', 'bacon', 22),
       E(275, 'elite', 'panna'),
-      E(400, 'ring', 'fantasma', 22),
-      E(460, 'elite', 'aglio'),
+      E(400, 'ring', 'fantasma', 14),
+      E(460, 'elite', 'bacon'),
       E(520, 'wall', 'bacon', 22),
       E(570, 'elite', 'fantasma'),
       T(660, 'Spaghetti bolognese sightings all over town!', 'warn'),
@@ -1036,7 +1040,7 @@ const SPECS: StageSpec[] = [
   // ------------------------------------------------------------------ Fuori menù
   {
     score: ['foodcourt', 'kitchen', 'streets'],
-    id: 'foodcourt', env: 'foodcourt', tier: 'T6', bosses: ['b_campanile', 'b_influencer', 'b_fusione'], unlock: { wins: 6 }, accent: '#d93fd0',
+    id: 'foodcourt', env: 'foodcourt', tier: 'T6', bosses: ['b_campanile', 'b_influencer', 'b_fusione'], rateMul: 0.94, speedMul: 0.94, dmgMul: 0.9, unlock: { wins: 6 }, accent: '#d93fd0',
     minutes: [
       // every crime of the menu turns up at least once (stageRuleProblems checks the listed ones)
       M([['spezzato', 3], ['pastachips', 3], ['piselli', 2], ['anacardo', 2], ['scotta_mini', 1.5], ['bocconcino', 1.2]]),

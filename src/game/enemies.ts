@@ -342,7 +342,7 @@ E({
   id: 'gamberi', name: 'Gambero Saltatore', en: 'Hopping Shrimp', sprite: 'enemy.gamberi',
   radius: 12, hp: 13, speed: 86, damage: 6, xp: 2, behavior: 'leaper', params: { range: 195, time: 0.55, cd: 2.6, height: 30 },
   color: 'orange', juice: '#ff9a7a', chunk: 'tomato',
-  info: { crime: 'Shrimp in Alfredo (and seafood on the Marinara)', why: 'Fettuccine Alfredo has no protein at all: shrimp is a US restaurant add-on. And despite its name, the pizza marinara has no seafood: "marinara" refers to the sailors who carried its long-lasting ingredients on board.', severity: 2 },
+  info: { crime: 'Shrimp in Alfredo (and seafood on the Marinara)', why: 'Shrimp in Alfredo is a popular variation. The Roman version here pairs fresh fettuccine with butter and Parmigiano. Even the seafaring name of pizza Marinara promises no seafood.', severity: 2 },
 });
 E({
   id: 'anacardo', name: 'Anacardo Abusivo', en: 'Bootleg Cashew', sprite: 'enemy.anacardo',
@@ -440,7 +440,7 @@ E({
 });
 E({
   id: 'timer', name: 'Il Timer Impaziente', en: 'The Impatient Timer', sprite: 'enemy.timer',
-  radius: 23, hp: 110, speed: 32, damage: 10, xp: 6, behavior: 'chase', knockResist: 0.75, heavy: true,
+  radius: 21, hp: 72, speed: 36, damage: 9, xp: 5, behavior: 'chase', knockResist: 0.55, heavy: true,
   color: 'red', juice: '#d9532e', chunk: 'glass',
   info: { crime: 'Rushing the ragù', why: 'The timer wants dinner in ten minutes. Brown the beef, let the wine evaporate and give the sauce a long, gentle simmer. Stir and top up the liquid as needed.', severity: 4 },
 });
