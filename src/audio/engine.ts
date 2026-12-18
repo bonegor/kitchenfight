@@ -15,7 +15,8 @@
  */
 import type { AudioAPI, MusicId, MusicOptions, MusicStatus, SfxId, SfxOpts, VoiceMood } from './audio';
 import { clamp, Slicer, yieldToLoop } from './dsp';
-import { renderSong } from './render';
+import { LOOP_PAD, renderSong } from './render';
+import { encodeRecording } from './recording';
 import { bankTransfer, loadSampleBank, type BankLoadStats } from './samplebank';
 import { setsOfInstrument, type BankReport } from './sampled';
 import { SFX, SFX_IDS, renderSfx } from './sfx';
@@ -63,6 +64,8 @@ const MOODS: VoiceMood[] = ['angry', 'happy', 'surprised', 'nonna', 'boss', 'cat
 const num = (x: unknown, def: number): number => (typeof x === 'number' && Number.isFinite(x) ? x : def);
 /** TS 5.9 typed-array generics: Web Audio wants ArrayBuffer-backed arrays (ours always are). */
 const f32 = (a: Float32Array): Float32Array<ArrayBuffer> => a as Float32Array<ArrayBuffer>;
+const contextClass = () => typeof window === 'undefined' ? undefined :
+  window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
 
 interface Track {
   id: MusicId;
@@ -254,6 +257,10 @@ export class AudioEngine implements AudioAPI {
   private suspendedByVisibility = false;
   private listening = false;
 
+  get supported(): boolean {
+    return !!this.ctx || !!contextClass();
+  }
+
   get ready(): boolean {
     return !!this.ctx && this.ctx.state === 'running';
   }
@@ -299,6 +306,14 @@ export class AudioEngine implements AudioAPI {
     // the time is up a second ping gets WORKER_RECHECK_MS more: an answer may sit queued behind a
     // busy main thread (the timer and the message are separate task queues)
     this.watchWorker();
+    // A view with no Web Audio can still render the synthesized score to a
+    // downloadable file. Do not fetch a bank it has no way to decode.
+    if (!this.supported) {
+      this.bankInfo.state = 'synth-only';
+      this.bankDone = true;
+      this.wakeSetWaiters();
+      return false;
+    }
     // stream every decoded set to the worker as soon as it is ready (no main-thread pile-up);
     // the sets of the tracks waiting to render are decoded first
     let sent = 0;
@@ -565,10 +580,13 @@ export class AudioEngine implements AudioAPI {
   unlock(): void {
     try {
       if (!this.ctx) {
-        const Ctor: typeof AudioContext | undefined =
-          typeof window !== 'undefined' ? window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext : undefined;
+        const Ctor = contextClass();
         if (!Ctor) return;
-        this.ctx = new Ctor({ latencyHint: 'interactive' });
+        try {
+          this.ctx = new Ctor({ latencyHint: 'interactive' });
+        } catch {
+          this.ctx = new Ctor(); // Older implementations can reject the options object.
+        }
         this.buildGraph();
         this.listen();
         // iOS: play one silent sample inside the gesture
@@ -681,6 +699,10 @@ export class AudioEngine implements AudioAPI {
 
   async preload(ids: MusicId[], onProgress?: (p: number) => void): Promise<void> {
     try {
+      if (!this.supported) {
+        onProgress?.(1);
+        return;
+      }
       const list = ids.filter((id, i) => SONGS[id] && ids.indexOf(id) === i);
       if (!list.length) {
         onProgress?.(1);
@@ -715,15 +737,45 @@ export class AudioEngine implements AudioAPI {
     if (this.wanted) return { id: this.wanted, position: this.wantedOffset, duration: 0, loading: this.pending.get(this.wanted)?.progress ?? 0 };
     if (!this.ctx || !this.current) return null;
     const { id, t0, track } = this.current;
-    const duration = track.loop ? track.loopEnd : track.seconds;
+    // The overlap is real audio at the start of the next pass. It hides
+    // reverb tails at the seam, but is not part of the song's duration.
+    const duration = track.loop ? track.loopEnd - LOOP_PAD : track.seconds;
     let position = Math.max(0, this.ctx.currentTime - t0);
-    if (track.loop && position >= duration) position = track.loopStart + (position - track.loopStart) % Math.max(0.001, duration - track.loopStart);
+    if (track.loop && position >= duration) {
+      const start = track.loopStart - LOOP_PAD;
+      position = start + (position - start) % Math.max(0.001, duration - start);
+    }
     return { id, position: Math.min(position, duration), duration, loading: null };
+  }
+
+  async recording(id: MusicId): Promise<Blob | null> {
+    try {
+      if (!SONGS[id]) return null;
+      let track = await this.ensure(id, true);
+      if (!track) return null;
+      // Playback can start with partial sets and cross-fade later. A saved
+      // track should get the fuller render if its samples are still arriving.
+      if (this.supported && !track.sampled && track.missing.length) {
+        await this.waitBank(id);
+        const replacement = this.pending.get(id);
+        if (replacement?.upgrade) await replacement.promise;
+        track = this.tracks.get(id) ?? track;
+      }
+      const left = track.raw?.left ?? track.buffer?.getChannelData(0);
+      const right = track.raw?.right ?? track.buffer?.getChannelData(1);
+      if (!left || !right) return null;
+      return await encodeRecording(id, {
+        left, right, rate: track.sr, loop: track.loop, sampled: track.sampled,
+        frames: track.loop ? Math.round((track.loopEnd - LOOP_PAD) * track.sr) : left.length,
+      });
+    } catch {
+      return null;
+    }
   }
 
   playMusic(id: MusicId, opts?: MusicOptions): void {
     try {
-      if (!SONGS[id]) return;
+      if (!this.supported || !SONGS[id]) return;
       const fade = clamp(num(opts?.fade, 1), 0, 30);
       if (!opts?.restart) {
         if (this.current?.id === id) {

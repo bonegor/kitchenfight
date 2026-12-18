@@ -351,6 +351,11 @@
   .in-menu .menu-panel .panel-foot .btn { font-size: 17px; padding-block: 4px 5px; }
 }
 @media (max-height: 345px) {
+  .story > .checker-strip { height: 8px; }
+  .story .panel-body { padding-top: 3px; }
+  .story ol { padding-top: 4px; gap: 3px; }
+  .story li { font-size: 13px; }
+  .in-menu .story .panel-foot { padding-block: 4px 9px; }
   .menu-panel .dish-info .en { display: none; }
   .menu-panel .dish-info h4 { font-size: 21px; }
   .menu-panel .dish-info { padding-block: 5px 6px; gap: 2px; }

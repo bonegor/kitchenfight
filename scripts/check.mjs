@@ -375,6 +375,68 @@ async function touchTasting() {
   console.log('Mobile · touch controls, cooking checklist, print, tasting, final boss and save isolation passed');
 }
 
+async function creditsAndMusic() {
+  const { page, screen, close } = await session({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+  await page.evaluate(() => {
+    window.__kf.save.settings.music = 0;
+    window.__kf.applySettings();
+  });
+  await page.getByRole('button', { name: 'Credits' }).click();
+  await page.getByRole('button', { name: 'Audio sources' }).click();
+  const sources = await page.locator('.credit-sources').innerText();
+  assert.match(sources, /Sonatina Symphonic Orchestra/);
+  assert.match(sources, /Oculus Audio Pack/);
+  await page.getByRole('button', { name: 'Music' }).click();
+  assert.equal(await page.locator('[data-piece]').count(), 14);
+  await page.locator('[data-piece=mare]').click();
+  await screen('music');
+  const live = await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
+  if (live) {
+    await page.locator('.record-status.muted').click();
+    await screen('settings');
+    await page.getByRole('slider', { name: 'Music' }).fill('0.5');
+    await page.locator('.settings .btn.green').click();
+    await screen('music');
+    await page.waitForFunction(() => window.__kfSampler?.status().playing === 'mare');
+  } else {
+    await page.locator('.offline-score').waitFor();
+    assert.equal(await page.locator('.play-toggle').count(), 0);
+  }
+  await page.locator('.track[data-id=mare][aria-pressed=true]').waitFor();
+  assert.equal(await page.locator('.now-playing h3').innerText(), 'Vento di mare');
+  // Verify a complete stereo recording, even in a web view without Web Audio.
+  const [recording] = await Promise.all([page.waitForEvent('download'), page.locator('.save-score').click()]);
+  assert.match(recording.suggestedFilename(), /Vento di mare\.wav/);
+  const wav = await readFile(await recording.path());
+  assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(wav.readUInt32LE(4), wav.length - 8);
+  assert.equal(wav.toString('ascii', 8, 16), 'WAVEfmt ');
+  assert.equal(wav.readUInt16LE(22), 2);
+  const rate = wav.readUInt32LE(24);
+  const bytes = wav.readUInt32LE(40);
+  assert.ok(Math.abs(bytes / (4 * rate) - 111.72414) < 0.001, 'loop overlap in recording');
+  assert.match(wav.toString('utf8', 44 + bytes), /Vento di mare[\s\S]+Sonatina Symphonic Orchestra/);
+  let peak = 0, stereo = 0;
+  for (let i = 44; i < 44 + bytes; i += 4 * 19) {
+    peak = Math.max(peak, Math.abs(wav.readInt16LE(i)));
+    stereo = Math.max(stereo, Math.abs(wav.readInt16LE(i) - wav.readInt16LE(i + 2)));
+  }
+  assert.ok(peak > 1500 && stereo > 300, 'missing music or stereo image');
+  if (live) {
+    assert.equal(await page.evaluate(() => window.__kfSampler.status().playing), 'mare');
+    assert.equal(await page.locator('.timeline time').last().innerText(), '01:51');
+    await page.locator('.play-toggle').click();
+    await page.locator('.play-toggle[aria-label=Play]').waitFor();
+  }
+  await page.keyboard.press('Escape');
+  await screen('credits');
+  await page.locator('[data-piece=mare].focus').waitFor();
+  await page.keyboard.press('Escape');
+  await screen('title');
+  await close();
+  console.log('Music · credits, sources, WAV and return passed · ' + (live ? 'live playback and settings passed' : 'no Web Audio · synthesized export passed'));
+}
+
 async function oldSave() {
   const { page, screen, close } = await session({ reducedMotion: 'reduce' });
   await page.evaluate(() => {
@@ -463,6 +525,7 @@ try {
   console.log(`Testing ${engine} ${browser.version()} with ${offline ? 'file' : 'HTTP'} loading`);
   await playCampaign();
   await touchTasting();
+  await creditsAndMusic();
   await oldSave();
   assert.deepEqual(errors, [], 'Unexpected browser errors');
   console.log(offline ? 'Offline release passed without network requests.' : 'Game checks passed.');

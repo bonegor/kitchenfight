@@ -15,6 +15,7 @@ import './styles/rewards.css';
 import './styles/results.css';
 import './styles/jukebox.css';
 import './styles/kitchen.css';
+import './styles/credits.css';
 import './gfx/art/index';
 // the audio engine registers itself (optional at dev time)
 import.meta.glob('./audio/index.ts', { eager: true });

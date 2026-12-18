@@ -13,8 +13,7 @@ import { crimePage } from './dossier';
 import { chefPortrait } from './brigata';
 import { ENCOUNTERS } from '../game/bosses/encounters';
 import { dishPainting, glyph, portrait, wordmark } from './art';
-import { SFX_CREDITS } from '../audio/sfxsamples';
-import { INSTRUMENT_CREDITS, MUSIC_PIECES } from '../audio/musiccredits';
+import { credits } from './credits';
 import { spriteURL, spriteIconURL, hasSprite } from '../gfx/sprites';
 import { audio } from '../audio/audio';
 import { WEAPONS } from '../game/weapons';
@@ -528,15 +527,15 @@ export class UI {
     );
     this.show(el, 'title');
     audio.playMusic('title');
-    if (!audio.ready && this.app.input.device === 'gamepad') this.soundHint();
+    if (audio.supported && !audio.ready && this.app.input.device === 'gamepad') this.soundHint();
   }
 
-  showJukebox() {
-    const back = () => this.showTitle();
-    const settings = () => this.showSettings(() => this.showJukebox());
+  showJukebox(back: () => void = () => this.showTitle(), first = 0) {
+    const settings = (i: number) => this.showSettings(() => this.showJukebox(back, i));
     const { music, master } = this.app.save.settings;
-    const player = jukebox(back, !music || !master, settings);
+    const player = jukebox(back, !music || !master, settings, first);
     this.show(player.screen, 'music', back);
+    this.revealFocus();
     this.updateRecord = player.update;
   }
 
@@ -559,7 +558,7 @@ export class UI {
     const el = h('div', { class: 'screen dim' },
       h('div', { class: 'paper panel story' },
         h('div', { class: 'checker checker-strip' }),
-        h('div', { class: 'panel-body' },
+        h('div', { class: 'panel-body', 'data-nav-scroll': '' },
           h('div', { class: 'comic' },
             portrait('nonna', 'Nonna Pina'), portrait('ketchup', 'Ketchup'),
             h('span', {}, 'Non si fa!')),
@@ -568,7 +567,7 @@ export class UI {
           h('ol', {},
             step('proj.mattarello', 'Fight off the impostors', move + ' Your weapons fire automatically.'),
             step('ingr.pomodoro', 'Cook the recipe', 'Follow the green arrow to each ingredient. Collect them all for a star and a full heal.'),
-            step('boss.ketchup', 'Defend the dish', 'Pick up XP to grow stronger. Face the final boss at 15 minutes, or try a 3-minute tasting.')),
+            step('boss.ketchup', 'Defend the dish', 'Gather XP. Beat the boss at 15:00, or at 3:00 in a tasting.')),
         ),
         h('div', { class: 'panel-foot' }, this.btn('Andiamo!', 'big green', next, "Let’s go", { 'data-nav-default': '' })),
       ),
@@ -2146,31 +2145,17 @@ export class UI {
   // ------------------------------------------------------------------ credits
 
   showCredits() {
-    const line = (t: string) => h('p', { class: 'credit-line' }, t);
-    const el = h('div', { class: 'screen dim credits' },
-      h('div', { class: 'paper panel', style: { width: 'min(760px,100%)' } },
-        h('div', { class: 'checker checker-strip' }),
-        h('div', { class: 'panel-head' }, h('h2', {}, 'Crediti'), h('span', { class: 'sub' }, 'Credits')),
-        h('div', { class: 'panel-body', 'data-nav-scroll': '' },
-          h('div', { class: 'tricolore', style: { margin: '6px auto 14px', width: '60%' } }),
-          h('p', {}, h('b', {}, 'KITCHEN FIGHT'), ' — an original survivors-like about defending Italian culinary tradition.'),
-          h('p', {}, 'Battle sprites are painted in code. The illustrated menus use original artwork created with OpenAI ImageGen. Voices are synthesized in your browser.'),
-          h('h3', {}, 'Music'),
-          h('p', { class: 'credit-line' }, 'Four original pieces, from a Pomodoro tarantella to a café waltz, join ten arrangements of Italian classics. Each full service changes tunes after the first two bosses. Play all fourteen tracks from the title screen.'),
-          ...MUSIC_PIECES.map((p) => h('p', { class: 'credit-line' }, h('b', {}, `${p.where}: `), `${p.piece} — ${p.composer} (${p.year})`, p.note ? h('i', {}, ` ${p.note}`) : '')),
-          h('h3', {}, 'Recorded instruments'),
-          ...INSTRUMENT_CREDITS.map(line),
-          h('h3', {}, 'Sound effects'),
-          ...SFX_CREDITS.map((t, i) => line(i === 0 ? t.replace(/^Sound effects:\s*/i, '').replace(/^./, (c) => c.toUpperCase()) : t)),
-          h('p', { class: 'credit-line' }, 'Every recorded instrument and sound has a synthesized fallback, so the game still sounds right if the recordings cannot load.'),
-          h('h3', {}, 'Research & type'),
-          h('p', {}, 'The crimes are real: pet peeves of Italian chefs, institutions and social media, compiled with sources in docs/RESEARCH.md (YouGov 2022, the town of Amatrice, the Trevi Fountain “pasta activists”, and many more).'),
-          h('p', {}, 'Fonts: Lobster, Lilita One and Playfair Display (SIL Open Font License).'),
-          h('p', { class: 'sub' }, 'No pineapples were harmed. Several were deeply offended.'),
-        ),
-        h('div', { class: 'panel-foot' }, this.btn('◀ Indietro', 'cream', () => this.showTitle(), 'Back', { 'data-nav-default': '' })),
-      ),
-    );
-    this.show(el, 'credits', () => this.showTitle());
+    const back = () => this.showTitle();
+    const page = credits(back, (i, button) => {
+      const offset = page.body.scrollTop;
+      this.showJukebox(() => {
+        audio.playMusic('title');
+        this.show(page.screen, 'credits', back);
+        page.body.scrollTop = offset;
+        this.nav.focus(button, false, false);
+        this.revealFocus();
+      }, i);
+    });
+    this.show(page.screen, 'credits', back);
   }
 }

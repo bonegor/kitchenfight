@@ -48,6 +48,7 @@ const paths = {
   next: 'M4 12h16m-7-7 7 7-7 7',
   pause: 'M6 4h3v16H6zm9 0h3v16h-3z',
   print: 'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1',
+  download: 'M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5',
   book: 'M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15 M6 9l2 .5M6 13l2 .5M18 9l-2 .5M18 13l-2 .5',
 };
 export type SymbolName = keyof typeof paths;

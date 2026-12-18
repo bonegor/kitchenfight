@@ -82,6 +82,8 @@ export interface MusicOptions {
 export interface AudioAPI {
   /** Call from any user gesture; creates/resumes the AudioContext. Idempotent. */
   unlock(): void;
+  /** False in web views without Web Audio. Offline recording still works. */
+  readonly supported: boolean;
   /** True once the AudioContext is running. */
   readonly ready: boolean;
   /** Pre-render music tracks (optional — playMusic renders on demand). */
@@ -89,6 +91,8 @@ export interface AudioAPI {
   /** Start a track (crossfades from the current one). No-op if already playing that id unless restart. */
   playMusic(id: MusicId, opts?: MusicOptions): void;
   musicStatus(): MusicStatus | null;
+  /** One full pass of the selected score, without game sounds or playback gain. */
+  recording(id: MusicId): Promise<Blob | null>;
   stopMusic(fade?: number): void;
   /** Low-pass "muffle" on the music bus (paused / level-up menu). */
   setMusicMuffled(on: boolean): void;
@@ -104,11 +108,13 @@ export interface AudioAPI {
 
 /** Stub used until the real engine is plugged in (keeps the game runnable). */
 class SilentAudio implements AudioAPI {
+  supported = false;
   ready = false;
   unlock() {}
   async preload() {}
   playMusic() {}
   musicStatus() { return null; }
+  async recording() { return null; }
   stopMusic() {}
   setMusicMuffled() {}
   duckMusic() {}

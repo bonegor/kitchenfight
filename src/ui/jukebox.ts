@@ -14,8 +14,8 @@ const SLEEVES: Record<MusicId, string> = {
 };
 const num = (i: number) => String(i + 1).padStart(2, '0');
 
-export function jukebox(back: () => void, muted: boolean, settings: () => void) {
-  let index = 0;
+export function jukebox(back: () => void, muted: boolean, settings: (index: number) => void, first = 0) {
+  let index = MUSIC_PIECES[first] ? first : 0;
   let position = 0;
   let duration = 0;
   let scrubbing = false;
@@ -33,8 +33,12 @@ export function jukebox(back: () => void, muted: boolean, settings: () => void) 
   const record = h('div', { class: 'vinyl' }, label);
   const album = h('div', { class: 'album' });
   const status = h('div', { class: 'record-status', role: 'status' });
+  const action = h('span', { class: 'save-word' }, 'Save ');
+  const save = h('button', { type: 'button', class: 'btn green small save-score', 'data-nav': '',
+    title: 'Save the selected track as a stereo WAV file' }, glyph('download'), h('span', {}, action, 'WAV'));
+  const message = h('div', { class: 'record-export', role: 'status' });
   const rows = MUSIC_PIECES.map((track, i) => h('button', {
-    class: 'track', type: 'button', 'data-nav': '', 'data-id': track.id, 'data-nav-default': i === 0,
+    class: 'track', type: 'button', 'data-nav': '', 'data-id': track.id, 'data-nav-default': i === index,
     onClick: () => select(i),
   },
     h('span', { class: 'track-num' }, num(i)), h('span', { class: 'track-name' }, track.piece),
@@ -51,17 +55,47 @@ export function jukebox(back: () => void, muted: boolean, settings: () => void) 
   const player = h('div', { class: 'turntable' },
     h('div', { class: 'sleeve' }, record, album),
     h('div', { class: 'now-playing', 'aria-live': 'polite' }, place, title, credit),
-    h('div', { class: 'timeline' }, elapsed, slider, length),
-    h('div', { class: 'transport-row' }, button(-1), play, button(1)),
-    muted ? h('button', { type: 'button', class: 'record-status muted', 'data-nav': '', onClick: settings }, 'Muted · Open settings') : status);
+    audio.supported && h('div', { class: 'timeline' }, elapsed, slider, length),
+    h('div', { class: 'transport-row' }, button(-1), audio.supported && play, button(1)),
+    !audio.supported ? h('div', { class: 'record-status offline-score' }, 'Web Audio unavailable here. Save a WAV to listen.')
+      : muted ? h('button', { type: 'button', class: 'record-status muted', 'data-nav': '', onClick: () => settings(index) }, 'Muted · Open settings') : status);
   const screen = h('div', { class: 'screen dim jukebox' },
     h('div', { class: 'paper panel record-panel' },
       h('div', { class: 'checker checker-strip' }),
       h('div', { class: 'panel-head' }, h('h2', {}, 'Il giradischi'),
         h('span', { class: 'sub' }, MUSIC_PIECES.length + ' tracks'),
-        h('button', { class: 'btn cream small', type: 'button', 'data-nav': '', onClick: () => { audio.sfx('ui_back'); back(); } }, glyph('back'), 'Back')),
+        save, h('button', { class: 'btn cream small', type: 'button', 'aria-label': 'Back', 'data-nav': '',
+          onClick: () => { audio.sfx('ui_back'); back(); } }, glyph('back'), h('span', {}, 'Back'))),
+      message,
       h('div', { class: 'player-body' }, player, list),
     ));
+  let clear: ReturnType<typeof setTimeout>;
+  save.addEventListener('click', async () => {
+    if (save.getAttribute('aria-busy') === 'true') return;
+    clearTimeout(clear);
+    const track = MUSIC_PIECES[index];
+    const name = 'Kitchen Fight - ' + num(index) + ' - ' + track.piece;
+    save.setAttribute('aria-busy', 'true');
+    message.textContent = 'Preparing ' + track.piece + '…';
+    try {
+      const file = await audio.recording(track.id);
+      if (!screen.isConnected) return;
+      if (!file) throw new Error('No recording');
+      const url = URL.createObjectURL(file);
+      const link = h('a', { href: url, download: name + '.wav' });
+      document.body.appendChild(link);
+      try { link.click(); } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
+      message.textContent = 'Download started · ' + track.piece;
+    } catch {
+      message.textContent = 'Could not save this recording. Try again.';
+    } finally {
+      save.removeAttribute('aria-busy');
+      clear = setTimeout(() => { message.textContent = ''; }, 3500);
+    }
+  });
   function state(isPaused: boolean) {
     paused = isPaused;
     play.replaceChildren(glyph(paused ? 'play' : 'pause'));
@@ -75,16 +109,19 @@ export function jukebox(back: () => void, muted: boolean, settings: () => void) 
     position = duration = 0;
     scrubbing = started = false;
     title.textContent = track.piece;
+    save.setAttribute('aria-label', 'Save ' + track.piece + ' as WAV');
     credit.textContent = track.composer + ' · ' + track.year;
     place.textContent = num(i) + '  /  ' + track.where;
     label.textContent = num(i);
     album.replaceChildren(dishPainting(SLEEVES[track.id], track.where), h('b', {}, 'Kitchen Fight!'));
+    if (!audio.supported) return;
     if (!opening && audio.musicStatus()?.id !== track.id) audio.stopMusic(0.23);
     audio.playMusic(track.id, { fade: 0.18, restart: !opening });
     state(false);
     update();
   }
   function update() {
+    if (!audio.supported) return;
     // The audio clock survives crossfades and tab suspension. A DOM timer would drift.
     const now = performance.now();
     if (now - last < 120 || scrubbing) return;
@@ -142,6 +179,6 @@ export function jukebox(back: () => void, muted: boolean, settings: () => void) 
     update();
   });
   slider.addEventListener('pointercancel', () => { scrubbing = false; });
-  select(0, true);
+  select(index, true);
   return { screen, update };
 }
