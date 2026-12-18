@@ -17,6 +17,8 @@ export type MusicId =
   | 'menu' // shops / character select / collection (relaxed trattoria waltz)
   | 'pomodoro' // Sugo in fuga
   | 'dolci' // L’ultimo caffè
+  | 'romano' // Fuori dal fuoco
+  | 'mare' // Vento di mare
   | 'kitchen' // La Cucina
   | 'trattoria' // La Trattoria
   | 'streets' // I Vicoli di Napoli

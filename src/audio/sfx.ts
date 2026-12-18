@@ -29,6 +29,8 @@ export interface SfxDef {
   drop?: boolean;
   /** rare, important cue: still plays when the global voice cap is reached */
   priority?: boolean;
+  /** Generated timbre by design, even when the recorded sound bank is complete. */
+  synthOnly?: boolean;
   gen(g: Gen): void;
 }
 
@@ -511,7 +513,7 @@ export const SFX: Record<SfxId, SfxDef> = {
   // A spoon taps the plate. The ceramic attack is shared by the ingredient,
   // the expanding service wave and the cadence that completes the dish.
   ingredient: {
-    priority: true, len: 0.79, gain: -7.5, maxVoices: 2, minGap: 0.07, pitchVar: 0, stereo: true,
+    synthOnly: true, priority: true, len: 0.79, gain: -7.5, maxVoices: 2, minGap: 0.07, pitchVar: 0, stereo: true,
     gen(g) {
       spoon(g, 0, 0.75);
       g.bell(0.026, glockParts(note(67), 0.52), 0.65, -0.15);
@@ -520,7 +522,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   servizio: {
-    priority: true, len: 0.72, gain: -9.5, maxVoices: 1, minGap: 0.4, pitchVar: 0.02, stereo: true,
+    synthOnly: true, priority: true, len: 0.72, gain: -8.45, maxVoices: 1, minGap: 0.4, pitchVar: 0.02, stereo: true,
     gen(g) {
       spoon(g, 0, 0.48);
       // A low thump and two short fans of steam travelling out to the sides.
@@ -533,7 +535,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   recipe_complete: {
-    priority: true, len: 1.65, gain: -6, maxVoices: 1, minGap: 1.1, pitchVar: 0, stereo: true,
+    synthOnly: true, priority: true, len: 1.65, gain: -4.85, maxVoices: 1, minGap: 1.1, pitchVar: 0, stereo: true,
     gen(g) {
       spoon(g, 0, 0.7);
       [67, 74, 76, 79, 83, 86].forEach((m, i) => {
@@ -824,6 +826,8 @@ export const SFX: Record<SfxId, SfxDef> = {
   },
   // kamikaze enemy lighting its fuse: a quick match strike, then a rising sizzle with crackles
   enemy_fuse: {
+    synthOnly: true,
+    priority: true,
     len: 0.75,
     gain: -11,
     maxVoices: 2,

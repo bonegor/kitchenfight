@@ -160,6 +160,22 @@ async function playCampaign() {
     for (let i=1;i<r.recipeGot.length;i++) r.collectIngredient(i);
     const result = { cleared: !shot.alive, complete: r.recipeComplete, waves: r.service.count,
       ingredients: r.recipeGot.length, tips: r.tips, health: p.hp === r.stats.maxHp, evolved: r.evolutionsDone.length };
+    // Real director and combat callbacks must hand back the score at a new
+    // movement. Test the request, independent of how fast the worker renders.
+    const cue = () => window.__kfSampler.status().requested;
+    const music = [cue()];
+    for (const [i, slot] of r.stage.bosses.entries()) {
+      r.director.spawnBoss(slot.id, slot.hp, i === r.stage.bosses.length - 1);
+      const b = r.bosses.at(-1);
+      music.push(cue());
+      if (b.isFinal) break;
+      b.spawnT = b.invuln = 0;
+      r.hitEnemy(b, b.maxHp * 10, null, 0, 0);
+      if (r.bosses.length) throw new Error('Unresolved boss ' + b.def.id);
+      music.push(cue());
+    }
+    const expected = ['pomodoro', 'boss', 'trattoria', 'boss', 'kitchen', 'finalboss'];
+    if (music.join() !== expected.join()) throw new Error('Unexpected service score ' + music.join());
     r.time = 937;
     k.finishRun(true);
     return result;

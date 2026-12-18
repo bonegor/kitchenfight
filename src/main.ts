@@ -75,7 +75,6 @@ class App {
   private taughtTips = new Set<number>();
   private last = performance.now();
   private fps = 60;
-  bossMusic = false;
   private slowT = 0;
   private autoLowDone = false;
   /** the frame rate at high quality when the low quality went on trial (0: no trial running) */
@@ -136,7 +135,7 @@ class App {
     // requested track until the first gesture unlocks the audio context.
     this.ui.showTitle();
     const st = STAGES.find((x) => x.id === this.save.lastStage && isDishUnlocked(this.save, x.id)) ?? STAGES[0];
-    audio.preload([st.music]).catch(() => undefined);
+    audio.preload([st.score[0]]).catch(() => undefined);
     const chef = charById(this.save.lastChar);
     const cards = RECIPES.flatMap(r => [
       ...r.ingredients.map(i => i.sprite), ...r.intruders.map(i => ENEMIES[i.enemy].sprite),
@@ -254,20 +253,21 @@ class App {
     this.stopWarmup?.();
     this.stopWarmup = undefined;
     prerenderAll(stageArt(st, ch.sprite), loading.set).then(() => {
+      let movement = 0;
       const hooks: RunHooks = {
         onLevelUp: () => this.ui.showLevelUp(run),
         onChest: (rewards, gold) => this.ui.showChest(run, rewards, gold),
         onBoss: (e: Enemy, final: boolean) => {
-          this.bossMusic = true;
           audio.playMusic(final ? 'finalboss' : 'boss', { fade: 0.6 });
           this.ui.banner(e.def.boss?.title ?? e.def.name, final ? 'FINAL BOSS — defeat it to win!' : 'BOSS', true);
         },
         onBossDefeated: (e: Enemy, final: boolean) => {
           this.ui.toast((e.def.boss?.title ?? e.def.name) + ' defeated! Perfetto!', 'good');
           if (!final) {
-            if (!run.bosses.some((b) => b.alive && b !== e)) {
-              this.bossMusic = false;
-              audio.playMusic(st.music, { fade: 1.2 });
+            movement = Math.min(movement + 1, st.score.length - 1);
+            // Overlapping encounters keep the battle music until the last one falls.
+            if (!run.finalBossDefeated && !run.bosses.some((b) => b.alive)) {
+              audio.playMusic(st.score[movement], { fade: 1.2 });
             }
           } else {
             this.ui.banner('Vittoria!', 'Tradition is safe', false);
@@ -289,13 +289,19 @@ class App {
       audio.setMusicMuffled(false);
       this.run = run;
       this.mode = 'game';
-      this.bossMusic = false;
       this.ui.closeOverlay();
       this.ui.buildHud(run);
       this.renderer.needsFrame = true;
       this.renderer.updateCamera(run, 0, true);
-      audio.playMusic(st.music, { fade: 0.8 });
-      audio.preload(['gameover', 'victory', 'boss', 'finalboss']).catch(() => undefined);
+      audio.playMusic(st.score[0], { fade: 0.8 });
+      void audio.preload(['gameover']);
+      // Stage the next pair of cues close to the encounter. Loading the whole
+      // suite at the start would evict tracks from the audio cache before use.
+      st.bosses.forEach(({ at }, i) => run.schedule(at - 45, () => {
+        if (this.run !== run) return;
+        const final = i === st.bosses.length - 1;
+        void audio.preload(final ? ['gameover', 'finalboss', 'victory'] : ['gameover', 'boss', st.score[i + 1]]);
+      }));
       setTimeout(() => {
         if (this.run === run) {
           const line = ['Andiamo!', 'Forza!', 'Al lavoro!', 'Pronti!'][Math.floor(Math.random() * 4)];

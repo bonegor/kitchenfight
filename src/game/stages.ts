@@ -295,6 +295,10 @@ export function intruderShares(st: StageDef, r: RecipeDef): Map<string, number> 
   return tot;
 }
 
+/** Opening movement, then a change of scene after each of the first two bosses. */
+type Movement = Exclude<MusicId, 'title' | 'menu' | 'boss' | 'finalboss' | 'gameover' | 'victory'>;
+type Score = readonly [Movement, Movement, Movement];
+
 export interface StageDef {
   id: string;
   /** Cookbook tastings keep the dish and opponents, with a shorter clock. */
@@ -311,7 +315,7 @@ export interface StageDef {
   /** base environment id (tiles/props): kitchen | trattoria | streets | foodcourt */
   env: string;
   variant?: StageVariant;
-  music: MusicId;
+  score: Score;
   tier: TierId;
   hpBase: number;
   hpGrowth: number;
@@ -377,8 +381,6 @@ const bosses = (tier: TierId, ids: [string, string, string], mul: [number, numbe
   return ids.map((id, i) => ({ at: 300 * (i + 1), id, hp: Math.round(hp[i] * (BOSS_HP_FACTOR[id] ?? 1) * mul[i]), dmg: dmg[i] }));
 };
 
-const MUSIC: Record<string, MusicId> = { kitchen: 'kitchen', trattoria: 'trattoria', streets: 'streets', foodcourt: 'foodcourt' };
-
 /**
  * The first two pickups teach the mechanic early. Spread the rest across the
  * service, leaving room around each boss and two minutes for the last step.
@@ -395,7 +397,7 @@ export function ingredientTimes(n: number): number[] {
 
 interface StageSpec {
   id: string;
-  music?: MusicId;
+  score: Score;
   env: string;
   variant?: StageVariant;
   tier: TierId;
@@ -431,7 +433,7 @@ function stage(num: number, s: StageSpec): StageDef {
     recipe: r.id,
     env: s.env,
     variant: s.variant,
-    music: s.music ?? MUSIC[s.env] ?? 'kitchen',
+    score: s.score,
     tier: s.tier,
     hpBase: T.hpBase,
     hpGrowth: T.hpGrowth,
@@ -457,7 +459,8 @@ const E = (at: number, kind: EventKind, enemy: string, count?: number): StageEve
 const SPECS: StageSpec[] = [
   // ------------------------------------------------------------------ 1 · Le Basi
   {
-    id: 'pomodoro', music: 'pomodoro', env: 'kitchen', tier: 'T1', bosses: ['b_scatolone', 'b_microonde', 'b_ketchup'], unlock: null, accent: '#e8442f',
+    score: ['pomodoro', 'trattoria', 'kitchen'],
+    id: 'pomodoro', env: 'kitchen', tier: 'T1', bosses: ['b_scatolone', 'b_microonde', 'b_ketchup'], unlock: null, accent: '#e8442f',
     variant: { label: 'morning', tint: '#eef4ff', darkness: 0, vignette: 0.15, particles: 'dust', decor: 'morning' },
     minutes: [
       // gentle opening: a few squeeze bottles and as many rolling meatballs; the leaping chicken waits for minute 3.
@@ -500,6 +503,7 @@ const SPECS: StageSpec[] = [
   },
   // ------------------------------------------------------------------ 2 · Primi Romani
   {
+    score: ['romano', 'dolci', 'kitchen'],
     id: 'carbonara', env: 'kitchen', tier: 'T2', bosses: ['b_influencer', 'b_alfredo', 'b_panna'], unlock: { anyOf: ['pomodoro'], survive: 600 }, accent: '#f2b632',
     variant: { label: 'warm', tint: '#ffe6b0', darkness: 0.14, darkColor: '#2a160c', vignette: 0.4, particles: 'flour', decor: 'pantry' },
     minutes: [
@@ -539,6 +543,7 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
+    score: ['trattoria', 'romano', 'kitchen'],
     id: 'alfredo', env: 'trattoria', tier: 'T3', bosses: ['b_microonde', 'b_panna', 'b_alfredo'], bossHpMul: [1.25, 1.1, 1.2], unlock: { anyOf: ['carbonara'] }, accent: '#e9c46a',
     variant: { label: 'lunch', tint: '#fffaf0', darkness: 0.04, darkColor: '#2a1a12', vignette: 0.25, particles: 'dust', decor: 'lemons' },
     minutes: [
@@ -580,6 +585,7 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
+    score: ['kitchen', 'romano', 'pomodoro'],
     id: 'amatriciana', env: 'kitchen', tier: 'T3', bosses: ['b_scatolone', 'b_influencer', 'b_aglio'], bossHpMul: [1.25, 0.9, 0.95], bossDmgMul: [1, 1, 0.8], rateMul: 1.2, unlock: { anyOf: ['carbonara'] }, accent: '#c8321e',
     variant: { label: 'evening', tint: '#ffd6a8', darkness: 0.46, darkColor: '#2a120a', vignette: 0.45, particles: 'embers', decor: 'embers' },
     minutes: [
@@ -619,6 +625,7 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
+    score: ['romano', 'trattoria', 'streets'],
     id: 'cacioepepe', env: 'trattoria', tier: 'T4', bosses: ['b_influencer', 'b_alfredo', 'b_burro'], bossHpMul: [1, 1, 0.85], bossDmgMul: [1, 1, 0.8], rateMul: 1.2, unlock: { anyOf: ['alfredo', 'amatriciana'] }, accent: '#cfc2a0',
     variant: { label: 'late night', tint: '#ffe0c0', darkness: 0.6, darkColor: '#1a0c18', vignette: 0.5, particles: 'dust', decor: 'osteria' },
     minutes: [
@@ -659,6 +666,7 @@ const SPECS: StageSpec[] = [
   },
   // ------------------------------------------------------------------ Le Pizze
   {
+    score: ['streets', 'mare', 'pomodoro'],
     id: 'margherita', env: 'streets', tier: 'T3', bosses: ['b_ketchup', 'b_deepdish', 'b_ananas'], bossHpMul: [0.65, 1, 0.9], rateMul: 0.75, unlock: { anyOf: ['carbonara'] }, accent: '#3fa34d',
     variant: { label: 'sunset to night', nightRamp: [0.15, 0.62], decor: 'basil' },
     minutes: [
@@ -697,6 +705,7 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
+    score: ['streets', 'pomodoro', 'kitchen'],
     id: 'marinara', env: 'streets', tier: 'T4', bosses: ['b_grattugiato', 'b_campanile', 'b_deepdish'], rateMul: 1.15, unlock: { anyOf: ['margherita'] }, accent: '#c9302c',
     variant: { label: 'night', nightRamp: [0.45, 0.7], darkColor: '#101634', tint: '#f0ecff', particles: 'fireflies', decor: 'tomatoes' },
     minutes: [
@@ -736,6 +745,7 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
+    score: ['streets', 'foodcourt', 'kitchen'],
     id: 'diavola', env: 'streets', tier: 'T4', bosses: ['b_deepdish', 'b_ananas', 'b_pepperoni'], bossHpMul: [0.62, 0.6, 0.65], bossDmgMul: [0.8, 1, 1], rateMul: 0.78, speedMul: 0.96, unlock: { anyOf: ['margherita'] }, accent: '#d8321e',
     variant: { label: 'hot summer night', nightRamp: [0.32, 0.62], darkColor: '#2a0a08', tint: '#ffe2d2', vignette: 0.45, particles: 'embers', decor: 'diavola' },
     minutes: [
@@ -777,6 +787,7 @@ const SPECS: StageSpec[] = [
   },
   // ------------------------------------------------------------------ Dal Nord
   {
+    score: ['trattoria', 'pomodoro', 'romano'],
     id: 'ragu', env: 'trattoria', tier: 'T5', bosses: ['b_scatolone', 'b_microonde', 'b_bolognese'], bossHpMul: [0.5, 0.45, 0.7], rateMul: 1.15, unlock: { anyOf: ['cacioepepe', 'marinara'] }, accent: '#8a3a2a',
     variant: { label: 'Bologna afternoon', tint: '#ffcf96', darkness: 0.26, darkColor: '#2a160c', vignette: 0.45, particles: 'dust', decor: 'bologna' },
     minutes: [
@@ -817,6 +828,7 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
+    score: ['mare', 'romano', 'streets'],
     id: 'pesto', env: 'streets', tier: 'T5', bosses: ['b_burro', 'b_influencer', 'b_frullatore'], bossHpMul: [1, 0.9, 0.8], rateMul: 1.35, speedMul: 1.2, unlock: { anyOf: ['ragu'] }, accent: '#4fa82e',
     variant: { label: 'Ligurian day', tint: '#e4f7d0', darkness: 0.04, darkColor: '#10241a', vignette: 0.3, particles: 'dust', decor: 'basil' },
     minutes: [
@@ -856,6 +868,7 @@ const SPECS: StageSpec[] = [
   },
   // ------------------------------------------------------------------ Dal Sud e dal Mare
   {
+    score: ['mare', 'foodcourt', 'streets'],
     id: 'vongole', env: 'streets', tier: 'T5', bosses: ['b_burro', 'b_panna', 'b_grattugiato'], bossHpMul: [0.68, 1, 1], bossDmgMul: [0.9, 1, 1], rateMul: 1.15, unlock: { anyOf: ['marinara', 'pesto'] }, accent: '#3f7fd8',
     variant: { label: 'seaside morning', tint: '#dcecff', darkness: 0.04, darkColor: '#0c1a30', vignette: 0.3, particles: 'dust', decor: 'sea' },
     minutes: [
@@ -896,7 +909,8 @@ const SPECS: StageSpec[] = [
   },
   // ------------------------------------------------------------------ I Dolci
   {
-    id: 'cannoli', music: 'dolci', env: 'trattoria', tier: 'T4', bosses: ['b_panna', 'b_campanile', 'b_cannolo'], bossHpMul: [0.68, 0.95, 0.7], bossDmgMul: [0.85, 1, 1], rateMul: 0.92, unlock: { anyOf: ['marinara', 'cacioepepe'] }, accent: '#e8a0b8',
+    score: ['dolci', 'mare', 'streets'],
+    id: 'cannoli', env: 'trattoria', tier: 'T4', bosses: ['b_panna', 'b_campanile', 'b_cannolo'], bossHpMul: [0.68, 0.95, 0.7], bossDmgMul: [0.85, 1, 1], rateMul: 0.92, unlock: { anyOf: ['marinara', 'cacioepepe'] }, accent: '#e8a0b8',
     variant: { label: 'Palermo pasticceria, Carnival', tint: '#fff0f2', darkness: 0.05, darkColor: '#2a1420', vignette: 0.3, particles: 'confetti', decor: 'pasticceria' },
     minutes: [
       // the whipped cream leads; the puff-pastry fakes (three layers to flake off) and the neon cannoli
@@ -936,7 +950,8 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
-    id: 'panettone', music: 'dolci', env: 'kitchen', tier: 'T5', bosses: ['b_scatolone', 'b_influencer', 'b_panettone'], bossHpMul: [0.6, 0.75, 0.85], rateMul: 1.5, speedMul: 1.3, unlock: { anyOf: ['cannoli', 'pesto'] }, accent: '#e8b04a',
+    score: ['dolci', 'trattoria', 'kitchen'],
+    id: 'panettone', env: 'kitchen', tier: 'T5', bosses: ['b_scatolone', 'b_influencer', 'b_panettone'], bossHpMul: [0.6, 0.75, 0.85], rateMul: 1.5, speedMul: 1.3, unlock: { anyOf: ['cannoli', 'pesto'] }, accent: '#e8b04a',
     variant: { label: 'Milan, Christmas Eve', tint: '#e6ecff', darkness: 0.4, darkColor: '#0c1430', vignette: 0.45, particles: 'snow', decor: 'natale' },
     minutes: [
       // margarine leads (slicks underfoot), palm fat lobs its globs, the yeast comes in clumps and the
@@ -977,7 +992,8 @@ const SPECS: StageSpec[] = [
   },
   // ------------------------------------------------------------------ Il Gran Finale
   {
-    id: 'tiramisu', music: 'dolci', env: 'trattoria', tier: 'T6',
+    score: ['dolci', 'romano', 'pomodoro'],
+    id: 'tiramisu', env: 'trattoria', tier: 'T6',
     bosses: ['b_panna', 'b_campanile', 'b_inzuppone'], bossHpMul: [1, 1.15, 1.25],
     unlock: { wins: 6 }, accent: '#e09a53',
     variant: { label: 'Treviso at dusk', tint: '#ffe2c8', nightRamp: [0.12, 0.48], darkColor: '#231436', vignette: 0.36, particles: 'dust', decor: 'treviso' },
@@ -1019,6 +1035,7 @@ const SPECS: StageSpec[] = [
   },
   // ------------------------------------------------------------------ Fuori menù
   {
+    score: ['foodcourt', 'kitchen', 'streets'],
     id: 'foodcourt', env: 'foodcourt', tier: 'T6', bosses: ['b_campanile', 'b_influencer', 'b_fusione'], unlock: { wins: 6 }, accent: '#d93fd0',
     minutes: [
       // every crime of the menu turns up at least once (stageRuleProblems checks the listed ones)

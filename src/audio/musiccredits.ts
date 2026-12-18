@@ -22,6 +22,8 @@ export const MUSIC_PIECES: readonly PieceCredit[] = [
   { id: 'menu', where: 'Menus', piece: 'Santa Lucia', composer: 'Teodoro Cottrau', year: 1849 },
   { id: 'pomodoro', where: 'Pomodoro', piece: 'Sugo in fuga', composer: 'Kitchen Fight', year: 2026, note: 'Original tarantella' },
   { id: 'dolci', where: 'Desserts', piece: 'L’ultimo caffè', composer: 'Kitchen Fight', year: 2026, note: 'Original café waltz' },
+  { id: 'romano', where: 'Roman pasta', piece: 'Fuori dal fuoco', composer: 'Kitchen Fight', year: 2026, note: 'Original two-step' },
+  { id: 'mare', where: 'By the sea', piece: 'Vento di mare', composer: 'Kitchen Fight', year: 2026, note: 'Original in 12/8' },
   { id: 'kitchen', where: 'La Cucina', piece: 'Anvil Chorus (Il trovatore)', composer: 'Giuseppe Verdi', year: 1853 },
   { id: 'trattoria', where: 'La Trattoria', piece: "Brindisi “Libiamo ne' lieti calici” (La traviata)", composer: 'Giuseppe Verdi', year: 1853 },
   { id: 'streets', where: 'I Vicoli di Napoli', piece: 'La Danza, with the traditional Tarantella Napoletana', composer: 'Gioachino Rossini', year: 1835 },

@@ -638,7 +638,7 @@ export class UI {
     audio.playMusic('menu');
     // the stage picker comes next: start rendering its default stage's music now
     const st = this.isStageUnlocked(this.selectedStage) ? this.selectedStage : STAGES[0].id;
-    audio.preload([stageById(st).music]).catch(() => undefined);
+    audio.preload([stageById(st).score[0]]).catch(() => undefined);
   }
 
   // ------------------------------------------------------------------ stage select
@@ -650,14 +650,14 @@ export class UI {
   showStageSelect(focusDish?: string) {
     const save = this.app.save;
     if (!this.isStageUnlocked(this.selectedStage)) this.selectedStage = STAGES[0].id;
-    audio.preload([stageById(this.selectedStage).music]).catch(() => undefined);
+    audio.preload([stageById(this.selectedStage).score[0]]).catch(() => undefined);
     // Warm the music of the stage the player is looking at. Debounced: the render worker can't
     // cancel a track, so browsing across cards must not queue a ~100 s render per card.
     let warmT = 0;
     const warm = (id: string) => {
       clearTimeout(warmT);
       warmT = window.setTimeout(() => {
-        if (this.screen === el) audio.preload([stageById(id).music]).catch(() => undefined);
+        if (this.screen === el) audio.preload([stageById(id).score[0]]).catch(() => undefined);
       }, 300);
     };
     const char = charById(this.selectedChar);
@@ -697,7 +697,7 @@ export class UI {
             return;
           }
           clearTimeout(warmT);
-          audio.preload([st.music]).catch(() => undefined); // renders while the run loads
+          audio.preload([st.score[0]]).catch(() => undefined); // renders while the run loads
           audio.sfx('ui_confirm');
           this.selectedStage = st.id;
           save.lastChar = this.selectedChar;
@@ -2068,7 +2068,7 @@ export class UI {
           h('p', {}, h('b', {}, 'KITCHEN FIGHT'), ' — an original survivors-like about defending Italian culinary tradition.'),
           h('p', {}, 'Battle sprites are painted in code. The illustrated menus use original artwork created with OpenAI ImageGen. Voices are synthesized in your browser.'),
           h('h3', {}, 'Music'),
-          h('p', { class: 'credit-line' }, 'An original tarantella for Pomodoro and a café waltz for the desserts join ten arrangements of Italian classics. Hear them all at the record player on the title screen.'),
+          h('p', { class: 'credit-line' }, 'Four original pieces, from a Pomodoro tarantella to a café waltz, join ten arrangements of Italian classics. Each full service changes tunes after the first two bosses. Play all fourteen tracks from the title screen.'),
           ...MUSIC_PIECES.map((p) => h('p', { class: 'credit-line' }, h('b', {}, `${p.where}: `), `${p.piece} — ${p.composer} (${p.year})`, p.note ? h('i', {}, ` ${p.note}`) : '')),
           h('h3', {}, 'Recorded instruments'),
           ...INSTRUMENT_CREDITS.map(line),

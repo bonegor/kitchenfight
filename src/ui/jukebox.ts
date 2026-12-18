@@ -7,6 +7,8 @@ import { h } from './dom';
 
 const SLEEVES: Record<MusicId, string> = {
   title: 'margherita', menu: 'ricettario', pomodoro: 'pomodoro', dolci: 'tiramisu',
+  romano: 'cacioepepe',
+  mare: 'vongole',
   kitchen: 'carbonara', trattoria: 'ragu', streets: 'vongole', foodcourt: 'foodcourt',
   boss: 'diavola', finalboss: 'amatriciana', victory: 'panettone', gameover: 'cannoli',
 };

@@ -21,6 +21,8 @@ const res = await page.evaluate(async () => {
   const { STAGES, DISHES, stageRuleProblems, tastingStage, TASTING_SECONDS } = await import('/src/game/stages.ts');
   const { RECIPES, INGREDIENTS } = await import('/src/game/recipes.ts');
   const { BATCHES } = await import('/src/game/batches.ts');
+  const { SONGS } = await import('/src/audio/songs/index.ts');
+  const { MUSIC_PIECES } = await import('/src/audio/musiccredits.ts');
   const { BOSS_PROJECTILES } = await import('/src/game/bosses/index.ts');
   const { envForStage, variantSprites } = await import('/src/gfx/envvariants.ts');
   const { PLACEHOLDER_IDS } = await import('/src/gfx/art/placeholders.ts');
@@ -51,7 +53,12 @@ const res = await page.evaluate(async () => {
     }
     for (const x of r.extras) if (!ENEMIES[x]) problems.push(`${r.id}: extra ${x} unknown`);
   }
+  for (const id of Object.keys(SONGS)) {
+    if (MUSIC_PIECES.filter(p => p.id === id).length !== 1) problems.push(`Invalid music credits for ${id}`);
+  }
+  for (const p of MUSIC_PIECES) if (!SONGS[p.id]) problems.push(`Missing track ${p.id}`);
   for (const st of STAGES) {
+    if (new Set(st.score).size !== 3 || st.score.some(id => !SONGS[id])) problems.push(`${st.id}: invalid score`);
     variantSprites(st).forEach(id => need.add(id));
     for (const w of st.waves) for (const [id] of w.pool) if (!ENEMIES[id]) problems.push(`${st.id}: wave enemy ${id} unknown`);
     for (const b of st.bosses) if (!ENEMIES[b.id]?.boss) problems.push(`${st.id}: boss ${b.id} unknown`);

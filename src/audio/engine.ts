@@ -3,7 +3,7 @@
  *
  * Graph:
  *   music tracks → [track gain] → muffle low-pass → duck gain → music volume ┐
- *   sfx voices → [gain] → [panner] → sfx volume ─────────────────────────────┤→ master → compressor → out
+ *   effects → gain → panner → [combat bus] → sfx volume ────────────────────┤→ master → compressor → out
  *   speech → voice gain ─────────────────────────────────────────────────────┘
  *
  * Music is rendered in JS (render.ts) from the recorded instrument samples (sampled.ts, decoded by
@@ -24,12 +24,17 @@ import { SONGS } from './songs/index';
 import { renderVoice } from './voice';
 import RenderWorker from './worker?worker&inline';
 
-const MUSIC_TRIM = 0.55;
+// Only the rhythm of ordinary combat recedes. Hostile shots, fuses, damage,
+// boss warnings and speech must stay at the same level in a crowd.
+const COMBAT = new Set<SfxId>(['hit', 'hit_crit', 'enemy_death', 'enemy_death_big', 'pickup_xp', 'pickup_coin', 'burn', 'prop_break']);
+const FOCUS: Partial<Record<SfxId, number>> = {
+  ingredient: 0.16, servizio: 0.22, recipe_complete: 0.58, boss_warning: 0.35, player_hurt: 0.095,
+};
+const MUSIC_TRIM = 0.58;
 const SFX_TRIM = 1.0;
 const VOICE_TRIM = 0.55;
 const MAX_SFX_VOICES = 40;
-/** cached music budget (seconds of stereo audio): a run keeps its stage track plus the preloaded boss,
- *  final boss, victory and game-over tracks (up to ~285 s with the current soundtrack) */
+/** Stereo seconds in the cache. Stage the next movement and battle cues just before each boss. */
 const MUSIC_CACHE_SECONDS = 300;
 const DEFAULT_SR = 48000;
 /** music renders wait this long for the recorded instrument samples, then fall back to synth */
@@ -198,6 +203,7 @@ export class AudioEngine implements AudioAPI {
   private duck: GainNode | null = null;
   private musicVol: GainNode | null = null;
   private sfxVol: GainNode | null = null;
+  private combat: GainNode | null = null;
   private voiceGain: GainNode | null = null;
   private vol = { master: 1, music: 0.8, sfx: 0.9, speech: 0.9 };
   private muffled = false;
@@ -255,7 +261,7 @@ export class AudioEngine implements AudioAPI {
   samplerStatus(): Record<string, unknown> {
     const tracks: Record<string, boolean> = {};
     for (const t of this.tracks.values()) tracks[t.id] = t.sampled;
-    return { ...this.bankInfo, bankReady: this.bankReady, tracks, playing: this.current?.id ?? null, ctx: this.ctx?.state ?? 'none' };
+    return { ...this.bankInfo, bankReady: this.bankReady, tracks, playing: this.current?.id ?? null, requested: this.musicStatus()?.id ?? null, ctx: this.ctx?.state ?? 'none' };
   }
 
   // ------------------------------------------------------------------------------- sample bank
@@ -617,6 +623,8 @@ export class AudioEngine implements AudioAPI {
 
     this.sfxVol = ctx.createGain();
     this.sfxVol.connect(this.master);
+    this.combat = ctx.createGain();
+    this.combat.connect(this.sfxVol);
     this.voiceGain = ctx.createGain();
     this.voiceGain.gain.value = VOICE_TRIM;
     this.voiceGain.connect(this.master);
@@ -771,26 +779,25 @@ export class AudioEngine implements AudioAPI {
     }
   }
 
-  duckMusic(amount: number, seconds: number): void {
-    const ctx = this.ctx;
-    if (!ctx || !this.duck) return;
+  private dip(g: AudioParam, now: number, target: number, attack: number, hold: number, release: number) {
     try {
-      const g = this.duck.gain;
-      const now = ctx.currentTime;
-      const target = clamp(1 - clamp(num(amount, 0), 0, 1), 0.0001, 1);
-      const hold = clamp(num(seconds, 0), 0, 600);
-      const anyG = g as AudioParam & { cancelAndHoldAtTime?: (t: number) => void };
-      if (anyG.cancelAndHoldAtTime) anyG.cancelAndHoldAtTime(now);
+      if (typeof g.cancelAndHoldAtTime === 'function') g.cancelAndHoldAtTime(now);
       else {
+        const current = g.value;
         g.cancelScheduledValues(now);
-        g.setValueAtTime(g.value, now);
+        g.setValueAtTime(current, now);
       }
-      g.linearRampToValueAtTime(target, now + 0.06);
-      g.setValueAtTime(target, now + 0.06 + hold);
-      g.linearRampToValueAtTime(1, now + 0.06 + hold + 0.5);
+      g.linearRampToValueAtTime(target, now + attack);
+      g.setValueAtTime(target, now + attack + hold);
+      g.linearRampToValueAtTime(1, now + attack + hold + release);
     } catch {
-      /* ignore */
+      /* skip the envelope if automation is unavailable */
     }
+  }
+
+  duckMusic(amount: number, seconds: number): void {
+    if (!this.ctx || !this.duck) return;
+    this.dip(this.duck.gain, this.ctx.currentTime, clamp(1 - num(amount, 0), 0.0001, 1), 0.06, clamp(num(seconds, 0), 0, 600), 0.5);
   }
 
   private startTrack(t: Track, fade: number): void {
@@ -1193,7 +1200,13 @@ export class AudioEngine implements AudioAPI {
       src.buffer = buf;
       src.playbackRate.value = rate;
       const g = ctx.createGain();
-      g.gain.value = vol * recGain;
+      const routine = COMBAT.has(id) || id.startsWith('w_');
+      // Thin the loudest crowds by up to 4 dB without changing solo attacks.
+      const trim = routine ? Math.sqrt(9 / clamp(this.activeVoices, 9, 23)) : 1;
+      g.gain.value = vol * recGain * trim;
+      const bus = routine && this.combat ? this.combat : this.sfxVol;
+      const hold = FOCUS[id];
+      if (this.combat && hold) this.dip(this.combat.gain, now, 0.6, 0.015, hold, 0.23);
       src.connect(g);
       let extra: AudioBufferSourceNode | null = null;
       let extraGain: GainNode | null = null;
@@ -1212,8 +1225,8 @@ export class AudioEngine implements AudioAPI {
         pan = ctx.createStereoPanner();
         pan.pan.value = clamp(p, -1, 1);
         g.connect(pan);
-        pan.connect(this.sfxVol);
-      } else g.connect(this.sfxVol);
+        pan.connect(bus);
+      } else g.connect(bus);
       const dur = Math.max(buf.duration, synBuf ? synBuf.duration : 0);
       const voice: Voice = { src, gain: g, end: now + dur / rate + 0.02, extra: extra ?? undefined };
       st.voices.push(voice);

@@ -7,6 +7,7 @@ import { WEAPONS } from '../game/weapons';
 import { formatTime } from '../core/math';
 import { spriteIconURL, spriteURL } from '../gfx/sprites';
 import { audio } from '../audio/audio';
+import { MUSIC_PIECES } from '../audio/musiccredits';
 import { dishPainting, glyph, portrait } from './art';
 import { h, img } from './dom';
 
@@ -74,6 +75,8 @@ function foesPage(run: Run) {
 }
 
 function equipmentPage(run: Run) {
+  const track = audio.musicStatus();
+  const cue = MUSIC_PIECES.find(p => p.id === track?.id);
   const st = run.stats;
   const percent = (n: number) => {
     const v = Math.round((n - 1) * 100);
@@ -103,6 +106,7 @@ function equipmentPage(run: Run) {
       return h('div', { class: 'kit-piece' }, img(spriteURL(d.icon)), h('div', {}, h('b', {}, d.name), ' · ', p.level + '/' + d.maxLevel,
         h('div', { class: 'pair' }, d.short + ' per level')));
     })),
+    cue ? h('div', { class: 'pause-note' }, glyph('music'), ' Now playing · ', cue.piece, ' · ', cue.composer) : null,
     h('div', { class: 'pause-stats' }, stats.map(([k, v]) => h('div', {}, h('span', {}, k), h('b', {}, v)))),
   ];
 }
