@@ -10,10 +10,11 @@
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const esbuild = require('esbuild');
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const out = process.argv[2];
 const sr = +(process.argv[3] || 48000);
 if (!out) {

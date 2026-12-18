@@ -184,7 +184,7 @@ export const SAMPLED_SPECS: SampledSpec[] = [
   S('accordionDry', 'accdry', 'sustain', 0.05, { gate: 0.92, lp: 4200, balance: true, gainDb: 5.4 }),
   S('accChord', 'accdry', 'sustain', 0.035, { gate: 0.92, lp: 5200, hp: 160, balance: true, gainDb: 6.7 }),
   // plucked
-  S('mandolin', 'mandolin', 'pluck', 0.05, { gate: 1, choke: true, variants: 2, rr: 'neighbor', layers: [0.5], gainDb: 2.7 }),
+  S('mandolin', 'mandolin', 'pluck', 0.05, { gate: 1, choke: true, variants: 2, rr: 'set', layers: [0.5], gainDb: 2.45 }),
   S('guitar', 'guitar', 'pluck', 0.12, { gate: 1, choke: true, variants: 2, rr: 'neighbor', layers: [0.7], gainDb: 3.4 }),
   S('steelGuitar', 'steelguitar', 'pluck', 0.12, { gate: 1, choke: true, variants: 2, rr: 'neighbor', gainDb: 5 }),
   S('piano', 'piano', 'pluck', 0.25, { gate: 1, layers: [0.72], gainDb: 0.6 }),

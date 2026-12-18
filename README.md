@@ -135,7 +135,7 @@ Fonts: Lobster, Lilita One, Playfair Display — SIL Open Font License.
 **Recorded instruments** (edited: trimmed, pitched, looped, level-matched, re-encoded as MP3; details in
 [docs/credits/music-samples.md](docs/credits/music-samples.md)):
 - Accordion: "Button Accordion HN", FreePats project (Hohner accordion recorded by Jeff Stauffer; bank by michael02022), CC0 1.0.
-- Mandolin: "Terkelsen's Mandolin" by Lars Terkelsen, SFZ conversion by S. Christian Collins (license not stated; credited).
+- The mandolin uses an [original paired-string model](scripts/audio/mandolino.py) with two dynamics and distinct up- and downstrokes.
 - Piano, nylon and steel guitar: "Meta Open Sound" by Meta (Creative Audio team), CC0 1.0.
 - Orchestra (strings, brass, woodwinds, chorus, organ, harp, mallets, timpani, tam-tam, suspended-cymbal roll):
   "Sonatina Symphonic Orchestra" by Mattias Westlund and Peter Eastman, CC Sampling Plus 1.0; horn section sustains by
@@ -153,7 +153,7 @@ Fonts: Lobster, Lilita One, Playfair Display — SIL Open Font License.
 this game; details per sound in [docs/credits/sfx.md](docs/credits/sfx.md):
 - "Oculus Audio Pack 01" by Oculus VR, LLC (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Files renamed to the UCS naming convention; OGG previews transcoded from the original WAVs. Modified: trimmed, re-pitched, filtered, layered and re-encoded as MP3.
 - Sonatina Symphonic Orchestra by Mattias Westlund (https://github.com/peastman/sso), licensed under CC Sampling Plus 1.0 (https://creativecommons.org/licenses/sampling+/1.0/). Modified: trimmed, re-pitched, filtered, layered and re-encoded as MP3.
-- Terkelsen's Mandolin: samples by Lars Terkelsen, SFZ conversion by S. Christian Collins (https://github.com/sfzinstruments/terkelsen.mandolin). Modified: trimmed, re-pitched, filtered, layered and re-encoded as MP3.
+- The menu confirmation, level-up and basket fanfares use the same paired-string model as the soundtrack.
 - VCSL (Versilian Community Sample Library) by Versilian Studios (https://github.com/sgossner/VCSL), CC0 1.0.
 - FreePats World Percussion by Xavimart, Gonzalo and Roberto (http://freepats.zenvoid.org/), CC0 1.0.
 - SFX Kit by Wyzowl (https://huggingface.co/datasets/wyzowl/sfx-kit), CC0 1.0.
@@ -161,7 +161,6 @@ this game; details per sound in [docs/credits/sfx.md](docs/credits/sfx.md):
 **Before any release** (this build is a prototype; its audio is meant to be replaced):
 - Nobody has listened to the new menu arrangement (*Santa Lucia*): it was checked by measurement only
   ([docs/music/menu.md](docs/music/menu.md)).
-- The mandolin recordings (Terkelsen's Mandolin) carry no stated license.
 - The Sonatina Symphonic Orchestra files (CC Sampling Plus 1.0, 27 of the 54 instrument sets: strings, winds,
   brass, chorus, organ, harp, mallets, timpani, tam-tam, and the suspended-cymbal roll in `cymbal.mp3`, variant 1;
   that set's strokes are VCSL's) may be used in the game, commercially too, but the sample files themselves may

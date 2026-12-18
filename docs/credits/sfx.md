@@ -13,7 +13,7 @@ as `SFX_CREDITS`, for the in-game Credits screen and the README:
 > Sound effects: recordings (and a few synthesized layers) from the collections below, edited and mixed for this game.  
 > "Oculus Audio Pack 01" by Oculus VR, LLC (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Files renamed to the UCS naming convention; OGG previews transcoded from the original WAVs. Modified: trimmed, re-pitched, filtered, layered and re-encoded as MP3.  
 > Sonatina Symphonic Orchestra by Mattias Westlund (https://github.com/peastman/sso), licensed under CC Sampling Plus 1.0 (https://creativecommons.org/licenses/sampling+/1.0/). Modified: trimmed, re-pitched, filtered, layered and re-encoded as MP3.  
-> Terkelsen's Mandolin: samples by Lars Terkelsen, SFZ conversion by S. Christian Collins (https://github.com/sfzinstruments/terkelsen.mandolin). Modified: trimmed, re-pitched, filtered, layered and re-encoded as MP3.  
+> Mandolin. Original Kitchen Fight model of paired steel strings, pick and resonant body.
 > VCSL (Versilian Community Sample Library) by Versilian Studios (https://github.com/sgossner/VCSL), CC0 1.0.  
 > FreePats World Percussion by Xavimart, Gonzalo and Roberto (http://freepats.zenvoid.org/), CC0 1.0.  
 > SFX Kit by Wyzowl (https://huggingface.co/datasets/wyzowl/sfx-kit), CC0 1.0.  
@@ -22,7 +22,7 @@ as `SFX_CREDITS`, for the in-game Credits screen and the README:
 |---|---|---|
 | Oculus Audio Pack 01 (Meta Open Sound) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 40 ids |
 | Sonatina Symphonic Orchestra | [CC Sampling Plus 1.0](https://creativecommons.org/licenses/sampling+/1.0/) | 3 ids |
-| Terkelsen's Mandolin (sfzinstruments) | [license not stated (unknown)](https://github.com/sfzinstruments/terkelsen.mandolin) | 3 ids |
+| Kitchen Fight mandolin | [Original model](../../scripts/audio/mandolino.py) | 3 ids |
 | Versilian Community Sample Library (VCSL) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 38 ids |
 | FreePats World Percussion (2020-09-05) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 11 ids |
 | SFX Kit by Wyzowl (v1.0.0) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 3 ids |
@@ -43,14 +43,14 @@ of variants, the highest cross-correlation between two of them, whole sound / fi
 | `ui_hover` | 3 (0.65 / 0.66) | - | - | +0.0 / +0.0 / -0.0 | 0.3..1.1 | 0 | tiny wooden-spoon tick (VCSL woodblock, pitched up); +5 dB in sfx.ts (was inaudible under the menu music) | `wood_click_pp_rr1.wav`, `wood_click_pp_rr3.wav`, `wood_click_mp.wav` |
 | `ui_click` | 3 (0.79 / 0.79) | - | - | -0.1 / -0.1 / +0.1 | 0.1..0.4 | 0 | single castanet click | `03.flac`, `07.flac`, `11.flac` |
 | `ui_back` | 1 | - | - | -0.1 / -0.1 / +0.3 | 2.2..2.2 | 0 | wooden back click | `UIClick_WoodBack_OS_01` |
-| `ui_confirm` | 1 | - | - | -1.3 / +1.3 / -0.3 | 0.8..0.8 | 0 | two mandolin plucks (G5, D6) + glock sparkle | `25g4 1.wav`, `32d5 1.wav`, `glock_medium_C6_01.wav` |
+| `ui_confirm` | 1 | - | - | -1.3 / +1.3 / -0.4 | 1.8..1.8 | 0 | two mandolin plucks (G5, D6) + glock sparkle | `mandolino-79-f-down.wav`, `mandolino-86-f-down.wav`, `glock_medium_C6_01.wav` |
 | `ui_buy` | 1 | - | - | -0.8 / +0.8 / -0.2 | 0.5..0.5 | 0 | cash-register "cha-ching": shaker + keys rattle, two small brass bells, a coin | `fast_03.flac`, `OBJKey_KeyDrop_OS_01`, `BellTree_Hit_E5_rr1_Mid.wav`, `BellTree_Hit_A#5_rr1_Mid.wav`, `OBJCoin_CoinDrop_OS_01` |
 | `ui_error` | 1 | - | - | -0.3 / +0.1 / +0.3 | 0.6..0.6 | 0 | "uh-uh": two log-drum bonks, the second lower | `LogDrumLo_MedM_v3_rr1_Sum.wav` |
 | `ui_unlock` | 1 | - | - | -0.3 / +0.3 / +0.0 | 10.0..10.0 | 0 | bell-tree glissando up into a glockenspiel C-major chord | `UIMisc_BelltreeUp_OS_01`, `glock_loud_C6_01.wav`, `glock_loud_G#6_01.wav` |
 | `ui_tick` | 2 (0.85 / 0.86) | - | - | +0.1 / +0.1 / -0.1 | 0.8..1.1 | 0 | woodblock "tock" + a soft glockenspiel C7: the volume sliders' preview, +10 dB in sfx.ts (as loud as a typical effect) | `wood_click_f_rr1.wav`, `glock_loud_C6_01.wav`, `wood_click_f_rr2.wav`, `glock_medium_C6_01.wav` |
-| `levelup` | 1 | - | - | -0.8 / +0.8 / +0.5 | 1.2..1.2 | 0 | mandolin arpeggio C-E-G-C-E-G into a tremolo C-major chord, glockenspiel + tambourine | `18c4 1.wav`, `22e4 1.wav`, `25g4 1.wav`, `30c5 1.wav`, `34e5 1.wav`, `37g5 1.wav`, `30c5 2.wav`, `34e5 2.wav`, `37g5 2.wav`, `glock_loud_C7_01.wav`, `05.flac` |
+| `levelup` | 1 | - | - | -0.7 / +0.3 / +0.7 | 2.4..2.4 | 0 | mandolin arpeggio C-E-G-C-E-G into a tremolo C-major chord, glockenspiel + tambourine | `mandolino-72-f-down.wav`, `mandolino-76-f-down.wav`, `mandolino-79-f-down.wav`, `mandolino-84-f-down.wav`, `mandolino-88-f-down.wav`, `mandolino-91-f-down.wav`, `mandolino-84-p-up.wav`, `mandolino-88-p-up.wav`, `mandolino-91-p-up.wav`, `glock_loud_C7_01.wav`, `05.flac` |
 | `chest_drop` | 1 | - | - | +0.3 / +0.0 / -0.3 | 1.6..1.6 | 0 | heavy wooden crate thud + jingle + two glockenspiel pings | `WOODImpt_LargeWoodDrop_OS_01`, `OBJKey_KeyDrop_OS_02`, `glock_loud_C6_01.wav` |
-| `chest_open` | 1 | - | - | -0.5 / +0.4 / +0.5 | 8.5..8.5 | 0 | snare-drum roll crescendo, then crash cymbal + bass drum + mandolin C-major strum + glockenspiel | `Snare2_rollSN_v4_rr1_Mid.wav`, `cymbal_crash2_fff1.wav`, `BDrumNew_hit_v7_rr1_Sum.wav`, `18c4 1.wav`, `22e4 1.wav`, `25g4 1.wav`, `30c5 1.wav`, `glock_loud_C7_01.wav` |
+| `chest_open` | 1 | - | - | -0.1 / +0.1 / -0.0 | 8.6..8.6 | 0 | snare-drum roll crescendo, then crash cymbal + bass drum + mandolin C-major strum + glockenspiel | `Snare2_rollSN_v4_rr1_Mid.wav`, `cymbal_crash2_fff1.wav`, `BDrumNew_hit_v7_rr1_Sum.wav`, `mandolino-72-f-down.wav`, `mandolino-76-f-down.wav`, `mandolino-79-f-down.wav`, `mandolino-84-f-down.wav`, `glock_loud_C7_01.wav` |
 | `chest_reward` | 1 | - | - | +0.2 / +0.1 / -0.2 | 0.7..0.7 | 0 | glockenspiel figure G-E-C-G-C with a sleigh-bell sparkle (pitch rises per reward) | `glock_loud_G5_01.wav`, `glock_medium_G5_01.wav`, `glock_loud_C5_01.wav`, `glock_loud_C6_01.wav`, `sleighbell2_hit_loud.wav` |
 | `evolution` | 1 | - | - | -1.3 / -0.0 / +1.3 | 38.4..38.4 | 0 | cymbal swell + magic shimmer into an orchestral level-up sting in D, a D tubular bell and a D7 glockenspiel | `susCymb1_cresc_1.5s.wav`, `MAGSpel_MagicSpell_OS_02`, `MUSCStngr_LevelUpOrchestral_OS_01`, `TB_hit_D5_v4_1.wav`, `glock_loud_C6_01.wav`, `cymbal_crash2_fff1.wav` |
 | `new_weapon` | 1 | - | - | +0.9 / -0.6 / -0.9 | 2.2..2.2 | 0 | trumpet fanfare G-C-E(+G) with cymbal and glockenspiel | `trumpets-stc-rr1-g4.wav`, `trumpets-stc-rr1-c#5.wav`, `trumpets-sus-e5.wav`, `trumpets-sus-g5.wav`, `susCymb1_hit_f1.wav`, `glock_loud_C6_01.wav` |
@@ -188,20 +188,20 @@ Local clone: `/home/user/peastman/sso`
 - `Sonatina Symphonic Orchestra/Samples/Trumpets/trumpets-sus-e5.wav` - used by `new_weapon`
 - `Sonatina Symphonic Orchestra/Samples/Trumpets/trumpets-sus-g5.wav` - used by `new_weapon`
 
-### Terkelsen's Mandolin (sfzinstruments) ([license not stated (unknown)](https://github.com/sfzinstruments/terkelsen.mandolin))
+### Kitchen Fight mandolin ([Original model](../../scripts/audio/mandolino.py))
 
-Local clone: `/home/user/sfzinstruments/terkelsen.mandolin`
+Generator: `scripts/audio/mandolino.py`
 
-- `samples/18c4 1.wav` - used by `chest_open`, `levelup`
-- `samples/22e4 1.wav` - used by `chest_open`, `levelup`
-- `samples/25g4 1.wav` - used by `chest_open`, `levelup`, `ui_confirm`
-- `samples/30c5 1.wav` - used by `chest_open`, `levelup`
-- `samples/30c5 2.wav` - used by `levelup`
-- `samples/32d5 1.wav` - used by `ui_confirm`
-- `samples/34e5 1.wav` - used by `levelup`
-- `samples/34e5 2.wav` - used by `levelup`
-- `samples/37g5 1.wav` - used by `levelup`
-- `samples/37g5 2.wav` - used by `levelup`
+- `mandolino-72-f-down.wav` - used by `chest_open`, `levelup`
+- `mandolino-76-f-down.wav` - used by `chest_open`, `levelup`
+- `mandolino-79-f-down.wav` - used by `chest_open`, `levelup`, `ui_confirm`
+- `mandolino-84-f-down.wav` - used by `chest_open`, `levelup`
+- `mandolino-84-p-up.wav` - used by `levelup`
+- `mandolino-86-f-down.wav` - used by `ui_confirm`
+- `mandolino-88-f-down.wav` - used by `levelup`
+- `mandolino-88-p-up.wav` - used by `levelup`
+- `mandolino-91-f-down.wav` - used by `levelup`
+- `mandolino-91-p-up.wav` - used by `levelup`
 
 ### Versilian Community Sample Library (VCSL) ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/))
 
@@ -305,28 +305,31 @@ Local clone: `/home/user/wyzowl/sfx-kit/sounds`
 
 <!-- measurements: generated by scripts/audio/sfx_measure.mjs --doc -->
 
-## Measurements (2026-11-05, `node scripts/audio/sfx_measure.mjs --doc`)
+## Measurements (2026-12-18, `node scripts/audio/sfx_measure.mjs --doc`)
 
 ### Every id through the real engine (offline render, one call at volume 1, every variant)
 
-Measured as played on stereo speakers (a mono voice is up-mixed to both channels), pre-compressor, SFX volume at its default (0.9). Latency = call -> first sample above -50 dB re the sound's peak; attack = first sample above -20 dB, the perceptual onset (designed swells are slow on purpose). LK100 / LK400 = loudest 100 / 400 ms, K-weighted (LUFS scale); integrated = BS.1770 gated loudness of the whole sound. "synth" = the same call with the recorded version disabled.
+Measured as played on stereo speakers (a mono voice is up-mixed to both channels), pre-compressor, SFX volume at its default (0.9). Latency = call -> first sample above -50 dB re the sound's peak; attack = first sample above -20 dB, the perceptual onset (designed swells are slow on purpose). LK100 / LK400 = loudest 100 / 400 ms, K-weighted (LUFS scale); integrated = BS.1770 gated loudness of the whole sound. "synth" = the same call with the recorded version disabled. The cooking cues and the enemy fuse use synthesis in both modes.
 
 | id | recorded used | variants | synth layer | latency ms (-50 dB) | attack ms (-20 dB, min..max) | dur s | LK100 rec (min..max) | LK100 synth | rec - synth: LK100 / LK400 / integrated | RMS | peak / true peak | clipped |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `ui_hover` | yes | 3 | - | 0.08 | 0.3..1.1 | 0.04 | -31.3 (-31.3..-31.3) | -31.3 | -0.0 / -0.0 / -0.0 | -33.0 | -16.6 / -16.6 | 0 |
 | `ui_click` | yes | 3 | - | 0.00 | 0.1..0.4 | 0.08 | -25.6 (-25.6..-25.6) | -25.5 | -0.1 / -0.1 / +0.1 | -30.0 | -6.2 / -6.2 | 0 |
 | `ui_back` | yes | 1 | - | 0.04 | 2.2..2.2 | 0.18 | -27.8 (-27.8..-27.8) | -27.8 | -0.1 / -0.1 / +0.3 | -33.5 | -13.8 / -13.6 | 0 |
-| `ui_confirm` | yes | 1 | - | 0.02 | 0.8..0.8 | 0.64 | -21.7 (-21.7..-21.7) | -20.5 | -1.2 / +1.3 / -0.3 | -32.1 | -18.3 / -18.3 | 0 |
+| `ui_confirm` | yes | 1 | - | 0.02 | 1.8..1.8 | 0.64 | -21.7 (-21.7..-21.7) | -20.5 | -1.2 / +1.3 / -0.4 | -32.3 | -15.5 / -15.5 | 0 |
 | `ui_buy` | yes | 1 | - | 0.00 | 0.5..0.5 | 0.70 | -16.0 (-16.0..-16.0) | -15.2 | -0.7 / +0.7 / -0.2 | -27.6 | -10.6 / -10.0 | 0 |
 | `ui_error` | yes | 1 | - | 0.02 | 0.6..0.6 | 0.37 | -23.0 (-23.0..-23.0) | -22.6 | -0.4 / +0.1 / +0.3 | -27.9 | -11.9 / -11.8 | 0 |
 | `ui_unlock` | yes | 1 | - | 0.13 | 10.0..10.0 | 1.37 | -17.3 (-17.3..-17.3) | -17.0 | -0.3 / +0.3 / +0.0 | -28.6 | -11.3 / -11.3 | 0 |
 | `ui_tick` | yes | 2 | - | 0.10 | 0.8..1.1 | 0.26 | -25.8 (-25.8..-25.8) | -25.9 | +0.1 / +0.1 / -0.1 | -34.7 | -14.7 / -14.7 | 0 |
-| `levelup` | yes | 1 | - | 0.00 | 1.2..1.2 | 1.43 | -15.3 (-15.3..-15.3) | -14.5 | -0.8 / +0.8 / +0.5 | -25.8 | -8.6 / -8.6 | 0 |
+| `levelup` | yes | 1 | - | 0.00 | 2.4..2.4 | 1.43 | -15.2 (-15.2..-15.2) | -14.5 | -0.7 / +0.3 / +0.7 | -26.0 | -9.2 / -9.2 | 0 |
 | `chest_drop` | yes | 1 | - | 0.02 | 1.6..1.6 | 0.64 | -18.0 (-18.0..-18.0) | -18.3 | +0.3 / +0.0 / -0.3 | -27.4 | -9.6 / -9.6 | 0 |
-| `chest_open` | yes | 1 | - | 0.31 | 8.5..8.5 | 1.83 | -14.6 (-14.6..-14.6) | -14.1 | -0.5 / +0.4 / +0.5 | -27.3 | -9.1 / -8.1 | 0 |
+| `chest_open` | yes | 1 | - | 0.35 | 8.6..8.6 | 1.83 | -14.2 (-14.2..-14.2) | -14.1 | -0.1 / +0.1 / -0.0 | -27.4 | -6.9 / -5.8 | 0 |
 | `chest_reward` | yes | 1 | - | 0.00 | 0.7..0.7 | 0.96 | -17.1 (-17.1..-17.1) | -17.3 | +0.2 / +0.1 / -0.2 | -27.8 | -11.8 / -11.4 | 0 |
 | `evolution` | yes | 1 | - | 0.27 | 38.4..38.4 | 2.42 | -14.7 (-14.7..-14.7) | -13.4 | -1.3 / -0.0 / +1.3 | -24.1 | -6.8 / -6.7 | 0 |
 | `new_weapon` | yes | 1 | - | 0.31 | 2.3..2.3 | 0.88 | -15.0 (-15.0..-15.0) | -16.0 | +1.0 / -0.6 / -0.9 | -23.6 | -10.3 / -10.3 | 0 |
+| `ingredient` | synthesis | 1 | - | 0.02 | 0.0..0.0 | 0.72 | -18.6 (-18.6..-18.6) | -18.6 | +0.0 / +0.0 / +0.0 | -26.5 | -10.3 / -10.3 | 0 |
+| `servizio` | synthesis | 1 | - | 0.02 | 0.0..0.0 | 0.60 | -18.0 (-18.0..-18.0) | -18.0 | +0.0 / +0.0 / +0.0 | -26.5 | -11.3 / -11.3 | 0 |
+| `recipe_complete` | synthesis | 1 | - | 0.02 | 0.0..0.0 | 1.61 | -14.9 (-14.9..-14.9) | -14.9 | +0.0 / +0.0 / +0.0 | -23.6 | -7.7 / -7.7 | 0 |
 | `pickup_xp` | yes | 3 | yes | 0.06 | 0.5..0.5 | 0.21 | -23.9 (-23.9..-23.9) | -23.9 | +0.0 / +0.1 / -0.1 | -32.1 | -13.7 / -13.5 | 0 |
 | `pickup_coin` | yes | 3 | - | 0.02 | 0.2..3.0 | 0.20 | -21.0 (-21.1..-21.0) | -20.9 | -0.1 / +0.0 / +0.1 | -29.8 | -11.5 / -11.5 | 0 |
 | `pickup_heal` | yes | 1 | - | 0.27 | 0.8..0.8 | 0.74 | -18.1 (-18.1..-18.1) | -18.2 | +0.1 / -0.1 / -0.1 | -25.9 | -12.6 / -12.6 | 0 |
@@ -345,6 +348,7 @@ Measured as played on stereo speakers (a mono voice is up-mixed to both channels
 | `enemy_dash` | yes | 3 | - | 0.02 | 0.5..1.6 | 0.12 | -27.1 (-27.1..-27.1) | -28.0 | +0.9 / -0.9 / +0.6 | -30.8 | -13.7 / -13.7 | 0 |
 | `enemy_split` | yes | 3 | - | 0.06 | 0.5..0.5 | 0.18 | -23.6 (-23.6..-23.6) | -23.6 | -0.0 / +0.1 / -0.1 | -31.0 | -7.4 / -6.9 | 0 |
 | `elite_spawn` | yes | 1 | - | 0.13 | 14.6..14.6 | 1.60 | -16.9 (-16.9..-16.9) | -17.5 | +0.6 / -0.1 / -0.6 | -26.3 | -8.5 / -8.5 | 0 |
+| `enemy_fuse` | synthesis | 1 | - | 0.08 | 0.6..0.6 | 0.73 | -22.7 (-22.7..-22.7) | -22.7 | +0.0 / +0.0 / +0.0 | -30.9 | -13.8 / -13.6 | 0 |
 | `prop_break` | yes | 3 | - | 0.21 | 0.3..1.2 | 0.28 | -23.1 (-23.1..-23.1) | -23.3 | +0.2 / -0.3 / +0.3 | -32.3 | -10.3 / -8.9 | 0 |
 | `boss_warning` | yes | 1 | yes | 0.15 | 4.4..4.4 | 2.18 | -16.3 (-16.3..-16.3) | -17.2 | +0.8 / +0.1 / -0.7 | -22.4 | -8.0 / -7.9 | 0 |
 | `boss_roar` | yes | 3 | - | 0.29 | 1.0..5.5 | 1.18 | -13.2 (-13.6..-12.8) | -13.9 | +0.7 / -0.0 / -0.6 | -19.2 | -4.7 / -4.7 | 0 |
@@ -369,7 +373,7 @@ Measured as played on stereo speakers (a mono voice is up-mixed to both channels
 | `burn` | yes | 3 | - | 0.00 | 0.5..0.5 | 0.13 | -25.9 (-25.9..-25.8) | -26.1 | +0.3 / -0.3 / +0.2 | -33.0 | -8.7 / -7.9 | 0 |
 | `freeze` | yes | 1 | - | 0.00 | 0.2..0.2 | 0.47 | -22.4 (-22.4..-22.4) | -20.8 | -1.5 / +1.5 / +0.3 | -32.1 | -11.4 / -11.3 | 0 |
 
-ids: 55; recorded version used for every variant of every id: true; max latency (call -> first sound above -50 dB re its peak, pre-compressor): 0.31 ms; slowest attack (-20 dB) of an event-locked id: 3.0 ms (pickup_coin; designed swells excluded: ui_unlock, chest_open, evolution, player_revive, elite_spawn, boss_warning, boss_roar, pickup_gelato); largest loudness deviation from the synthesized version (variant means): 1.7 dB; clipped samples: 0
+ids: 59; every variant played using its intended source: true; max latency (call -> first sound above -50 dB re its peak, pre-compressor): 0.35 ms; slowest attack (-20 dB) of an event-locked id: 3.0 ms (pickup_coin; designed swells excluded: ui_unlock, chest_open, evolution, player_revive, elite_spawn, boss_warning, boss_roar, pickup_gelato); largest loudness deviation from the synthesized version (variant means): 1.7 dB; clipped samples: 0
 
 ### Pitch ramps (combo pitch; full-band dominant frequency, A-weighted level)
 
@@ -414,24 +418,32 @@ Each asset re-encoded without the LAME/Xing header (no gapless info: the decoder
 | `pickup_xp_1` | 3 / 395 | 0 / 1105 | 3 / 3 | 0 |
 | `ui_click_1` | 0 / 268 | 0 / 1105 | 0 / 0 | 0 |
 | `w_olive_1` | 0 / 349 | 0 / 1105 | 0 / 0 | 0 |
-| `levelup` | 0 / 493 | 0 / 1105 | 0 / 0 | 0 |
+| `levelup` | 0 / 668 | 0 / 1105 | 0 / 0 | 0 |
 | `boss_death` | 0 / 328 | 0 / 1105 | 0 / 2 | 0 |
 
 ### Stress test (20 s busy fight + music, real engine, offline render)
 
-2659 sfx calls (hits ~45/s, XP pickups ~35/s with combo pitch ramp, deaths, shots, burns, explosions, all 14 weapons on cooldown, 16 rare cues); 1969 played after rate limiting / voice stealing.
+2662 sfx calls (hits ~45/s, XP pickups ~35/s with combo pitch ramp, deaths, shots, burns, explosions, all 14 weapons on cooldown, 19 rare cues over Sugo in fuga); 1972 played after rate limiting / voice stealing.
+
+The dry cooking cue and the rest of the mix are measured separately before compression. Each value is the loudest 100 ms within the first 300 ms of the cue.
+
+| cue | LK100 | rest of mix | difference (LU) |
+|---|---|---|---|
+| ingredient | -18.2 | -22.4 | 4.1 |
+| servizio | -17.7 | -16.1 | -1.7 |
+| recipe_complete | -16.0 | -16.0 | 0.0 |
 
 | | recorded set | synthesized set | music only |
 |---|---|---|---|
-| mix loudness (LUFS, integrated) | -14.4 | -14.6 | -23.1 |
-| loudest 400 ms (LK) | -10.6 | -11.1 | -21.7 |
-| output peak (dBFS) / clipped samples | -1.4 / 0 | -2.2 / 0 | -10.8 / 0 |
-| max simultaneous sfx voices (cap 40) | 39 | 37 | - |
-| render CPU (offline, % of one core) | 6.2 | 5.6 | - |
-| important cues played | 16/16 | | |
+| mix loudness (LUFS, integrated) | -15.6 | -15.7 | -23.3 |
+| loudest 400 ms (LK) | -11.2 | -11.3 | -20.1 |
+| output peak (dBFS) / clipped samples | -1.4 / 0 | -2.9 / 0 | -8.0 / 0 |
+| max simultaneous sfx voices (cap 40) | 37 | 37 | - |
+| render CPU (offline, % of one core) | 4.1 | 3.6 | - |
+| important cues played | 19/19 | | |
 | cap saturation (6 s, every id every frame) | cap reached in 357/360 frames, max 46 voices; priority cues played 24/24 (23/23 while at the cap); voices left after: 0 | | |
-| main-thread cost of sfx() | 40 us/call avg, 7.5 ms max per frame | | |
+| main-thread cost of sfx() | 57 us/call avg, 0.6 ms max per frame | | |
 
 ### Realtime AudioContext (headless Chromium)
 
-Context 44100 Hz. 113 MP3s decoded in 697 ms on an otherwise idle page (0 failures; in the game, where decoding shares the main thread with loading, `scripts/audio/sfx_game_check.mjs` reports when it finishes); decoder delay trimmed at runtime: 0..0 samples (Chromium strips the LAME encoder delay itself). Recorded buffer played for every id: true. sfx() call cost: max 0.30 ms; 1000 calls in a burst: 1.7 ms.
+Context 48000 Hz. 113 MP3s decoded in 372 ms on an otherwise idle page (0 failures; in the game, where decoding shares the main thread with loading, `scripts/audio/sfx_game_check.mjs` reports when it finishes); decoder delay trimmed at runtime: 0..0 samples (Chromium strips the LAME encoder delay itself). All recorded and synthesized cues played: true. sfx() call cost: max 0.40 ms; 1000 calls in a burst: 2.5 ms.

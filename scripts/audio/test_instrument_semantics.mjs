@@ -2,7 +2,7 @@
 /**
  * Song-DSL semantics through the sampled instruments (real sequencer + renderer + sample bank):
  *   - mandolin tremolo ('~'): re-plucks on the 13.5 Hz grid, alternating strokes (variant 0/1 →
- *     primary / neighbouring zone), onsets detected in the audio
+ *     distinct downstroke / upstroke), onsets detected in the audio
  *   - tambourine variants 0..7 keep the synth meaning (hit, shake, accent, roll): 8 distinct samples,
  *     rolls longest, accents loudest
  *   - accChord chords: every chord tone sounds (spectral peaks at each pitch)
@@ -134,7 +134,7 @@ const rms = (x, a, b) => {
   check(dmin >= 6, `mandolin tremolo: every stroke re-articulates (damp-to-attack depth min ${dmin.toFixed(1)} dB, median ${depth.sort((a, b) => a - b)[depth.length >> 1].toFixed(1)} dB)`);
   const ch0 = A.debugChoice('mandolin', 69, 0, 1);
   const ch1 = A.debugChoice('mandolin', 69, 1, 1);
-  check(ch0 && ch1 && ch0.zone.o !== ch1.zone.o, `mandolin up/down strokes use different recordings (zones ${ch0?.zone.p.toFixed(2)} / ${ch1?.zone.p.toFixed(2)})`);
+  check(ch0 && ch1 && ch0.zone.o !== ch1.zone.o && ch0.zone.r !== ch1.zone.r, `mandolin up/down strokes use different strokes (takes ${ch0?.zone.r} / ${ch1?.zone.r})`);
 }
 // tremolo strokes must speak at once at every pitch (recordings with pick noise before the pluck put
 // the real attack 20-40 ms late and left a dip of tens of ms in every stroke): per stroke, the 5 ms RMS

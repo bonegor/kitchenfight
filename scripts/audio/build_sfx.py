@@ -44,6 +44,9 @@ from fractions import Fraction
 import numpy as np
 from scipy import signal
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mandolino  # noqa: E402
+
 SR = 48000
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT_DIR = os.path.join(REPO, 'src', 'audio', 'assets', 'sfx')
@@ -88,10 +91,9 @@ SOURCES = {
     'sso': Source('git', '/home/user/peastman/sso', 'Sonatina Symphonic Orchestra', CC_SPLUS,
                   'Sonatina Symphonic Orchestra by Mattias Westlund (https://github.com/peastman/sso), licensed under '
                   'CC Sampling Plus 1.0 (https://creativecommons.org/licenses/sampling+/1.0/). ' + MODIFIED),
-    'mand': Source('git', '/home/user/sfzinstruments/terkelsen.mandolin', "Terkelsen's Mandolin (sfzinstruments)",
-                   ('license not stated (unknown)', 'https://github.com/sfzinstruments/terkelsen.mandolin'),
-                   "Terkelsen's Mandolin: samples by Lars Terkelsen, SFZ conversion by S. Christian Collins "
-                   '(https://github.com/sfzinstruments/terkelsen.mandolin). ' + MODIFIED),
+    'mand': Source('model', 'scripts/audio/mandolino.py', 'Kitchen Fight mandolin',
+                   ('Original model', '../../scripts/audio/mandolino.py'),
+                   'Mandolin. Original Kitchen Fight model of paired steel strings, pick and resonant body.'),
     'vcsl': Source('git', '/home/user/sgossner/vcsl', 'Versilian Community Sample Library (VCSL)', CC0,
                    'VCSL (Versilian Community Sample Library) by Versilian Studios (https://github.com/sgossner/VCSL), CC0 1.0.'),
     'fp': Source('git', '/home/user/freepats/world-percussion', 'FreePats World Percussion (2020-09-05)', CC0,
@@ -111,6 +113,8 @@ class Src:
     def path(ref: str) -> str:
         kind, rel = ref.split(':', 1)
         s = SOURCES[kind]
+        if s.kind == 'model':
+            return mandolino.source(Src.cache, rel)
         if s.kind == 'dir':
             if kind == 'ocu':
                 return os.path.join(s.loc, rel + '.ogg')
@@ -499,7 +503,7 @@ XYLO = VI + 'Xylophone/Hard Mallets/'
 SLIT = VI + 'Slit Drum/'
 SLAP = VI + 'Slapstick/'
 SIREN = VA + 'Free Aerophones/Siren/Main_SirenWhistle-'
-MAND = 'mand:samples/'
+MAND = 'mand:'
 FPC = 'fp:samples/'
 SSOS = 'sso:Sonatina Symphonic Orchestra/Samples/'
 TB2 = VI + 'Tubular Bells 2/'
@@ -508,15 +512,9 @@ BD2 = VM + 'Bass Drum 2/'
 TIMP = VM + 'Timpani 1/'
 CRASH = VI + 'Clash Cymbals 2/cymbal_crash2_'
 
-# mandolin files are named an octave below their sounding pitch ("18c4" sounds C5): sounding MIDI -> file
-MANDO = {72: '18c4', 73: '19c+4', 74: '20d4', 75: '21d+4', 76: '22e4', 77: '23f4', 78: '24f+4', 79: '25g4', 80: '26g+4', 81: '27a4',
-         82: '28a+4', 83: '29b4', 84: '30c5', 85: '31c+5', 86: '32d5', 87: '33d+5', 88: '34e5', 89: '35f5', 90: '36f+5', 91: '37g5',
-         92: '38g+5', 93: '39a5', 67: '13g3', 69: '15a3', 71: '17b3', 60: '06c3', 64: '10e3'}
-
-
 def mando(m: int, loud: bool = True, **kw) -> Layer:
-    """a mandolin pluck tuned exactly to MIDI note m"""
-    f = MANDO[m] + (' 1.wav' if loud else ' 2.wav')
+    """The same paired strings and alternating strokes as the in-game orchestra."""
+    f = mandolino.name(m, loud, up=not loud)
     return L(MAND + f, note=m, f0='acf', expect=m, **kw)
 
 
@@ -1152,7 +1150,7 @@ def build(only: set | None, jobs: int) -> None:
     design = build_design()
     os.makedirs(OUT_DIR, exist_ok=True)
     man_path = os.path.join(OUT_DIR, 'manifest.json')
-    old = json.load(open(man_path)) if (only and os.path.exists(man_path)) else None
+    old = json.load(open(man_path, encoding='utf-8')) if (only and os.path.exists(man_path)) else None
 
     tasks = []
     for sid, d in design.items():
@@ -1222,7 +1220,7 @@ def build(only: set | None, jobs: int) -> None:
     order = list(design.keys())
     manifest = {'version': 1, 'sr': SR, 'credits': credit_lines(design), 'assets': {k: assets[k] for k in sorted(assets)},
                 'ids': {k: ids[k] for k in order if k in ids}}
-    with open(man_path, 'w') as f:
+    with open(man_path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(manifest_json(manifest))
     total = sum(os.path.getsize(os.path.join(OUT_DIR, n + '.mp3')) for n in assets)
     print(f'{len(results)} variants rendered; {len(assets)} assets, {total / 1024:.1f} KiB of MP3')
@@ -1316,7 +1314,8 @@ def write_credits(design: dict, manifest: dict, meas: dict, refs: dict) -> None:
         refs_ = sorted(r for r in used if r.startswith(k + ':'))
         if not refs_:
             continue
-        lines += [f'### {s.name} ([{s.license[0]}]({s.license[1]}))', '', f'Local clone: `{s.loc}`', '']
+        location = 'Generator' if s.kind == 'model' else 'Local clone'
+        lines += [f'### {s.name} ([{s.license[0]}]({s.license[1]}))', '', f'{location}: `{s.loc}`', '']
         for r in refs_:
             lines.append(f'- `{Src.rel_path(r)}` - used by ' + ', '.join(f'`{x}`' for x in sorted(used[r])))
         lines.append('')
@@ -1324,10 +1323,10 @@ def write_credits(design: dict, manifest: dict, meas: dict, refs: dict) -> None:
     # keep the measurement section written by scripts/audio/sfx_measure.mjs --doc
     tail = ''
     if os.path.exists(CREDITS):
-        old = open(CREDITS).read()
+        old = open(CREDITS, encoding='utf-8').read()
         if MEASURE_MARK in old:
             tail = '\n' + old[old.index(MEASURE_MARK):]
-    with open(CREDITS, 'w') as f:
+    with open(CREDITS, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines).rstrip() + '\n' + tail)
 
 

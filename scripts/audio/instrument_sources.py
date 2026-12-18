@@ -20,8 +20,7 @@ HOME = os.environ.get('KF_SOURCES_HOME', '/home/user')
 REPOS = {
     'accordion': (f'{HOME}/freepats/button-accordion-hn', 'CC0 1.0',
                   'FreePats "Button Accordion HN" (Hohner accordion recorded by Jeff Stauffer; bank by michael02022)'),
-    'mandolin': (f'{HOME}/sfzinstruments/terkelsen.mandolin', 'not stated (unknown)',
-                 "Terkelsen's Mandolin by Lars Terkelsen, SFZ conversion by S. Christian Collins"),
+    'mandolin': ('scripts/audio/mandolino.py', 'Original', 'Kitchen Fight double-course mandolin model'),
     'meta': (f'{HOME}/facebookincubator/meta-open-sound', 'CC0 1.0', "Meta Open Sound (Meta Creative Audio team)"),
     'sso': (f'{HOME}/peastman/sso', 'CC Sampling Plus 1.0',
             'Sonatina Symphonic Orchestra by Mattias Westlund, maintained by Peter Eastman'),

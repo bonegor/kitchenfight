@@ -37,7 +37,7 @@ export const MUSIC_PIECES: readonly PieceCredit[] = [
 /** Attribution for the recorded instruments (required by CC BY-SA 3.0 and CC Sampling Plus 1.0). */
 export const INSTRUMENT_CREDITS: readonly string[] = [
   'Accordion: “Button Accordion HN”, FreePats project (Hohner accordion recorded by Jeff Stauffer; bank by michael02022), CC0 1.0.',
-  "Mandolin: “Terkelsen's Mandolin” by Lars Terkelsen, SFZ conversion by S. Christian Collins (https://github.com/sfzinstruments/terkelsen.mandolin; license not stated, credited).",
+  'Mandolin. Original Kitchen Fight model of paired steel strings, pick and resonant body.',
   'Piano, nylon and steel guitar: “Meta Open Sound” by Meta (Creative Audio team), CC0 1.0.',
   'Orchestra (strings, brass, woodwinds, chorus, organ, harp, mallets, timpani, tam-tam, suspended-cymbal roll): “Sonatina Symphonic Orchestra” by Mattias Westlund and Peter Eastman (https://github.com/peastman/sso), CC Sampling Plus 1.0 (https://creativecommons.org/licenses/sampling+/1.0/); horn section sustains by Mattias Westlund, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/); pipe organ “St. Stephen\'s Anglican” recorded by Nicholas Appleton, CC Sampling Plus 1.0; celesta by stamperadam (freesound.org), CC0 1.0; the cymbal roll is from SSO, whose README lists “davidjwoll cymbal rolls” (freesound.org) among its sources, CC Sampling Plus 1.0.',
   'Harpsichord and percussion (tambourine, snare, clash cymbals, suspended-cymbal strokes, bass drums, triangle, shaker, brake drum, anvil, slapstick, woodblock, vibraslap, flexatone, claves, ratchet, toy whistle): “Versilian Community Sample Library” by Versilian Studios, CC0 1.0.',

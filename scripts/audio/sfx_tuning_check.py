@@ -131,9 +131,12 @@ def short(ly: B.Layer) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--cache', default=B.Src.cache)
+    ap.add_argument('--only', default='', help='comma-separated sound ids to analyze')
     a = ap.parse_args()
     B.Src.cache = a.cache
     design = B.build_design()
+    if a.only:
+        design = {sid: design[sid] for sid in a.only.split(',')}
     fail = []
 
     # 1. tuned layers
