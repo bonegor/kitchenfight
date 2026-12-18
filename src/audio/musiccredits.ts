@@ -30,6 +30,8 @@ export const MUSIC_PIECES: readonly PieceCredit[] = [
   { id: 'margherita', where: 'Margherita', piece: 'Sotto il Vesuvio', composer: 'Kitchen Fight', year: 2026, note: 'Street parade', dish: 'margherita' },
   { id: 'marinara', where: 'Marinara', piece: 'Origano al sole', composer: 'Kitchen Fight', year: 2026, note: 'Guitar duet', dish: 'marinara' },
   { id: 'diavola', where: 'Diavola', piece: 'Rosso vivo', composer: 'Kitchen Fight', year: 2026, note: 'Tango', dish: 'diavola' },
+  { id: 'ragu', where: 'Ragù', piece: 'Quattro ore a Bologna', composer: 'Kitchen Fight', year: 2026, note: 'Bistro swing', dish: 'ragu' },
+  { id: 'pesto', where: 'Pesto', piece: 'Verde mortaio', composer: 'Kitchen Fight', year: 2026, note: 'Mortar dance', dish: 'pesto' },
   { id: 'mare', where: 'Vongole', piece: 'Vento di mare', composer: 'Kitchen Fight', year: 2026, note: 'Sea air in 12/8', dish: 'vongole' },
   { id: 'dolci', where: 'Tiramisù', piece: 'L’ultimo caffè', composer: 'Kitchen Fight', year: 2026, note: 'Café waltz', dish: 'tiramisu' },
   { id: 'kitchen', where: 'La Cucina', piece: 'Anvil Chorus (Il trovatore)', composer: 'Giuseppe Verdi', year: 1853 },

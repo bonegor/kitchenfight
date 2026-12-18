@@ -25,6 +25,8 @@ export type MusicId =
   | 'margherita' // Sotto il Vesuvio
   | 'marinara' // Origano al sole
   | 'diavola' // Rosso vivo
+  | 'ragu' // Quattro ore a Bologna
+  | 'pesto' // Verde mortaio
   | 'kitchen' // La Cucina
   | 'trattoria' // La Trattoria
   | 'streets' // I Vicoli di Napoli

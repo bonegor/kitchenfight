@@ -791,7 +791,7 @@ const SPECS: StageSpec[] = [
   {
     // The spaghetti can't be hit during 40% of its cycle. The timer resists
     // knockback. Let a mid-tier loadout clear a lane between the two.
-    score: ['trattoria', 'pomodoro', 'romano'],
+    score: ['ragu', 'trattoria', 'romano'],
     id: 'ragu', env: 'trattoria', tier: 'T5', bosses: ['b_scatolone', 'b_microonde', 'b_bolognese'], bossHpMul: [0.5, 0.45, 0.7], rateMul: 1.03, hpGrowthMul: 0.68, speedMul: 0.94, dmgMul: 0.9, unlock: { anyOf: ['cacioepepe', 'marinara'] }, accent: '#8a3a2a',
     variant: { label: 'Bologna afternoon', tint: '#ffcf96', darkness: 0.26, darkColor: '#2a160c', vignette: 0.45, particles: 'dust', decor: 'bologna' },
     minutes: [
@@ -832,7 +832,7 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
-    score: ['mare', 'romano', 'streets'],
+    score: ['pesto', 'mare', 'streets'],
     id: 'pesto', env: 'streets', tier: 'T5', bosses: ['b_burro', 'b_influencer', 'b_frullatore'], bossHpMul: [1, 0.9, 0.8], rateMul: 1.35, speedMul: 1.2, unlock: { anyOf: ['ragu'] }, accent: '#4fa82e',
     variant: { label: 'Ligurian day', tint: '#e4f7d0', darkness: 0.04, darkColor: '#10241a', vignette: 0.3, particles: 'dust', decor: 'basil' },
     minutes: [
