@@ -193,8 +193,7 @@ export const bolognese: Pattern = (run, e, dt) => {
             const y = i === 0 ? p.y : p.y + (Math.random() - 0.5) * 160;
             const fly = 0.75 + i * 0.08;
             // mark the landing spot for the whole flight
-            run.addArea('warning', x, y, 38, fly, { enemy: true });
-            lobShot(run, e, x, y, fly, MEATBALL, e.damage * 0.55, (lx, ly) => {
+            lobShot(run, e, x, y, fly, 38, MEATBALL, e.damage * 0.55, (lx, ly) => {
               hazard(run, 'ketchup', lx, ly, 38, 5, 0.3, 3, 'b_bolognese');
               run.fx.burst(lx, ly, 8, { colors: ['#c8421e', '#8a2a1a', '#f3d27a'], speed: 130, size: 4, life: 0.5 });
             });

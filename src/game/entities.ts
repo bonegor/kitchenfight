@@ -213,10 +213,13 @@ export class EnemyShot {
   rot = 0;
   spin = 0;
   scale = 1;
-  /** arcing lob (z height) */
+  /** Arcing shots own their landing mark. Clearing one clears the warning too. */
   z = 0;
-  vz = 0;
-  gravity = 0;
+  flight = 0;
+  remaining = 0;
+  tx = 0;
+  ty = 0;
+  splashRadius = 0;
   onLand: ((s: EnemyShot) => void) | null = null;
 }
 

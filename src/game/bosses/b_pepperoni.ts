@@ -156,8 +156,7 @@ export const pepperoni: Pattern = (run, e, dt) => {
           const x = i === 0 ? p.x + p.vx * 0.4 : p.x + (Math.random() - 0.5) * 260;
           const y = i === 0 ? p.y + p.vy * 0.4 : p.y + (Math.random() - 0.5) * 190;
           const fly = 0.8 + i * 0.1;
-          run.addArea('warning', x, y, 46, fly, { enemy: true });
-          lobShot(run, e, x, y, fly, GREASE, e.damage * 0.5, (lx, ly) => {
+          lobShot(run, e, x, y, fly, 46, GREASE, e.damage * 0.5, (lx, ly) => {
             hazard(run, 'fire', lx, ly, 46, 4, 0, burnDmg, 'b_pepperoni');
             run.fx.burst(lx, ly, 12, { colors: GREASE_COL, speed: 150, size: 5, life: 0.6 });
           });

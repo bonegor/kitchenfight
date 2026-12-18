@@ -87,8 +87,7 @@ export const panettone: Pattern = (run, e, dt) => {
           const x = i === 0 ? p.x + p.vx * 0.4 : p.x + (Math.random() - 0.5) * 260;
           const y = i === 0 ? p.y + p.vy * 0.4 : p.y + (Math.random() - 0.5) * 190;
           const fly = 0.8 + i * 0.12;
-          run.addArea('warning', x, y, 42, fly, { enemy: true });
-          lobShot(run, e, x, y, fly, PAT, e.damage * 0.5, (lx, ly) => {
+          lobShot(run, e, x, y, fly, 42, PAT, e.damage * 0.5, (lx, ly) => {
             hazard(run, 'butter', lx, ly, 42, 6, 0.35);
             run.fx.burst(lx, ly, 8, { colors: ['#fff3b0', '#ffe36a', '#ffffff'], speed: 120, size: 4, life: 0.5 });
           });

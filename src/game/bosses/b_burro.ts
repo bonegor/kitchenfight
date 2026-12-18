@@ -225,8 +225,7 @@ export const burro: Pattern = (run, e, dt) => {
         facePlayer(run, e);
         const p = run.player;
         const x = p.x + p.vx * 0.5 + (Math.random() - 0.5) * 170, y = p.y + p.vy * 0.5 + (Math.random() - 0.5) * 120;
-        run.addArea('warning', x, y, 40, 0.8, { enemy: true });
-        const s = lobShot(run, e, x, y, 0.8, PAT, e.damage * 0.5, (lx, ly) => {
+        const s = lobShot(run, e, x, y, 0.8, 40, PAT, e.damage * 0.5, (lx, ly) => {
           hazard(run, 'butter', lx, ly, 40, 6, 0.35);
           run.fx.burst(lx, ly, 8, { colors: BUTTER, speed: 120, size: 4, life: 0.5 });
         });

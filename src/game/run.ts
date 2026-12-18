@@ -280,8 +280,7 @@ export class Run {
     s.alive = true;
     s.attacker = attacker;
     s.z = 0;
-    s.vz = 0;
-    s.gravity = 0;
+    s.flight = s.remaining = s.tx = s.ty = s.splashRadius = 0;
     s.rot = 0;
     s.spin = 0;
     s.scale = 1;
@@ -1695,14 +1694,19 @@ export class Run {
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       s.rot += s.spin * dt;
-      if (s.gravity) {
-        s.vz -= s.gravity * dt;
-        s.z += s.vz * dt;
-        if (s.z <= 0) {
+      if (s.flight) {
+        s.remaining -= dt;
+        if (s.remaining <= 1e-8) {
+          s.x = s.tx;
+          s.y = s.ty;
+          s.z = s.remaining = 0;
           s.alive = false;
           s.onLand?.(s);
           continue;
         }
+        // The parabola reaches the marked point at exactly the promised
+        // time, including on a slow frame or when the time step changes.
+        s.z = 0.5 * 900 * (s.flight - s.remaining) * s.remaining;
       }
       if (s.life <= 0) {
         s.alive = false;

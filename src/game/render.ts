@@ -360,6 +360,9 @@ export class Renderer {
     // Ground warnings sit over floor effects, flames, and shadows. Always
     // show the exact footprint, even during a service wave or a fire trail.
     for (const a of run.areas) if (a.alive && a.enemy && a.kind === 'warning') this.drawArea(a);
+    for (const s of run.shots) {
+      if (s.alive && s.flight) this.warningRing(s.tx, s.ty, s.splashRadius, s.splashRadius * 0.8, 1 - s.remaining / s.flight);
+    }
     for (const e of run.enemies) {
       if (!e.alive || e.state !== 1 || e.telegraph <= 0) continue;
       const paused = (run.freezeT > 0 && !e.boss) || e.freeze > 0 || e.stun > 0;
@@ -1209,7 +1212,7 @@ export class Renderer {
       const py = s.y - s.z;
       const v = run.view;
       if (s.x < v.x0 - 54 || s.x > v.x1 + 54 || py < v.y0 - 54 || py > v.y1 + 54) continue;
-      if (s.gravity) {
+      if (s.flight) {
         ctx.fillStyle = 'rgba(40,10,10,0.25)';
         ctx.beginPath();
         ctx.ellipse(s.x, s.y, 7, 3, 0, 0, TAU);

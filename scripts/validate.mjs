@@ -24,7 +24,7 @@ const res = await page.evaluate(async () => {
   const { sightingToast, extraToast, extraReason } = await import('/src/game/sightings.ts');
   const { ENCOUNTERS, BOSS_TACTICS } = await import('/src/game/bosses/encounters.ts');
   const { Run } = await import('/src/game/run.ts');
-  const { updateEnemy, shoot, hazard, danger } = await import('/src/game/ai.ts');
+  const { updateEnemy, shoot, lobShot, hazard, danger } = await import('/src/game/ai.ts');
   const { dodgeTip } = await import('/src/game/tactics.ts');
   const { BATCHES } = await import('/src/game/batches.ts');
   const { prepSound } = await import('/src/game/cookingSounds.ts');
@@ -288,6 +288,36 @@ const res = await page.evaluate(async () => {
     for (let i = 13; i < 50; i++) fx.number(44, 44, 5, false, i);
     fx.number(44, 44, 4, false, 0);
     if (fx.texts.at(-1).text !== '−4') problems.push('Personal damage lost in a crowd');
+  }
+  // Every lob owns the footprint of its impact. Follow a non-integral
+  // number of frames and check both the apex and the marked centre.
+  for (const hz of [30, 59, 60, 120]) {
+    const r = new Run(STAGES[0], CHARACTERS[0], structuredClone(window.__kf.save), {});
+    r.muted = true;
+    const foe = r.spawnEnemy(ENEMIES.broccoli, 240, 136);
+    const land = [];
+    const time = 0.83;
+    const arc = () => lobShot(r, foe, -120, 145, time, 20, 'proj.e_floret', 7, (...p) => land.push(p));
+    const s = arc();
+    if (s.tx !== -120 || s.ty !== 145 || s.splashRadius !== 20 || s.remaining !== time)
+      problems.push('Missing shot footprint');
+    let peak = 0;
+    for (let i=1; i < time * hz; i++) {
+      r.updateShots(1/hz);
+      peak = Math.max(peak, s.z);
+    }
+    if (land.length || Math.abs(peak - 900 * time * time / 8) > 0.13) problems.push('Bad lob arc at ' + hz + ' Hz');
+    r.updateShots(1/hz);
+    if (s.alive || s.z || land.length !== 1 || land[0].join() !== '-120,145,broccoli')
+      problems.push('Missed marked landing at ' + hz + ' Hz');
+    r.compact();
+    const straight = shoot(r, foe, 0, 100, 'proj.e_ketchup', 7);
+    if (straight !== s || straight.flight || straight.splashRadius || straight.onLand)
+      problems.push('Landing mark survived pooled shot');
+    const cleared = arc();
+    cleared.alive = false;
+    r.updateShots(time);
+    if (land.length !== 1) problems.push('Cleared projectile still landed');
   }
   // A shot or an area can outlive its owner, and both are pooled.
   // Check real impact, ignored hits, and a clean slot on reuse.

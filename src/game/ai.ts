@@ -56,15 +56,16 @@ export function shoot(run: Run, e: Enemy, angle: number, speed: number, sprite: 
   return s;
 }
 
-export function lobShot(run: Run, e: Enemy, tx: number, ty: number, time: number, sprite: string, dmg: number, onLand: (x: number, y: number, attacker: string) => void) {
+export function lobShot(run: Run, e: Enemy, tx: number, ty: number, time: number, splashRadius: number, sprite: string, dmg: number, onLand: (x: number, y: number, attacker: string) => void) {
   const s = run.spawnShot(e.def.id);
   s.x = e.x;
   s.y = e.y - e.r * 0.5;
   s.vx = (tx - s.x) / time;
   s.vy = (ty - s.y) / time;
-  s.gravity = 900;
-  s.vz = (900 * time) / 2;
-  s.z = 1;
+  s.flight = s.remaining = time;
+  s.tx = tx;
+  s.ty = ty;
+  s.splashRadius = splashRadius;
   s.r = 8;
   s.damage = dmg;
   s.life = time + 1;
@@ -215,7 +216,7 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
         // a direct hit of the lob counts like any other enemy shot; the cloud it leaves ticks for a fifth of the touch
         // (the cloud's damage is fixed as the lob is thrown: by the time it lands the thrower may be dead and its pooled body another enemy)
         const cloudDmg = e.damage * LOB_CLOUD_DMG;
-        lobShot(run, e, tx, ty, 0.9, P.shot ?? 'proj.e_generic', e.damage * SHOT_DMG.lobber!, (x, y, attacker) => {
+        lobShot(run, e, tx, ty, 0.9, P.r ?? 34, P.shot ?? 'proj.e_generic', e.damage * SHOT_DMG.lobber!, (x, y, attacker) => {
           hazard(run, area, x, y, P.r ?? 34, 3.5, P.slow ?? 0.3, cloudDmg, attacker);
           run.fx.burst(x, y, 10, { colors: LAND_SPLASH[area as HazardKind] ?? ['#fff6d6', '#f4e3a6'], speed: 140, size: 4, life: 0.5 });
         });
@@ -717,7 +718,7 @@ const PATTERNS: Record<string, Pattern> = {
         if (first) { e.telegraph = 0.4; e.attackPose = 2; }
         if (t > 0.4 && Math.floor((t - dt) * 4) !== Math.floor(t * 4)) {
           const p = run.player;
-          lobShot(run, e, p.x + (Math.random() - 0.5) * 160, p.y + (Math.random() - 0.5) * 120, 0.8, 'proj.e_cream', e.damage * 0.5, (x, y) => hazard(run, 'cream', x, y, 46, 7, 0.45));
+          lobShot(run, e, p.x + (Math.random() - 0.5) * 160, p.y + (Math.random() - 0.5) * 120, 0.8, 46, 'proj.e_cream', e.damage * 0.5, (x, y) => hazard(run, 'cream', x, y, 46, 7, 0.45));
         }
         return t > 2;
       }
@@ -822,9 +823,7 @@ const PATTERNS: Record<string, Pattern> = {
           const seedDmg = e.damage * 0.6; // fixed as it is thrown (see the lobber)
           for (let k = 0; k < (e.bossPhase ? 2 : 1); k++) {
             const tx = p.x + (Math.random() - 0.5) * 120, ty = p.y + (Math.random() - 0.5) * 90;
-            // Mark the actual landing zone at launch, including the splash radius.
-            run.addArea('warning', tx, ty, 34, 0.8, { enemy: true, attacker: e.def.id });
-            lobShot(run, e, tx, ty, 0.8, 'proj.e_seed', seedDmg, (x, y, attacker) => {
+            lobShot(run, e, tx, ty, 0.8, 34, 'proj.e_seed', seedDmg, (x, y, attacker) => {
               const pl = run.player;
               if (Math.hypot(pl.x - x, (pl.y - y) / 0.8) < 34) run.hurtPlayer(seedDmg, x, y, 'blast:' + attacker);
               run.fx.burst(x, y, 8, { sprite: 'fx.chunk.pineapple', frames: 4, speed: 140, size: 1, life: 0.6, gravity: 500, up: 120, shrink: false });
@@ -892,7 +891,7 @@ const PATTERNS: Record<string, Pattern> = {
         if (first) { e.telegraph = 0.4; e.attackPose = 1.6; }
         if (t > 0.4 && Math.floor((t - dt) * 4) !== Math.floor(t * 4)) {
           const p = run.player;
-          lobShot(run, e, p.x + (Math.random() - 0.5) * 150, p.y + (Math.random() - 0.5) * 110, 0.75, 'proj.e_cream', e.damage * 0.5, (x, y) => hazard(run, 'cream', x, y, 42, 6, 0.4));
+          lobShot(run, e, p.x + (Math.random() - 0.5) * 150, p.y + (Math.random() - 0.5) * 110, 0.75, 42, 'proj.e_cream', e.damage * 0.5, (x, y) => hazard(run, 'cream', x, y, 42, 6, 0.4));
         }
         return t > 1.7;
       }
@@ -986,7 +985,7 @@ const PATTERNS: Record<string, Pattern> = {
         if (first) { e.telegraph = 0.4; e.attackPose = 1.8; }
         if (t > 0.4 && Math.floor((t - dt) * 5) !== Math.floor(t * 5)) {
           const p = run.player;
-          lobShot(run, e, p.x + (Math.random() - 0.5) * 180, p.y + (Math.random() - 0.5) * 120, 0.8, 'proj.e_cream', e.damage * 0.5, (x, y, attacker) => hazard(run, Math.random() < 0.5 ? 'cream' : 'ketchup', x, y, 44, 6, 0.4, 4, attacker));
+          lobShot(run, e, p.x + (Math.random() - 0.5) * 180, p.y + (Math.random() - 0.5) * 120, 0.8, 44, 'proj.e_cream', e.damage * 0.5, (x, y, attacker) => hazard(run, Math.random() < 0.5 ? 'cream' : 'ketchup', x, y, 44, 6, 0.4, 4, attacker));
         }
         return t > 1.8;
       }
