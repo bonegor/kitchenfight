@@ -928,6 +928,7 @@ export class UI {
       ),
       h('div', { class: 'hud-center' },
         h('div', { class: 'hud-timer' }, glyph('clock'), timer, nextBoss),
+        boss,
         strip,
       ),
       h('div', { class: 'hud-right' },
@@ -937,7 +938,6 @@ export class UI {
         ),
         pause,
       ),
-      boss,
       toasts,
       fps,
     );
@@ -1076,6 +1076,7 @@ export class UI {
           }
         });
         r.strip.classList.toggle('complete', run.recipeComplete);
+        r.strip.dataset.got = run.ingredientsGot() + '/' + run.recipeGot.length;
       }
       if (run.recipe && (L.targetTime !== ts || L.targetGot !== got)) {
         L.targetTime = ts;
@@ -1093,6 +1094,7 @@ export class UI {
         for (const p of run.pickups) if (p.alive && p.kind === 'ingredient') { onMap = p.value; break; }
         if (L.onMap !== onMap) {
           L.onMap = onMap;
+          r.strip.classList.toggle('ready', onMap >= 0);
           (r.ingSlots as HTMLElement[]).forEach((el, i) => el.classList.toggle('onmap', i === onMap));
         }
       }

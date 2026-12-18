@@ -96,8 +96,7 @@
 @keyframes riPop { 0% { transform: scale(0.4); } 45% { transform: scale(1.6) rotate(-8deg); box-shadow: 0 0 0 6px rgba(124, 255, 138, 0.6); } 100% { transform: none; } }
 @keyframes riPulse { 50% { box-shadow: 0 0 0 3px rgba(124, 255, 138, 0.55), 0 0 12px rgba(124, 255, 138, 0.8); } }
 .boss-bar {
-  position: absolute; top: calc(114px + var(--safe-top)); left: 50%; transform: translateX(-50%);
-  width: min(394px, 70%); padding: 4px 10px 6px 6px; border-radius: 24px 12px 12px 24px; background: #360f19f2;
+  padding: 4px 10px 6px 6px; border-radius: 24px 12px 12px 24px; background: #360f19f2;
   display: flex; align-items: center; gap: 7px;
 }
 .boss-medallion {
@@ -199,7 +198,6 @@
   .recipe-strip .ri .ck { width: 11px; height: 11px; line-height: 9px; right: -3px; bottom: -3px; }
   .rs-row { gap: 3px; }
   .recipe-target { font-size: 11px; }
-  .boss-bar { top: calc(94px + var(--safe-top)); width: min(44%, 310px); }
   .boss-title { font-size: 14px; }
   .boss-medallion { width: 35px; height: 35px; }
   .big-banner.boss, .big-banner.victory-banner { padding: 7px 11px 7px 7px; gap: 9px; }
@@ -220,7 +218,6 @@
   .health-name .heart { display: none; }
   .hud-center { gap: 9px; }
   .hud-left .slots { display: none; }
-  .boss-bar { top: calc(108px + var(--safe-top)); width: min(86%, 340px); }
   .toasts, .big-banner { max-width: 94%; bottom: calc(12px + var(--safe-bottom)); }
   .big-banner { gap: 8px; padding: 6px 12px; border-width: 2px; border-radius: 15px; }
   .big-banner.dish-banner, .big-banner.ingredient-banner { padding: 7px 10px 7px 7px; }
@@ -252,7 +249,6 @@
   .db-lbl { font-size: 11px; }
   .db-name { font-size: 22px; }
   .db-lesson { font-size: 14px; margin-top: 1px; }
-  .boss-bar { padding: 3px 7px; top: calc(85px + var(--safe-top)); width: min(46%, 300px); }
   .boss-title { font-size: 12px; }
   .boss-medallion { width: 29px; height: 29px; }
   .big-banner.boss .rival { width: 47px; }
@@ -260,15 +256,146 @@
   .big-banner.victory-banner { bottom: 5%; }
   .big-banner.victory-banner .plate { width: 94px; max-height: 62px; }
   .boss-bar .bar { height: 6px; }
-  .boss-active .recipe-target { display: none; }
-  .boss-active .dish-charge { height: 28px; width: 28px; }
-  .boss-active .rs-dish { width: 26px; }
 }
-@media (max-height: 520px) and (max-width: 600px) {
-  .hud-center { gap: 4px; }
-  .hud-timer { min-height: 29px; }
-  .boss-active .recipe-strip { display: none; }
-  .boss-bar { top: calc(44px + var(--safe-top)); }
+/* A fight needs room overhead. Put the boss, time and recipe on one
+   line between the two side panels. Keep the plate charge in reach even
+   on a narrow phone, and show ingredient counts where icons won't fit. */
+.boss-active .hud-center { gap: 7px; }
+.boss-active .recipe-strip { flex: none; }
+.boss-active .hud-timer { min-height: 42px; }
+.boss-active .hud-right { align-items: center; }
+.boss-active .boss-bar { width: auto; min-width: 0; }
+.boss-active .boss-title .nm { text-wrap: balance; }
+.boss-title span { flex: none; min-width: 3ch; text-align: right; }
+@media (min-width: 540px) {
+  #hud {
+    display: flex;
+    align-items: flex-start;
+    padding: var(--top) max(var(--side), env(safe-area-inset-right,0px)) 0 max(var(--side), env(safe-area-inset-left,0px));
+    gap: 10px;
+  }
+  .hud-left, .hud-center, .hud-right { position: static; transform: none; }
+  .hud-left, .hud-right { flex: none; }
+  .hud-center { flex: 1 1 0; min-width: 0; justify-content: center; container: gameplay / inline-size; }
+  .boss-active .hud-center { flex-direction: row; }
+  .boss-active .boss-bar { flex: 1 1 auto; max-width: 435px; min-height: 44px; }
+}
+@media (max-width: 1199px) {
+  .boss-active .rs-body { display: none; }
+  .boss-active .recipe-strip { gap: 5px; padding: 2px 9px 2px 3px; }
+  .boss-active .recipe-strip::after { content: attr(data-got); font-size: 15px; color: var(--edge); }
+  .boss-active .recipe-strip.ready::after { color: #a4ffad; }
+  .boss-active .dish-charge { height: 36px; width: 36px; }
+  .boss-active .rs-dish { width: 32px; }
+  .boss-active .hud-timer { font-size: 21px; padding-inline: 9px; gap: 5px; }
+}
+@media (max-height: 620px), (max-width: 979px) {
+  #hud.boss-active { --top: calc(7px + var(--safe-top)); --side: 8px; gap: 6px; }
+  .boss-active .slots { display: none; }
+  .boss-active .chef-health { width: 170px; padding-right: 7px; gap: 4px; }
+  .boss-active .chef-health .brigata { width: 39px; }
+  .boss-active .health-name { font-size: 12px; }
+  .boss-active .vitals { gap: 2px; }
+  .boss-active .hpbar { height: 8px; }
+  .boss-active .hud-counters { padding: 4px 7px; gap: 4px; min-height: 42px; }
+  .boss-active .hud-stat { font-size: 14px; gap: 3px; }
+  .boss-active .hud-stat img { width: 16px; height: 16px; }
+  .boss-active .hud-timer .glyph { display: none; }
+  .boss-active .boss-title { font-size: 14px; }
+  .boss-active .boss-medallion { width: 33px; height: 33px; }
+  .boss-active .hud-center { gap: 5px; }
+}
+@media (max-width: 804px) {
+  .boss-active .hud-counters { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .boss-active .hud-stat { font-size: 13px; }
+  .boss-active .hud-right { gap: 4px; }
+  .boss-active .chef-health { width: min(27vw, 139px); padding: 5px 7px; border-radius: 12px; }
+  .boss-active .chef-health .brigata, .boss-active .health-name .heart { display: none; }
+  .boss-active .hud-timer { font-size: 19px; padding-inline: 6px; }
+  .boss-active .boss-bar { gap: 5px; padding: 4px 7px; }
+  .boss-active .boss-title { font-size: 12px; gap: 3px; }
+  .boss-active .boss-bar .bar { height: 6px; }
+  .boss-active .recipe-strip::after { font-size: 13px; }
+}
+@media (min-width: 540px) and (max-width: 719px) {
+  .boss-active .boss-medallion, .boss-active .recipe-strip::after { display: none; }
+  .boss-active .boss-bar { border-radius: 12px; }
+  .boss-active .recipe-strip { padding: 2px; border-radius: 50%; }
+  .boss-active .chef-health { width: 113px; }
+  .boss-active .health-name { font-size: 11px; }
+  .boss-active .hud-timer { font-size: 17px; }
+}
+@media (max-width: 539px) {
+  .boss-active .hud-center {
+    width: calc(100% - var(--side) * 2);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 6px;
+  }
+  .boss-active .hud-timer { grid-column: 1 / -1; justify-self: center; }
+  .boss-active .boss-bar { min-height: 42px; }
+  .boss-active .health-name { font-size: 11px; }
+  .boss-active .chef-health { width: min(31vw, 140px); }
+  .boss-active .recipe-strip { display: flex; }
+}
+@media (max-width: 370px) {
+  #hud.boss-active { --side: 4px; }
+  .boss-active .health-name, .boss-active .boss-title { font-size: 10.5px; }
+  .boss-active .hud-stat { font-size: 12px; gap: 2px; }
+  .boss-active .hud-timer { font-size: 17px; }
+}
+/* Short landscape windows also benefit from one clear line between
+   bosses. Keep the next ingredient visible and use the pause screen for
+   the equipment list. */
+@media (min-width: 540px) and (max-height: 520px) {
+  #hud { gap: 6px; }
+  .hud-center { flex-direction: row; }
+  .hud-left .slots { display: none; }
+  .hud-timer { min-height: 42px; }
+  .hud-right { align-items: center; }
+}
+@media (min-width: 540px) and (max-width: 915px) {
+  .hud-right { gap: 4px; align-items: center; }
+  .hud-counters { flex-direction: column; align-items: flex-start; gap: 2px; padding: 4px 7px; }
+  .hud-stat { font-size: 13px; gap: 3px; }
+  .hud-timer .glyph { display: none; }
+  .hud-timer { padding-inline: 8px; }
+}
+@media (min-width: 540px) and (max-width: 779px) {
+  .chef-health { width: 113px; padding: 5px 7px; border-radius: 12px; }
+  .chef-health .brigata, .health-name .heart, .hud-left .slots, .next-boss { display: none; }
+  .health-name { font-size: 11px; }
+  .hud-timer { font-size: 17px; padding-inline: 6px; }
+  .hud-center { gap: 5px; }
+  .recipe-strip { gap: 4px; padding-right: 6px; }
+  .rs-row { gap: 2px; }
+  .recipe-strip .ri { width: 18px; height: 18px; }
+  .recipe-strip .ri img { width: 15px; height: 15px; }
+  .recipe-strip .dish-charge { width: 33px; height: 33px; }
+  .rs-dish { width: 30px; }
+  .recipe-target { font-size: 10px; white-space: normal; text-align: center; }
+}
+/* A landscape notch takes space even on wider phones. Use what the
+   middle column actually has after both safe-area insets. */
+@container gameplay (max-width: 420px) {
+  .hud-timer .glyph, .next-boss { display: none; }
+}
+@container gameplay (max-width: 330px) {
+  .boss-active .boss-medallion, .boss-active .recipe-strip::after { display: none; }
+  .boss-active .boss-bar { border-radius: 12px; }
+  .boss-active .recipe-strip { padding: 2px; border-radius: 50%; }
+}
+@media (max-width: 370px) {
+  .hud-timer { font-size: 17px; padding-inline: 6px; }
+  #hud .chef-health { padding-inline: 5px; }
+  #hud .health-name { gap: 2px; word-spacing: -1px; }
+}
+@media (max-width: 310px) {
+  #hud .hud-timer { font-size: 16px; padding-inline: 4px; }
+  #hud .hud-counters { padding-inline: 4px; }
+  #hud .hud-stat img { width: 13px; height: 13px; }
+  #hud .hud-stat { gap: 1px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #hud * { animation: none !important; transition: none !important; }

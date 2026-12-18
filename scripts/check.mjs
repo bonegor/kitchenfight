@@ -51,6 +51,36 @@ async function session(options = {}) {
   };
 }
 
+// Check the actual layout while the game is still in combat. Use the
+// longest boss title and large totals, then restore the live values.
+function installHudCheck() {
+  window.checkFightHud = () => {
+    const k = window.__kf;
+    k.ui.updateHud(k.run, 60);
+    const hud = document.querySelector('#hud.boss-active');
+    if (!hud) throw new Error('Missing fight HUD');
+    const text = [...hud.querySelectorAll('.boss-title .nm, .hud-stat span')];
+    const original = text.map(el => el.textContent);
+    for (const el of text) el.textContent = el.matches('.nm') ? 'Lo Spaghettone alla Bolognese' : '12542';
+    const panels = [...hud.querySelectorAll('.chef-health, .recipe-strip, .boss-bar, .hud-timer, .hud-counters, .hud-pause')];
+    if (panels.length !== 6) throw new Error('Missing fight controls');
+    if (hud.querySelector('.recipe-strip').dataset.got !== k.run.recipeGot.length + '/' + k.run.recipeGot.length)
+      throw new Error('Hidden progress in the narrow HUD');
+    const rows = innerWidth >= 540 ? 1 : 2;
+    for (const a of panels) {
+      const x = a.getBoundingClientRect();
+      if (!x.width || x.left < 0 || x.right > innerWidth || x.top < 0 || x.bottom > 72 * rows)
+        throw new Error('Fight HUD out of bounds: ' + a.className + ' at ' + innerWidth);
+      for (const b of panels) if (b !== a) {
+        const y = b.getBoundingClientRect();
+        if (Math.min(x.right, y.right) > Math.max(x.left, y.left) && Math.min(x.bottom, y.bottom) > Math.max(x.top, y.top))
+          throw new Error(a.className + ' covered ' + b.className + ' at ' + innerWidth);
+      }
+    }
+    text.forEach((el,i) => { el.textContent = original[i]; });
+  };
+}
+
 async function playCampaign() {
   const { page, screen, playing, close } = await session();
   assert.equal(await page.locator('.press-start').count(), 1);
@@ -178,6 +208,7 @@ async function playCampaign() {
   await playing();
 
   // The actual game receives these items. Duplicate pickups must pay once.
+  await page.evaluate(installHudCheck);
   const record = await page.evaluate(() => {
     const k = window.__kf, r = k.run, p = r.player;
     const shot = { x: p.x, y: p.y, z: 0, alive: true };
@@ -207,6 +238,7 @@ async function playCampaign() {
     const expected = ['pomodoro', 'boss', 'trattoria', 'boss', 'kitchen', 'finalboss'];
     if (live ? music.join() !== expected.join() : music.some(Boolean))
       throw new Error('Unexpected service score ' + music.join());
+    window.checkFightHud();
     r.time = 937;
     k.finishRun(true);
     return result;
@@ -411,6 +443,7 @@ async function touchTasting() {
 
   // Fast forward only the clock. The director must create the right boss
   // and a real hit on its final phase must finish the short service.
+  await page.evaluate(installHudCheck);
   const outcome = await page.evaluate(() => {
     const k = window.__kf, r = k.run;
     if (!r.stage.tasting) throw new Error('Cookbook started a full service');
@@ -420,6 +453,7 @@ async function touchTasting() {
     r.director.update(1/60);
     const b = r.bosses[0];
     if (!b?.isFinal) throw new Error('Tasting has no final boss');
+    window.checkFightHud();
     const boss = b.def.id;
     if (!document.querySelector('.big-banner.boss .db-lesson')?.textContent.includes('coffee')) throw new Error('Wrong boss lesson');
     b.spawnT = b.invuln = 0;
