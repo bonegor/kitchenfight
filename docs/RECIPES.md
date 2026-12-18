@@ -1,5 +1,35 @@
 # KITCHEN FIGHT — Il Menù: the recipes behind the levels
 
+## The current menu
+
+The [illustrated cookbook](../play/Kitchen-Fight-Ricettario.pdf) brings the 14 dishes
+together. The [recipe definitions](../src/game/recipes.ts) set the order of the 79
+pickups. The [kitchen sheets](../src/game/batches.ts) supply quantities, complete
+methods and links for each dish. The Food Court is a separate mixed challenge
+with explanations drawn from the dishes where each intruder first appeared.
+
+Each level teaches a particular preparation. A variation in another kitchen can
+be perfectly legitimate. The opponents also include technique mistakes such
+as rushing a ragù, warming basil with a hot blade or soaking a biscuit until it
+falls apart. The cooking demonstrations and pause cards explain what to do instead.
+
+### Tiramisù di Treviso
+
+The fourteenth level follows the six ingredients in the Treviso restaurant
+Le Beccherie’s [published formula](https://www.lebeccherie.it/allegati/ricetta-storia-tiramisu-it.pdf)
+and [method](https://www.lebeccherietiramisu.it/ricetta-tiramisu-originale).
+The game starts with the coffee so it has time to cool. Beat the yolks with sugar,
+work in the mascarpone, briefly dip the savoiardi, build two layers, chill and
+finish with unsweetened cocoa. The home batch halves the restaurant quantities
+for cream and biscuits and specifies pasteurised yolks for the uncooked filling.
+The version chosen here makes cream, whipped whites and liqueur into mischievous
+opponents. Il Conte Inzuppone carries the joke about over-soaked biscuits into the final fight.
+
+## Earlier research notes
+
+The original notes and their research caveats below describe the earlier menu.
+For the in-game version of a recipe, follow its current kitchen sheet and references.
+
 > Every level is an Italian dish. The enemies are the ingredients that do **not** belong in it,
 > and the real ingredients are on the map, waiting to be collected.
 > This file is the research behind that menu: the proper recipe of each dish, who says so,

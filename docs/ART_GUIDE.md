@@ -1,9 +1,26 @@
 # KITCHEN FIGHT — Art Guide ("Trattoria Toon")
 
-All art is **procedural vector painting** in TypeScript (Canvas 2D), cached to
-high-resolution bitmaps at load time. There are no image files. The bar is
-*grade-A indie game*: think polished modern cartoon — bold, juicy, readable,
-charming.
+Gameplay art uses **procedural vector painting** in TypeScript and Canvas 2D.
+The separate paintings in [the illustration index](credits/illustration.md) supply the
+title, portraits, dishes, record sleeves and supper. Preserve the atlas boundaries
+in [art.ts](../src/ui/art.ts) when updating an illustration.
+
+The menu can request a single frame. A selected room warms its cast, terrain and
+props before play. The twelve poses of each boss warm progressively ahead of the
+encounter. A new stage releases the old room’s unused sprites. Keep drawing functions
+deterministic so an individually requested pose matches the complete strip.
+
+All seven chefs have eight walking frames, a six-frame attack and two evolved
+windups. Regular enemies with special attacks have a separate set of poses.
+Each boss has two sets of four moving and two attack frames. Their expressions,
+costumes and gestures change in the second act. Landing marks, spill rims,
+dash lanes and throw directions all use the simulation’s geometry. Preserve that
+alignment with flashes and shake disabled.
+
+The cooking films live in [gfx/cooking](../src/gfx/cooking). Each one takes a
+normalised time and must also explain the step as a still. Check the first,
+middle and last frames in the book and at HUD scale. Run `npm test` for the
+sprite bounds, portraits, attack timing, dish coverage and viewport checks.
 
 ## The look
 - **Bold warm ink outlines** — `INK` (`#2b1712`), never pure black. Width scales with size:

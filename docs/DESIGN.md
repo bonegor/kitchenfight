@@ -2,6 +2,33 @@
 
 > *Difendi la Tradizione!* — Defend the Tradition!
 
+## Current game
+
+The campaign has **14 recipes** and a separate Food Court challenge. Each full service
+has three encounters. A win at the last boss and a complete dish are tracked separately.
+The Giro d’Italia ending requires a win on all 14 full dishes. The new postcard uses the
+player’s own statistics. A previously earned medal survives a save migration, while
+access to the supper follows the actual dish records.
+
+| Mode | Encounters | Progress |
+| --- | --- | --- |
+| Full service | Bosses at 5, 10 and 15 minutes | Campaign records, stars, discoveries, unlocks and coins |
+| Assaggio | All recipe steps from 0:06 through 2:35 and one boss at 3:00 | Spendable coins only |
+| Practice | Harmless targets for a single weapon at three ranks | Disposable save, no rewards |
+
+The first full-service ingredient arrives at nine seconds. A directional kitchen sound
+and an arrow lead to it. Each pickup demonstrates a step from the recipe and serves
+a clearing wave. After that, defeating the recipe’s intruders refills the plate.
+The final step adds a full heal, extra Might and coins. The pause menu keeps the
+method, dodge advice and equipment pairings available throughout the fight.
+
+The original design and tuning notes below document earlier revisions. Current
+implementations live in [the director](../src/game/director.ts), [the menu](../src/game/stages.ts),
+[Servizio](../src/game/service.ts), [the encounter book](../src/game/bosses/encounters.ts)
+and [practice](../src/game/practice.ts). See [release checks](QA.md) for what is exercised.
+
+## Original design and tuning notes
+
 A top-down **survivors-like** (auto-attacking arena game). You steer an Italian
 chef; your kitchen arsenal fires on its own. **Every level is an Italian dish**
 (*Il Menù*), and the hordes are the **culinary crimes** that do not belong in it:
@@ -45,12 +72,13 @@ The proper recipes, the intruders and their sources are in [RECIPES.md](RECIPES.
 | 11 | **Spaghetti alle Vongole** (`vongole`) | Dal Sud e dal Mare | I Vicoli di Napoli · seaside morning (blue tint) | Il Panetto Supremo / Il Colosso di Panna | **Il Sacco del Grattugiato** (new) | win the Marinara or the Pesto |
 | 12 | **Cannoli Siciliani** (`cannoli`) | I Dolci | La Trattoria · Palermo pasticceria at Carnival (confetti) | Il Colosso di Panna / Il Campanile del Cappuccino | **Il Cannolone Tarocco** (new) | win the Marinara or the Cacio e Pepe |
 | 13 | **Panettone** (`panettone`) | I Dolci | La Cucina · Milan, Christmas Eve (snow, festoon lights) | Lo Scatolone / L'Influencer | **Il Panettone Industriale** (new) | win the Cannoli or the Pesto |
-| 14 | **Il Menù degli Orrori** (`foodcourt`) — the finale | Il Gran Finale | La Food Court | Il Campanile del Cappuccino / L'Influencer | Il Mostro della Fusione | win any 6 different dishes |
+| 14 | **Tiramisù di Treviso** (`tiramisu`) | Il Gran Finale | Treviso at dusk | Panna / Il Campanile del Cappuccino | Il Conte Inzuppone | win any 6 different dishes |
+| Bonus | **Il Menù degli Orrori** (`foodcourt`) | Fuori menù | La Food Court | Il Campanile del Cappuccino / L'Influencer | Il Mostro della Fusione | win any 6 different dishes |
 
 - **The Diavola and the dolci** (added later) branch off the menu without changing any older rule: the
   Diavola follows the Margherita; the Cannoli follow the T4 dishes (like the Ragù), the Panettone the Cannoli
-  or the Pesto. The finale still asks for any 6 different dishes of the 13: every route to it is as long as
-  before, and the dolci are a branch, not a gate. A save that has already won a dish's unlocker opens it when
+  or the Pesto. The Treviso finale and the Food Court both open on six distinct wins.
+  A save that has already won a dish's unlocker opens it when
   it loads (`refreshUnlocks()`): a save with all eleven dishes won finds all three open.
 - **Unlock rules** (`StageDef.unlock`): `null` (from the start), `{ anyOf: [...] }` (win any of these
   dishes) or `{ wins: n }` (win n different dishes). `anyOf` may carry `survive` (seconds): lasting that

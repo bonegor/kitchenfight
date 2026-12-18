@@ -1,5 +1,26 @@
 # Music: arrangements and verification tools
 
+## The 42-track score
+
+The [recipe sessions](music/ricettario.md) contain 14 original dish themes and a
+closing toast. The [rival sessions](music/rivali.md) add 17 original character pieces.
+Ten classical arrangements complete the library. Every boss has its own track.
+Each service changes music as the chef moves between the three encounters.
+The player can return to the book after listening to a dish or a rival.
+
+The in-game player exports stereo PCM WAV. For the full three-volume soundtrack,
+install FFmpeg and Playwright Chromium, then run `npm run soundtrack -- --all`.
+The export uses the game scores, instrument bank and mixer. It removes the repeat
+overlap and fades looped pieces for standalone listening.
+
+For source information see [instruments](credits/music-samples.md), [effects](credits/sfx.md)
+and [artwork](credits/illustration.md). The mandolin uses an [original paired-string
+model](../scripts/audio/mandolino.py). The menu, street and game-over score notes
+document the current arrangements of [Santa Lucia](music/menu.md), [La danza](music/streets.md)
+and [Vesti la giubba](music/gameover.md). See [QA](QA.md) for measurements and test commands.
+
+## Classical arrangement tools and original working notes
+
 The soundtrack is written in the music DSL of `src/audio/sequencer.ts`; see its header doc and
 `compileSong`. There is one song per file in `src/audio/songs/*.ts`. The Audio 2.0 tracks arrange
 public-domain Italian classics, and **every famous melody must be proven faithful** against a

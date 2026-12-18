@@ -1,136 +1,119 @@
-# 🍝 KITCHEN FIGHT — *Difendi la Tradizione!*
+# Kitchen Fight! · Difendi la Tradizione!
 
-An Italian chef defends traditional cuisine against hordes of **culinary crimes** —
-pineapple pizza, cream in the carbonara, ketchup on pasta, snapped spaghetti,
-scissors, cappuccino after 11 a.m.… A top-down **survivors-like** arena game
-(you steer; your kitchen arsenal fires on its own) that runs in any modern browser,
-on desktop and mobile.
+[**Download the offline game**](https://raw.githubusercontent.com/bonegor/kitchenfight/main/play/kitchenfight.html) · [**Open the illustrated cookbook**](play/Kitchen-Fight-Ricettario.pdf) · [Build from source](#build-and-test)
 
-**Every level is an Italian dish** — carbonara, cacio e pepe, the Margherita, the diavola, ragù,
-pesto, spaghetti alle vongole, cannoli, panettone… — plus a finale in the food court where the crimes are born. The enemies
-are the ingredients that do **not** belong in the dish: cream and smoked bacon in the carbonara,
-butter in the cacio e pepe, pineapple on the Margherita, cheese on the clams. The dish's real
-ingredients are on the map, waiting to be collected.
+![Chef Enzo facing down a bottle of ketchup over spaghetti in a kitchen by the Bay of Naples](docs/screenshots/title.jpg)
 
-Every enemy is a real Italian food pet peeve, researched from Italian chefs,
-institutions and social-media controversies — see **[docs/RESEARCH.md](docs/RESEARCH.md)**
-(54 documented "crimes" with sources, e.g. Italians rank *ketchup on pasta* as their
-#1 food crime in a 2022 YouGov survey) — and every level follows the proper recipe, with
-the intruders Italians complain about, how loudly, and who says so (official specifications,
-Italian food media and Italian influencer chefs): **[docs/RECIPES.md](docs/RECIPES.md)**.
+The table is booked. The pasta is nearly ready. Someone has brought ketchup.
 
-<p align="center">
-  <img src="docs/screenshots/title.jpg" width="49%" alt="Title screen" />
-  <img src="docs/screenshots/menu.jpg" width="49%" alt="Il Menù: pick a dish" />
-  <img src="docs/screenshots/carbonara.jpg" width="49%" alt="Spaghetti alla Carbonara: picking up the egg yolks" />
-  <img src="docs/screenshots/alfredo.jpg" width="49%" alt="Fettuccine Alfredo in the trattoria" />
-  <img src="docs/screenshots/margherita.jpg" width="49%" alt="Pizza Margherita with the Ketchup Baron" />
-  <img src="docs/screenshots/vongole.jpg" width="49%" alt="Spaghetti alle Vongole by the sea" />
-  <img src="docs/screenshots/foodcourt.jpg" width="49%" alt="Il Menù degli Orrori, the finale" />
-  <img src="docs/screenshots/levelup.jpg" width="49%" alt="Level-up cards" />
-  <img src="docs/screenshots/chefs.jpg" width="49%" alt="Seven playable chefs" />
-  <img src="docs/screenshots/ricettario.jpg" width="49%" alt="Il Ricettario — the encyclopedia of food crimes" />
+Steer an Italian chef through a crowded kitchen. Your weapons fire automatically. Each of the **14 dishes** has a recipe to follow and opponents drawn from the ingredients, shortcuts and techniques that can change that particular dish. In Carbonara, dodge the cream and collect the yolks. In Tiramisù, face a Count whose biscuits have spent far too long in the coffee.
+
+The recipes describe the versions served in this kitchen. The joke is on the intruders. Family and regional variations are welcome at the table.
+
+## Play
+
+Save [`play/kitchenfight.html`](play/kitchenfight.html) to your computer and open it in a browser. The file includes the pictures, fonts, score, sounds and game. If your browser shows the HTML source, use **Save link as** on the download link above. For phones, serve the web build or use the development server.
+
+| Pick a service | What happens |
+| --- | --- |
+| **Full service** | Bosses arrive at 5, 10 and 15 minutes. Defeat the last one to win. Complete the recipe for a star on the menu. Earn coins, chefs, discoveries, medals and more dishes. |
+| **Assaggio · Tasting** | Try any of the 14 dishes from the start. The first ingredient arrives at six seconds and the final boss at three minutes. Keep your coins. Campaign progress stays separate. |
+| **Free practice** | Open **Il Ricettario → Armi → Try it**. Compare a weapon at level one, at its maximum and after evolution against harmless opponents. Practice never writes to the save. |
+
+<p>
+  <img src="docs/screenshots/menu.jpg" width="49%" alt="Choose a recipe and switch between Full service and Tasting">
+  <img src="docs/screenshots/carbonara.jpg" width="49%" alt="Enzo collects egg yolks in the Carbonara kitchen">
+  <img src="docs/screenshots/vongole.jpg" width="49%" alt="Sofia sends out a Servizio wave by the sea">
+  <img src="docs/screenshots/tiramisu.jpg" width="49%" alt="The Count arrives during Tiramisù service">
 </p>
 
-## ▶ Play
+### A first service
 
-| How | Steps |
-|-----|-------|
-| **Instant (no install)** | Download [`play/kitchenfight.html`](play/kitchenfight.html) and double-click it. One self-contained file, works offline. |
-| **Locally from source** | `npm install` then `npm run dev`, open the printed URL. |
-| **GitHub Pages** | One-time: *Settings → Pages → Source: GitHub Actions*, then *Actions → Deploy to GitHub Pages → Run workflow*. (Set the repository variable `PAGES_ENABLED=true` to redeploy automatically on every push to `main`.) |
+1. Follow the green arrow to the next ingredient. A sound points towards it. Collect it for a permanent bonus during that run, some health and an illustrated cooking step.
+2. Watch the plate fill as you defeat the dish’s intruders. **Servizio!** sends a wave through nearby enemies and clears incoming shots. Completing the dish restores your health and adds a bonus.
+3. Pick up XP, choose upgrades and collect baskets from elites and bosses. Max out a weapon and take one level of its matching passive. The next basket can evolve it.
+4. Read the red warning marks and step outside the landing areas. Red striped spills hurt. Gold spills slow you down. At half health each boss changes appearance and tactics.
+5. Pause to check the method, the next pickup, enemy tactics or your build. After a run, inspect the damage report or visit **La Dispensa** for permanent upgrades.
+
+Win a full service on all 14 dishes for the **Giro d’Italia** supper and a downloadable postcard. The Food Court is a separate bonus challenge.
 
 ### Controls
-- **Move:** WASD / arrow keys · gamepad stick or d-pad · on touch screens drag anywhere (floating joystick)
-- Weapons fire automatically.
-- **Pause:** Esc / P / gamepad Start (or the ❚❚ button on touch)
-- **Level-up:** arrows + Enter (or click/tap) · **R** reroll · **X** skip · **B** banish
 
-## 🍅 The game
+| Action | Keyboard | Gamepad | Mouse, pen or touch |
+| --- | --- | --- | --- |
+| Move | WASD or arrows | Left stick or D-pad | Drag on the playfield |
+| Pick an upgrade | 1–4 or arrows and Enter | Select and press A | Click or tap a card |
+| Reroll, skip, banish | R, X, B | X, Y, RB | Use the buttons below the cards |
+| Pause | Esc or P | Start | Tap pause |
+| Navigate, select, back | Arrows, Enter, Esc | Stick or D-pad, A, B | Click, tap or scroll |
+| Compare practice levels | 1–3 or Space | A | Choose a rank |
 
-- **Il Menù: 13 real Italian dishes and a finale** (15 minutes each, mini-bosses at 5:00 and 10:00, a final boss at 15:00),
-  in seven courses: *Le Basi* (Spaghetti al Pomodoro) → *Primi Romani* (Carbonara, Fettuccine Alfredo, Amatriciana,
-  Cacio e Pepe) → *Le Pizze* (Margherita, Marinara, Diavola) → *Dal Nord* (Tagliatelle al Ragù, Trofie al Pesto Genovese) →
-  *Dal Sud e dal Mare* (Spaghetti alle Vongole) → *I Dolci* (Cannoli Siciliani, Panettone) → *Il Gran Finale* (*Il Menù degli Orrori*, the food court where crimes
-  are born). Each dish is cooked in the kitchen, the trattoria or the Naples alleys, with its own light, from a
-  morning kitchen to a late-night osteria, a Palermo pasticceria at Carnival and a snowy Milanese bakery on Christmas Eve; winning dishes unlocks the next ones.
-- **Every level is a recipe.** The waves are the dish's intruders (cream, onion, bacon and peas in the carbonara;
-  cashews and seed oil in the pesto; "spaghetti bolognese" in Bologna; American "pepperoni" on the diavola, whipped
-  cream and puff pastry in the cannoli, margarine and palm fat in the panettone…), each with *why Italians object* when it
-  first shows up. The dish's **real ingredients** appear on the map one by one, each with a small buff for the
-  rest of the run; collect them all for **RICETTA COMPLETA** and a ★ on the menu. Some ingredients are friend
-  *and* foe: garlic belongs in pesto but not in amatriciana, butter in Alfredo but not in cacio e pepe.
-- **7 chefs** with their own starting weapon and bonus — Chef Enzo, Nonna Pina (and her legendary flying slipper),
-  Peppe il Pizzaiolo, Sofia la Romana, Fra' Tommaso the cheesemaking monk, Zia Concetta from Calabria, and Micio the trattoria cat.
-- **14 weapons**, each evolving with a matching ingredient into **14 evolutions** (e.g. *Olive* + *Olio Extra Vergine* → *Olive d'Oro*;
-  *Forma di Parmigiano* + *Salvadanaio* → *Forma d'Oro* — Parmigiano really is accepted as bank collateral in Emilia).
-- **14 passive ingredients** (San Marzano tomatoes, Espresso, Nonna's apron, the lucky Cornicello…).
-- **48 crimes + 18 bosses**, each with its own behaviour: the *Cold Pot* slows you down (Italians' #2 crime: starting pasta in cold water),
-  *La Pentola Unica* (the infamous one-pot carbonara video) eats other enemies to grow, *Spaghetti Fantasma* (spaghetti bolognese
-  "doesn't exist", says Bologna's former mayor) phases in and out, the *Sneaky Butter* leaves butter puddles that slow you down, and the
-  *Latecomer Cappuccino* only appears after 11:00. New bosses for the new dishes: the Garlic King (amatriciana), the Supreme
-  Butter Block (cacio e pepe), the Great Spaghetti Bolognese, the Red-Hot Blender (pesto), the Bag of Pre-Grated Cheese (vongole),
-  the Great American Pepperoni (diavola), the Fake Mega-Cannolo in a gondolier's hat and the Factory Panettone.
-- **La Dispensa** — spend coins on permanent power-ups. **Il Ricettario** — an illustrated encyclopedia of every recipe
-  (the proper ingredients, the intruders, the sources) and of every crime, with *why Italians object* and real quotes.
-  Unlockable chefs and dishes, records, medals, settings (volume, shake, flashes, quality…).
+**Settings** includes separate music, effects and voice levels, camera shake, flashes, damage numbers, speech bubbles and quality. Progress is local to your browser. Export a backup from **Settings → Save data** before moving the game to a different file, host or device.
 
-## 🎨 How it's made
+<p>
+  <img src="docs/screenshots/chefs.jpg" width="49%" alt="Seven playable chefs in La Brigata">
+  <img src="docs/screenshots/levelup.jpg" width="49%" alt="A level-up choice with useful pairings">
+  <img src="docs/screenshots/weapons.jpg" width="49%" alt="Weapon practice and the Cacio e Pepe evolution">
+  <img src="docs/screenshots/margherita.jpg" width="49%" alt="The Pineapple King in his second phase">
+</p>
 
-- **No image files.** Every sprite is painted in code with vector shapes (`src/gfx/art/*`, toolkit in
-  `src/gfx/painter.ts`) and cached to high-resolution bitmaps at load time.
-- **Soundtrack:** ten public-domain Italian classics (Verdi, Rossini, Denza, Cottrau, De Curtis, Leoncavallo)
-  arranged in a small music DSL (`src/audio/songs/*`) and rendered in a Web Worker on recorded instrument samples
-  (`src/audio/assets/inst`). Every melody is checked note by note against published transcriptions with
-  `scripts/music/compare.py`; see [docs/MUSIC.md](docs/MUSIC.md) and `docs/music/<track>.md`.
-- **Sound effects** are recorded MP3 variants (a few layered with a synthesized sound; the kamikaze's fuse is
-  still synthesized); every recorded instrument and sound has a synthesized fallback (`src/audio/*`).
-- TypeScript + Vite, no game framework. Custom engine: spatial hashing, pooled entities, y-sorted renderer with
-  dynamic lighting, particles, decals, screen shake and hit-stop (`src/game/*`).
-- DOM/CSS user interface styled like a trattoria menu card (`src/ui/*`, `src/styles/main.css`).
+## Cook and listen
 
-```
-src/
-  core/      input (keyboard, gamepad, touch), math, saves, spatial hash
-  gfx/       painter toolkit, sprite cache, art modules (chefs, crimes, bosses, items, stages)
-  audio/     engine, recorded sample bank + synth fallbacks, sequencer, songs, sound effects
-             (assets/inst, assets/sfx)
-  game/      run simulation, weapons, passives, enemies, AI, bosses, waves, renderer, effects
-  ui/        menus, HUD, level-up, chests, shop, encyclopedia
-docs/        DESIGN.md (game design), RECIPES.md (the dishes: proper recipes, intruders, sources),
-             RESEARCH.md (the food crimes), ART_GUIDE.md, MUSIC.md (music tools),
-             music/ (one file per track: sources, proofs, form), credits/ (sample and SFX sources)
-```
+**Il Ricettario** contains shopping quantities, preparation steps and linked references for every dish. **Watch steps** plays 79 short demonstrations across the menu. **Cook along** gives you checklists for ingredients and steps, plus a clean page to print. The [16-page cookbook](play/Kitchen-Fight-Ricettario.pdf) includes a linked index, illustrated recipe cards and a glossary.
 
-### Scripts
-| Command | What it does |
-|---------|--------------|
-| `npm run dev` | dev server with hot reload |
-| `npm run build` | production build → `dist/` (static, any host) |
-| `npm run build:single` | one self-contained HTML file → `dist-single/index.html` |
-| `npm run build:play` | rebuilds the downloadable `play/kitchenfight.html` |
-| `npm run typecheck` | TypeScript check |
-| `/gallery.html` (dev) | sprite gallery & stage previews for art QA (`?prefix=enemy.&zoom=2`, `?stage=kitchen`, a dish's variant: `?stage=carbonara`) |
+**Il giradischi** plays 42 tracks. Choose a dish or rival in the book to hear its theme. The player can queue a selection, loop, seek and save a track as a stereo WAV. The full album export includes three volumes of MP3s, sleeve artwork, playlists and credits.
 
-Dev helpers in `scripts/`: `shot.mjs` (screenshots), `play.mjs` (automated playtest), `sim.mjs` (headless 15-minute
-balance simulation with a bot), `screens.mjs` (screenshots of every menu).
+<p>
+  <img src="docs/screenshots/recipe.jpg" width="49%" alt="The recipe, quantities and tasting for Tiramisù di Treviso">
+  <img src="docs/screenshots/ricettario.jpg" width="49%" alt="The Ketchup Baron’s culinary and combat advice">
+  <img src="docs/screenshots/alfredo.jpg" width="49%" alt="Nonna Pina serving Fettuccine Alfredo">
+  <img src="docs/screenshots/foodcourt.jpg" width="49%" alt="Zia Concetta in the optional Food Court">
+</p>
+
+## Build and test
+
+Use Node.js 22.12 or newer and npm. Run `npm ci`, then `npm run dev` and open the URL Vite prints. For tests and exports, install the browser with `npx playwright install chromium`.
+
+| Command | Output |
+| --- | --- |
+| `npm test` | TypeScript, content and combat checks, then browser tests for the campaign, touch controls, practice, music, saves and finale |
+| `npm run build` | Web build in `dist/` |
+| `npm run build:single` | Self-contained `dist-single/index.html` |
+| `npm run build:play` | Refresh the checked-in offline game |
+| `npm run test:offline` | Exercise that game under `file://` and fail on network requests |
+| `npm run cookbook` | Rebuild the cookbook. First run `python -m pip install -r scripts/cookbook/requirements.txt`. |
+| `npm run soundtrack -- --all` | Export the 42-track album using FFmpeg. Omit `--all` for the recipe themes and closing toast. |
+| `/gallery.html?prefix=enemy.&zoom=2` | Inspect the live sprite gallery on the dev server |
+
+Read the [release checks](docs/QA.md) for cross-browser, balance, rendering and audio tests. The optional Pages workflow is described in [the workflow file](.github/workflows/pages.yml).
+
+## Inside the kitchen
+
+- [Recipes](docs/RECIPES.md) and [research](docs/RESEARCH.md) give the background. [Recipes](src/game/recipes.ts), [kitchen instructions](src/game/batches.ts), [waves](src/game/stages.ts) and [boss encounters](src/game/bosses/encounters.ts) are the live data.
+- The [simulation](src/game/run.ts) uses spatial hashing and object pools. The [renderer](src/game/render.ts) layers floor lighting, shadows, attack warnings, animated actors and particles. [Design notes](docs/DESIGN.md) describe the systems.
+- [Gameplay sprites](src/gfx/art) and [cooking demonstrations](src/gfx/cooking) are drawn in TypeScript. The [art guide](docs/ART_GUIDE.md) covers the painter. The [illustration credits](docs/credits/illustration.md) list the painted menus, portraits, dishes, record sleeves and their prompts.
+- The [audio engine](src/audio) sequences the score in a worker. It combines recorded instruments with synthesized fallbacks, 83 sound effects and 26 character voices. [Music notes](docs/MUSIC.md) cover the instruments and arrangements.
+
+![Il giradischi showing the soundtrack and its illustrated record sleeve](docs/screenshots/jukebox.jpg)
 
 ## Credits
-Design, code, art, arrangements and research by Claude (Anthropic) for this repository.
-Fonts: Lobster, Lilita One, Playfair Display — SIL Open Font License.
 
-**Music**: Italian classics in the public domain, arranged for this game:
-- Title: Funiculì, Funiculà, Luigi Denza (1880)
-- Menus: Santa Lucia, Teodoro Cottrau (1849). It replaces *'O sole mio*, whose music may still be protected
-  in the EU until 2042 (a co-composer recognised in Italy died in 1972).
-- La Cucina (Pomodoro, Carbonara, Amatriciana, Panettone): Anvil Chorus (Il trovatore), Giuseppe Verdi (1853)
-- La Trattoria (Alfredo, Cacio e Pepe, Ragù, Cannoli): Brindisi “Libiamo ne' lieti calici” (La traviata), Giuseppe Verdi (1853)
-- I Vicoli di Napoli (Margherita, Marinara, Diavola, Pesto, Vongole): La Danza, with the traditional Tarantella Napoletana, Gioachino Rossini (1835)
-- La Food Court (the finale): Torna a Surriento, Ernesto De Curtis (1902)
-- Bosses: Galop from the William Tell Overture, Gioachino Rossini (1829)
-- Final boss: Dies irae (Messa da Requiem), Giuseppe Verdi (1874)
-- Victory: Triumphal March (Aida), Giuseppe Verdi (1871)
-- Game over: “Vesti la giubba” (Pagliacci), Ruggero Leoncavallo (1892)
+The original repository credits Claude (Anthropic) for the initial design, implementation, art, arrangements and research. The expanded game, original scores, new gameplay art, interface, audio work and tests were developed with OpenAI Codex. The illustrated key art and atlas sheets were made with OpenAI ImageGen. Lobster, Lilita One and Playfair Display use the SIL Open Font License.
+
+The 32 new pieces include [14 dish themes and a closing toast](docs/music/ricettario.md) and [17 character pieces](docs/music/rivali.md). The ten classical arrangements draw on these works.
+
+| Cue | Work |
+| --- | --- |
+| Title | *Funiculì, Funiculà*, Luigi Denza (1880) |
+| Menus | *Santa Lucia*, Teodoro Cottrau (1849) |
+| La Cucina | Anvil Chorus from *Il trovatore*, Giuseppe Verdi (1853) |
+| La Trattoria | Brindisi from *La traviata*, Giuseppe Verdi (1853) |
+| I Vicoli di Napoli | *La danza*, Gioachino Rossini (1835), and the traditional Tarantella Napoletana |
+| Food Court | *Torna a Surriento*, Ernesto De Curtis (1902) |
+| Lo Scatolone | Galop from the *William Tell* overture, Gioachino Rossini (1829) |
+| Food Court finale | *Dies irae* from *Messa da Requiem*, Giuseppe Verdi (1874) |
+| Victory | Triumphal March from *Aida*, Giuseppe Verdi (1871) |
+| Game over | “Vesti la giubba” from *Pagliacci*, Ruggero Leoncavallo (1892) |
 
 **Recorded instruments** (edited: trimmed, pitched, looped, level-matched, re-encoded as MP3; details in
 [docs/credits/music-samples.md](docs/credits/music-samples.md)):
@@ -158,16 +141,8 @@ this game; details per sound in [docs/credits/sfx.md](docs/credits/sfx.md):
 - FreePats World Percussion by Xavimart, Gonzalo and Roberto (http://freepats.zenvoid.org/), CC0 1.0.
 - SFX Kit by Wyzowl (https://huggingface.co/datasets/wyzowl/sfx-kit), CC0 1.0.
 
-**Before any release** (this build is a prototype; its audio is meant to be replaced):
-- Nobody has listened to the new menu arrangement (*Santa Lucia*): it was checked by measurement only
-  ([docs/music/menu.md](docs/music/menu.md)).
-- The Sonatina Symphonic Orchestra files (CC Sampling Plus 1.0, 27 of the 54 instrument sets: strings, winds,
-  brass, chorus, organ, harp, mallets, timpani, tam-tam, and the suspended-cymbal roll in `cymbal.mp3`, variant 1;
-  that set's strokes are VCSL's) may be used in the game, commercially too, but the sample files themselves may
-  only be redistributed as they are noncommercially, and they may not be used to advertise anything other than
-  the game.
-- Files under CC BY-SA 3.0 (horn section, orchestra hit) must stay under that license when shared.
-- Some harmonisations (La Danza, the game-over intro) follow modern published arrangements rather than the
-  composers' own scores; check them against a public-domain edition.
+### Sample licences
+
+Keep the attribution and licence files with any redistribution. Review [the instrument-by-instrument notices](docs/credits/music-samples.md) before sharing samples separately or planning a commercial release. In particular, the inherited Sonatina material includes CC Sampling Plus 1.0 sources. The horn section and orchestra hit retain CC BY-SA 3.0.
 
 No pineapples were harmed. Several were deeply offended.
