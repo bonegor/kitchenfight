@@ -27,6 +27,8 @@ export type MusicId =
   | 'diavola' // Rosso vivo
   | 'ragu' // Quattro ore a Bologna
   | 'pesto' // Verde mortaio
+  | 'cannoli' // Festa di ricotta
+  | 'panettone' // La notte dei canditi
   | 'kitchen' // La Cucina
   | 'trattoria' // La Trattoria
   | 'streets' // I Vicoli di Napoli

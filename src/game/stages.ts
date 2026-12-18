@@ -913,7 +913,7 @@ const SPECS: StageSpec[] = [
   },
   // ------------------------------------------------------------------ I Dolci
   {
-    score: ['dolci', 'mare', 'streets'],
+    score: ['cannoli', 'mare', 'dolci'],
     id: 'cannoli', env: 'trattoria', tier: 'T4', bosses: ['b_panna', 'b_campanile', 'b_cannolo'], bossHpMul: [0.68, 0.95, 0.7], bossDmgMul: [0.85, 1, 1], rateMul: 0.92, unlock: { anyOf: ['marinara', 'cacioepepe'] }, accent: '#e8a0b8',
     variant: { label: 'Palermo pasticceria, Carnival', tint: '#fff0f2', darkness: 0.05, darkColor: '#2a1420', vignette: 0.3, particles: 'confetti', decor: 'pasticceria' },
     minutes: [
@@ -954,7 +954,7 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
-    score: ['dolci', 'trattoria', 'kitchen'],
+    score: ['panettone', 'dolci', 'kitchen'],
     id: 'panettone', env: 'kitchen', tier: 'T5', bosses: ['b_scatolone', 'b_influencer', 'b_panettone'], bossHpMul: [0.6, 0.75, 0.85], rateMul: 1.5, speedMul: 1.3, unlock: { anyOf: ['cannoli', 'pesto'] }, accent: '#e8b04a',
     variant: { label: 'Milan, Christmas Eve', tint: '#e6ecff', darkness: 0.4, darkColor: '#0c1430', vignette: 0.45, particles: 'snow', decor: 'natale' },
     minutes: [

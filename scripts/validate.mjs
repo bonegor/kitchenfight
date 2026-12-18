@@ -33,6 +33,8 @@ const res = await page.evaluate(async () => {
   const { audio } = await import('/src/audio/audio.ts');
   const { SONGS } = await import('/src/audio/songs/index.ts');
   const { MUSIC_PIECES } = await import('/src/audio/musiccredits.ts');
+  const { compileSong } = await import('/src/audio/sequencer.ts');
+  const { INSTRUMENTS } = await import('/src/audio/instruments.ts');
   const { BOSS_PROJECTILES } = await import('/src/game/bosses/index.ts');
   const { envForStage, variantSprites } = await import('/src/gfx/envvariants.ts');
   const { PLACEHOLDER_IDS } = await import('/src/gfx/art/placeholders.ts');
@@ -127,10 +129,29 @@ const res = await page.evaluate(async () => {
       }
     } finally { audio.sfx = original; }
   }
-  for (const id of Object.keys(SONGS)) {
+  for (const [id, song] of Object.entries(SONGS)) {
     if (MUSIC_PIECES.filter(p => p.id === id).length !== 1) problems.push(`Invalid music credits for ${id}`);
+    if (song.id !== id) problems.push(`Mismatched song id for ${id}`);
+    for (const channel of Object.values(song.channels)) {
+      if (!INSTRUMENTS[channel.inst]) problems.push(id + ': unknown instrument ' + channel.inst);
+    }
+    // Validate the written score, including rests and bar lines, without
+    // having to synthesise the entire soundtrack in a browser smoke test.
+    const part = ch => INSTRUMENTS[song.channels[ch].inst];
+    const score = compileSong(song, {
+      gate: ch => part(ch)?.gate ?? 0.9,
+      plucked: ch => ['pluck', 'perc'].includes(part(ch)?.kind),
+    });
+    problems.push(...score.warnings);
+    if (!score.events.length || score.events.some(e => !Number.isFinite(e.t + e.d + e.m + e.v) || e.d <= 0))
+      problems.push(id + ': missing or invalid musical notes');
+    if (song.loopFrom !== null && !(score.loopEnd > score.loopStart && score.loopStart >= 0))
+      problems.push(id + ': invalid repeat points');
   }
-  for (const p of MUSIC_PIECES) if (!SONGS[p.id]) problems.push(`Missing track ${p.id}`);
+  for (const p of MUSIC_PIECES) {
+    if (!SONGS[p.id]) problems.push(`Missing track ${p.id}`);
+    if (p.dish && !DISHES.some(dish => dish.id === p.dish)) problems.push('Missing sleeve for ' + p.id);
+  }
   // Keep the new drop local when the room fills up. Collecting something
   // else in the same update can leave a dead pickup in the array until sweep.
   {
@@ -281,6 +302,9 @@ const res = await page.evaluate(async () => {
     if (!envForStage(st)) problems.push(`${st.id}: env ${st.env} missing`);
   }
   for (const dish of DISHES) {
+    const theme = MUSIC_PIECES.filter(p => p.dish === dish.id);
+    if (theme.length !== 1 || theme[0].id !== dish.score[0] || !theme[0].piece?.trim())
+      problems.push(dish.id + ': must open with its own credited theme');
     const r = RECIPES.find(r => r.id === dish.recipe);
     const batch = BATCHES[dish.recipe];
     if (!r || !batch?.makes || !batch.sources?.length || !batch.pantry || batch.steps.length < 3 || batch.steps.some(s => s.length < 20)) {

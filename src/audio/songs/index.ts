@@ -15,6 +15,8 @@ import { marinara } from './marinara';
 import { diavola } from './diavola';
 import { ragu } from './ragu';
 import { pesto } from './pesto';
+import { cannoli } from './cannoli';
+import { panettone } from './panettone';
 import { kitchen } from './kitchen';
 import { trattoria } from './trattoria';
 import { streets } from './streets';
@@ -39,6 +41,8 @@ export const SONGS: Record<MusicId, SongDef> = {
   diavola,
   ragu,
   pesto,
+  cannoli,
+  panettone,
   kitchen,
   trattoria,
   streets,
