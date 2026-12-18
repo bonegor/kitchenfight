@@ -19,6 +19,9 @@ export type MusicId =
   | 'dolci' // L’ultimo caffè
   | 'romano' // Fuori dal fuoco
   | 'mare' // Vento di mare
+  | 'alfredo' // Nastro di seta
+  | 'amatriciana' // La padella rossa
+  | 'cacioepepe' // Tre grani di pepe
   | 'kitchen' // La Cucina
   | 'trattoria' // La Trattoria
   | 'streets' // I Vicoli di Napoli

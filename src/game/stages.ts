@@ -545,7 +545,7 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
-    score: ['trattoria', 'romano', 'kitchen'],
+    score: ['alfredo', 'trattoria', 'romano'],
     id: 'alfredo', env: 'trattoria', tier: 'T3', bosses: ['b_microonde', 'b_panna', 'b_alfredo'], bossHpMul: [1.25, 1.1, 1.2], unlock: { anyOf: ['carbonara'] }, accent: '#e9c46a',
     variant: { label: 'lunch', tint: '#fffaf0', darkness: 0.04, darkColor: '#2a1a12', vignette: 0.25, particles: 'dust', decor: 'lemons' },
     minutes: [
@@ -587,7 +587,7 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
-    score: ['kitchen', 'romano', 'pomodoro'],
+    score: ['amatriciana', 'kitchen', 'pomodoro'],
     id: 'amatriciana', env: 'kitchen', tier: 'T3', bosses: ['b_scatolone', 'b_influencer', 'b_aglio'], bossHpMul: [1.25, 0.9, 0.95], bossDmgMul: [1, 1, 0.8], rateMul: 1.2, unlock: { anyOf: ['carbonara'] }, accent: '#c8321e',
     variant: { label: 'evening', tint: '#ffd6a8', darkness: 0.46, darkColor: '#2a120a', vignette: 0.45, particles: 'embers', decor: 'embers' },
     minutes: [
@@ -627,7 +627,7 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
-    score: ['romano', 'trattoria', 'streets'],
+    score: ['cacioepepe', 'romano', 'streets'],
     id: 'cacioepepe', env: 'trattoria', tier: 'T4', bosses: ['b_influencer', 'b_alfredo', 'b_burro'], bossHpMul: [1, 1, 0.85], bossDmgMul: [1, 1, 0.8], rateMul: 1.2, unlock: { anyOf: ['alfredo', 'amatriciana'] }, accent: '#cfc2a0',
     variant: { label: 'late night', tint: '#ffe0c0', darkness: 0.6, darkColor: '#1a0c18', vignette: 0.5, particles: 'dust', decor: 'osteria' },
     minutes: [

@@ -5,10 +5,8 @@ import { formatTime } from '../core/math';
 import { dishPainting, glyph } from './art';
 import { h } from './dom';
 
-const SLEEVES: Record<MusicId, string> = {
-  title: 'margherita', menu: 'ricettario', pomodoro: 'pomodoro', dolci: 'tiramisu',
-  romano: 'cacioepepe',
-  mare: 'vongole',
+const SLEEVES: Partial<Record<MusicId, string>> = {
+  title: 'margherita', menu: 'ricettario',
   kitchen: 'carbonara', trattoria: 'ragu', streets: 'vongole', foodcourt: 'foodcourt',
   boss: 'diavola', finalboss: 'amatriciana', victory: 'panettone', gameover: 'cannoli',
 };
@@ -113,7 +111,7 @@ export function jukebox(back: () => void, muted: boolean, settings: (index: numb
     credit.textContent = track.composer + ' · ' + track.year;
     place.textContent = num(i) + '  /  ' + track.where;
     label.textContent = num(i);
-    album.replaceChildren(dishPainting(SLEEVES[track.id], track.where), h('b', {}, 'Kitchen Fight!'));
+    album.replaceChildren(dishPainting(track.dish ?? SLEEVES[track.id] ?? 'ricettario', track.where), h('b', {}, 'Kitchen Fight!'));
     if (!audio.supported) return;
     if (!opening && audio.musicStatus()?.id !== track.id) audio.stopMusic(0.23);
     audio.playMusic(track.id, { fade: 0.18, restart: !opening });

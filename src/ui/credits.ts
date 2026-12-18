@@ -23,8 +23,9 @@ function kitchen() {
 }
 
 function soundtrack(play: (i: number, button: HTMLButtonElement) => void) {
+  const originals = MUSIC_PIECES.filter(p => p.dish).length;
   return h('div', { class: 'credit-score' },
-    h('p', {}, 'Four original pieces and ten arrangements. Pick a record to listen.'),
+    h('p', {}, originals + ' original pieces and ' + (MUSIC_PIECES.length - originals) + ' arrangements. Pick a record to listen.'),
     h('div', { class: 'credit-tracks' }, MUSIC_PIECES.map((track, i) => {
       const row = h('button', { type: 'button', 'data-nav': '', 'data-piece': track.id,
         'aria-label': 'Play ' + track.piece + ' by ' + track.composer },

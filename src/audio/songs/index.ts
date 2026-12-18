@@ -7,6 +7,9 @@ import { pomodoro } from './pomodoro';
 import { dolci } from './dolci';
 import { romano } from './romano';
 import { mare } from './mare';
+import { alfredo } from './alfredo';
+import { amatriciana } from './amatriciana';
+import { cacioepepe } from './cacioepepe';
 import { kitchen } from './kitchen';
 import { trattoria } from './trattoria';
 import { streets } from './streets';
@@ -23,6 +26,9 @@ export const SONGS: Record<MusicId, SongDef> = {
   dolci,
   romano,
   mare,
+  alfredo,
+  amatriciana,
+  cacioepepe,
   kitchen,
   trattoria,
   streets,

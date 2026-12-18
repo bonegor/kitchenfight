@@ -13,17 +13,22 @@ export interface PieceCredit {
   piece: string;
   composer: string;
   year: number;
-  /** a caveat shown with the credit */
+  /** A description or caveat shown with the credit. */
   note?: string;
+  /** The recipe this music was written for, also painted on the sleeve. */
+  dish?: string;
 }
 
 export const MUSIC_PIECES: readonly PieceCredit[] = [
   { id: 'title', where: 'Title', piece: 'Funiculì, Funiculà', composer: 'Luigi Denza', year: 1880 },
   { id: 'menu', where: 'Menus', piece: 'Santa Lucia', composer: 'Teodoro Cottrau', year: 1849 },
-  { id: 'pomodoro', where: 'Pomodoro', piece: 'Sugo in fuga', composer: 'Kitchen Fight', year: 2026, note: 'Original tarantella' },
-  { id: 'dolci', where: 'Desserts', piece: 'L’ultimo caffè', composer: 'Kitchen Fight', year: 2026, note: 'Original café waltz' },
-  { id: 'romano', where: 'Roman pasta', piece: 'Fuori dal fuoco', composer: 'Kitchen Fight', year: 2026, note: 'Original two-step' },
-  { id: 'mare', where: 'By the sea', piece: 'Vento di mare', composer: 'Kitchen Fight', year: 2026, note: 'Original in 12/8' },
+  { id: 'pomodoro', where: 'Pomodoro', piece: 'Sugo in fuga', composer: 'Kitchen Fight', year: 2026, note: 'Tarantella', dish: 'pomodoro' },
+  { id: 'romano', where: 'Carbonara', piece: 'Fuori dal fuoco', composer: 'Kitchen Fight', year: 2026, note: 'Roman two-step', dish: 'carbonara' },
+  { id: 'alfredo', where: 'Alfredo', piece: 'Nastro di seta', composer: 'Kitchen Fight', year: 2026, note: 'Chamber waltz', dish: 'alfredo' },
+  { id: 'amatriciana', where: 'Amatriciana', piece: 'La padella rossa', composer: 'Kitchen Fight', year: 2026, note: 'Dance in 6/8', dish: 'amatriciana' },
+  { id: 'cacioepepe', where: 'Cacio e pepe', piece: 'Tre grani di pepe', composer: 'Kitchen Fight', year: 2026, note: 'Scherzo in 5/8', dish: 'cacioepepe' },
+  { id: 'mare', where: 'Vongole', piece: 'Vento di mare', composer: 'Kitchen Fight', year: 2026, note: 'Sea air in 12/8', dish: 'vongole' },
+  { id: 'dolci', where: 'Tiramisù', piece: 'L’ultimo caffè', composer: 'Kitchen Fight', year: 2026, note: 'Café waltz', dish: 'tiramisu' },
   { id: 'kitchen', where: 'La Cucina', piece: 'Anvil Chorus (Il trovatore)', composer: 'Giuseppe Verdi', year: 1853 },
   { id: 'trattoria', where: 'La Trattoria', piece: "Brindisi “Libiamo ne' lieti calici” (La traviata)", composer: 'Giuseppe Verdi', year: 1853 },
   { id: 'streets', where: 'I Vicoli di Napoli', piece: 'La Danza, with the traditional Tarantella Napoletana', composer: 'Gioachino Rossini', year: 1835 },
