@@ -90,13 +90,17 @@ export const ELITE_DMG = 1.5;
 /** The garlic's aura: everything near it acts this much faster (walks, shoots, leaps). */
 export const GARLIC_BUFF = 1.35;
 
+/** Wind up during the last part of the existing cooldown, then recover.
+ * The spill or garlic pulse happens on the third drawing. */
+export const POUR = { wind: .32, follow: .24 };
+
 /**
  * The devourer (La Pentola Unica) grows with every crime it swallows: ×scale in size up to maxScale,
  * ×hp in health, ×dmg in damage. Its touch does not grow (dmg 1): it is a heavy body, and a heavy
  * body needs five touches to bring down a chef with no pantry at any size (the hit-size rule in
  * stages.ts checks touchGrowth); a fed pot is wider and tougher, not harder-hitting.
  */
-export const DEVOUR = { scale: 1.1, maxScale: 1.9, hp: 1.25, dmg: 1 };
+export const DEVOUR = { scale: 1.1, maxScale: 1.9, hp: 1.25, dmg: 1, bite: .46 };
 /** A swarm pick spawns this many of its kind at once (min, max; Director.update). */
 export const SWARM_CLUMP: [number, number] = [2, 3];
 /**

@@ -43,6 +43,7 @@
  *                                          pesto), broken floret chunks on stubs of stalk and loose buds (enemy hazard
  *                                          'floret'; drawn scaled to the hazard radius at ~0.92 alpha).
  */
+import { splatter, trickle } from './pour';
 import { thrower, windUp, type ThrowPose } from './throws';
 import {
   Ctx, Pt, INK, shape, group, ellipsePath, circlePath, polyPath, smoothPath, line, inkLine, legs, eye, brow,
@@ -180,14 +181,22 @@ function butterKnife(ctx: Ctx, x: number, y: number, ang: number) {
   });
 }
 
-function drawBurro(ctx: Ctx, f: number) {
+function drawBurro(ctx: Ctx, f: number, spill = false) {
   const { s, c: co } = cyc(f);
   const L = -12, R = 6, T = -24, B = 6.6, DX = 7, DY = -5;
 
   // --- the knife, hidden behind its back (far hand), sways with the step
-  const kx = -15.0, ky = -2.6 + Math.abs(s) * 0.4;
+  const kx = spill ? [-17,-19,-18,-17][f] : -15;
+  const ky = spill ? [-11,-8,-2,-3][f] : -2.6 + Math.abs(s) * .4;
   hoseArm(ctx, -9.5, -8.6, kx + 0.4, ky + 0.6, { thick: 2.0, hand: '' });
-  butterKnife(ctx, kx, ky, -0.12 + s * 0.05);
+  const angle = spill ? [-.41,-1.47,-2.62,-1.27][f] : -.12 + s * .05;
+  butterKnife(ctx, kx, ky, angle);
+  if (spill) {
+    // Melt runs off the blunt end as it scrapes a pat onto the tile.
+    const tx = kx + Math.sin(angle)*16, ty = ky - Math.cos(angle)*16;
+    if (f < 2) trickle(ctx, [[tx,ty],[tx+.35,ty+2],[tx+1,ty+5+f*7]], '#ffe473', 2.45);
+    splatter(ctx, f, -23.8, 12.5, '#ffe473', 1.04);
+  }
   mitt(ctx, kx + 0.2, ky + 0.8, 2.3);
 
   // --- tiptoe legs (sneaky)
@@ -216,7 +225,7 @@ function drawBurro(ctx: Ctx, f: number) {
   line(ctx, [[R, T + 1.5], [R, B - 1]], 0.75, BUT_LN, false, 0.7);
 
   // --- melting top: golden, glossy melt pooling on top and running over the front lip
-  const dl = [0, 1.2, 2.2, 1.0][f];
+  const dl = (spill ? [2,3.8,6.1,3] : [0,1.2,2.2,1])[f];
   const lip = T + 1.2;
   const melt = (c: Ctx) => {
     c.moveTo(L - 0.9, lip);
@@ -334,11 +343,12 @@ function drawBurro(ctx: Ctx, f: number) {
     line(ctx, top, 0.8, '#fffbe8', false, 0.9);
   });
   // --- near arm: an innocent little wave
-  const wx = 16.8 + s * 0.6, wy = -7.2 + co * 0.6;
+  const wx = spill ? 17 + co : 16.8 + s * .6, wy = spill ? [-11,-14,-2,-4][f] : -7.2 + co * .6;
   hoseArm(ctx, 10.2, -5.8, wx, wy, { thick: 2.0, bend: -0.2, handR: 2.4 });
 }
 
 enemySprite('burro', 46, 52, 36, drawBurro);
+enemySprite('burro.attack', 84, 64, 41, (c, f) => drawBurro(c, f, true));
 
 // ===========================================================================
 // 2. FUNGHI ABUSIVI — r13. Three brown button mushrooms grown from one clump:

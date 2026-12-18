@@ -364,6 +364,7 @@ export class Run {
     e.bossT = 0;
     e.bossAttack = '';
     e.signal = null;
+    e.meal = undefined;
     e.attackPose = 0;
     e.telegraph = 0;
     e.buff = 0;

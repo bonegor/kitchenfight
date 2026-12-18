@@ -26,6 +26,7 @@
  * (paler, smaller, more skin flaps; peel2 cries onion tears). Optional: swap by remaining layers.
  * pepperoni is a flyer: its lowest pixel is ~y=+7.5, so a ground shadow at y≈+r reads as altitude.
  */
+import { splatter, trickle } from './pour';
 import { thrower, windUp, type ThrowPose } from './throws';
 import { defineSprite } from '../sprites';
 import {
@@ -524,11 +525,12 @@ function tierPath(c: Ctx, cx: number, cy: number, rx: number, ry: number, bumps:
 }
 
 /** A copper ladle left tipped over, with cream running off the lip. */
-function creamLadle(ctx: Ctx, f: number, x: number, y: number) {
+function creamLadle(ctx: Ctx, f: number, x: number, y: number, pouring: boolean) {
   const sway = [0, 0.15, 0.03, -0.07][f];
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(-0.15 + sway);
+  const tilt = pouring ? [.17, -.34, -.63, -.11][f] : -.15 + sway;
+  ctx.rotate(tilt);
   inkLine(ctx, [[0, 4], [0, -9], [-2.5, -12.7]], 2.45, '#cd7332', true, 1.15);
   line(ctx, [[-0.65, -2.6], [-0.65, -8.7]], 0.55, '#ffdc87');
   ctx.translate(-2.6, -13.1);
@@ -545,17 +547,24 @@ function creamLadle(ctx: Ctx, f: number, x: number, y: number) {
     c.bezierCurveTo(-4.8, -3.2, 1.7, -4.4, 3.8, -.6);
     c.quadraticCurveTo(1.7, 1.3, -4.9, -.6);
   }, { fill: CREAM, ink: .62, shadow: 'none' });
-  const length = [4.1, 5.4, 7.3, 3.1][f];
+  const length = pouring ? 2 : [4.1, 5.4, 7.3, 3.1][f];
   shape(ctx, c => dropPath(c, -4.9, -1.2, length, 2.3), {
     fill: CREAM, ink: .7, shadow: CREAM_SH, shadowOffset: [-.6,-.6],
     gloss: [{ x: -5.3, y: length - 2.3, rx: .45, ry: .7, alpha: 1 }],
   });
   ctx.restore();
+  if (pouring) {
+    const sx = x - 7.5 * Math.cos(tilt) + 13.7 * Math.sin(tilt);
+    const sy = y - 7.5 * Math.sin(tilt) - 13.7 * Math.cos(tilt);
+    const end = [-14, 3, 13, -3][f];
+    trickle(ctx, [[sx, sy], [sx-1, (end+sy)/2], [f === 2 ? -24 : sx, end]], CREAM, [2,3.2,3.8,1.8][f]);
+    splatter(ctx, f, -24, 13, CREAM, .91);
+  }
   glove(ctx, x, y, 3.35, -2.7, '#c7efff', '#638fce');
   for (const q of [-1, .6]) line(ctx, [[x-3, y+q], [x-1.6, y+q-.3]], .58, '#314574');
 }
 
-function drawPanna(ctx: Ctx, f: number) {
+function drawPanna(ctx: Ctx, f: number, spill = false) {
   const ph = (f / 4) * TAU;
   const wob = Math.sin(ph);
   const sx = 1 + wob * 0.035, sy = 1 - wob * 0.035;
@@ -572,9 +581,10 @@ function drawPanna(ctx: Ctx, f: number) {
   }, { fill: '#fff3dc', ink: 1.5, shadow: CREAM_SH, shadowOffset: [-1.0, -1.4], gloss: [{ x: -14.6, y: 12.4, rx: 3.2, ry: 0.7, alpha: 0.95 }, { x: 15.4, y: 12.0, rx: 1.6, ry: 0.5, alpha: 0.8 }] });
 
   const swing = [0, 1, 0, -1][f], stride = [1, 0, -1, 0][f];
-  const gripX = -16.3 + swing * 1.4, gripY = -1.6 + stride * 1.75;
+  const gripX = spill ? [-17, -16, -14, -15][f] : -16.3 + swing * 1.4;
+  const gripY = spill ? [-7, -4, 1, -3][f] : -1.6 + stride * 1.75;
   inkLine(ctx, [[-10, 0], [-14.2, 2.8], [gripX, gripY]], 2.6, '#4073c6', true, 1.1);
-  const fistY = -3.2 - stride * 1.7;
+  const fistY = spill ? [-3, -8, -9, -6][f] : -3.2 - stride * 1.7;
   inkLine(ctx, [[10, -1], [16, 2.2 + swing * .7], [18, fistY]], 2.4, '#4678c8', true, 1.1);
   glove(ctx, 17.4 - swing, fistY, 3.5, -1.48, '#cef2ff', '#628aca');
   ball(ctx, 15.2 - swing, fistY+.4, 1.6, '#c7efff', '#6998d6', .8);
@@ -625,7 +635,7 @@ function drawPanna(ctx: Ctx, f: number) {
   });
   shape(ctx, t3, { ...tierStyle(-5.6 * sx, Y(-12), ), ink: 1.1, inkColor: '#b89466' });
 
-  creamLadle(ctx, f, gripX, gripY);
+  creamLadle(ctx, f, gripX, gripY, spill);
 
   // face: smug-angry
   const fx = 1.8 * sx, fy = Y(-2.4);
@@ -654,7 +664,7 @@ function drawPanna(ctx: Ctx, f: number) {
   // milk-carton helmet (gable top), jauntily tilted
   ctx.save();
   ctx.translate(0.6 * sx, Y(-12.4));
-  ctx.rotate(0.12 + wob * 0.03);
+  ctx.rotate(spill ? [.07, .16, .37, .22][f] : .12 + wob * .03);
   const front: Pt[] = [[-7.4, 2.2], [-7.6, -7.2], [5.6, -7.6], [5.8, 1.6]];
   const side: Pt[] = [[5.8, 1.6], [5.6, -7.6], [9.6, -9.8], [9.8, -0.6]];
   const gable: Pt[] = [[-7.6, -7.2], [-1.0, -13.2], [5.6, -7.6]];
@@ -696,6 +706,7 @@ function drawPanna(ctx: Ctx, f: number) {
 }
 
 reg('panna', 64, 56, 33, 36, drawPanna);
+reg('panna.attack', 84, 68, 49, 42, (c, f) => drawPanna(c, f, true));
 
 // ===========================================================================
 // 4. FORBICI FURIOSE — r13. Kitchen scissors on finger-loop feet; the blades
@@ -1277,11 +1288,27 @@ function stinkWisp(ctx: Ctx, x: number, y: number, len: number, phase: number, d
   line(ctx, pts, 1.5, STINK, true, 0.85);
 }
 
-function drawAglio(ctx: Ctx, f: number) {
+function drawAglio(ctx: Ctx, f: number, call = false) {
   const ph = (f / 4) * TAU;
+  const energy = call ? [0, .35, 1, .77][f] : 0;
+  if (call) {
+    for (const dir of [-1, 1]) {
+      const px = dir * (13 + f*3), py = -8 - f*2;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(dir, 1);
+      const h = 4 + energy * 9;
+      // Two upward chevrons repeat the colour of the buff wave.
+      for (let j = 0; j < 2; j++) {
+        const y = h * (.4 - j * .54);
+        inkLine(ctx, [[-3.4, y], [0, y-3.6], [3.4, y]], 1.65 + energy, '#b8ff53', false, 1.12);
+      }
+      ctx.restore();
+    }
+  }
   // stink wisps (behind)
-  stinkWisp(ctx, -13.2, -11, 13, ph, -1);
-  stinkWisp(ctx, 14.6, -12, 13, ph + 2, 1);
+  stinkWisp(ctx, -13.2, -11, 13 + energy * 7, ph, -1);
+  stinkWisp(ctx, 14.6, -12, 13 + energy * 7, ph + 2, 1);
   stinkWisp(ctx, -9.4, -22, 7, ph + 4, -1);
 
   legs(ctx, 0, 8.0, f, { len: 3.9, spread: 7.4, thick: 2.8, color: '#3a3446', shoe: SHOE, stride: 3 });
@@ -1350,17 +1377,34 @@ function drawAglio(ctx: Ctx, f: number) {
   });
   shape(ctx, (c) => polyPath(c, [[-1.6, -1.8], [2.4, -1.8], [1.8, 1.0], [-1.0, 1.0]]), { fill: TIE, ink: 1.1, shadow: '#9a1d27', shadowOffset: [-0.5, -0.5] });
 
-  // face: smug — half lids, one brow cocked, crooked smirk
-  eyes(ctx, { x: 1.6, y: -12.4, r: 2.75, sp: 6.4, look: [0.38, 0.12], lid: 'half', pupil: 0.56, brow: { ang: 0.3, th: 1.35, dy: 1.3, tiltR: -0.28 } });
-  shape(ctx, (c) => {
-    c.moveTo(-1.2, -6.6);
-    c.quadraticCurveTo(2.6, -5.0, 6.2, -7.8);
-    c.quadraticCurveTo(5.4, -4.6, 2.4, -4.6);
-    c.quadraticCurveTo(-0.4, -4.8, -1.2, -6.6);
-    c.closePath();
-  }, { fill: '#fff8ea', ink: 1.0, shadow: 'none' });
-  line(ctx, [[-1.0, -6.4], [2.6, -5.6], [6.0, -7.6]], 0.45, '#a07a6a', true);
-  line(ctx, [[6.0, -7.7], [7.0, -8.6]], 0.8, INK, false);
+  if (call) {
+    if (f === 2) {
+      for (const x of [-1.6, 4.8]) line(ctx, [[x-2.1, -12], [x, -13.8], [x+2.1, -12]], 1.75, INK, true);
+    } else {
+      eyes(ctx, { x: 1.6, y: -12.4, r: 3.12, sp: 6.4, look: [.18, -.12], lid: 'none',
+        pupil: .53, brow: { ang: .27, th: 1.4, dy: 1.28 } });
+    }
+    for (const side of [-1,1]) {
+      ball(ctx, 1.2 + side*6.4, -6.4, f === 1 ? 3.85 : 2.26, '#fff1de', '#f7c4a4', .87);
+    }
+    const r = [1.73, 1.4, 3.45, 2.63][f];
+    shape(ctx, c => ellipsePath(c, 2.4, -6.1, r, .94 * r), { fill: '#61121c', ink: 1.34, shadow: 'none' });
+    if (f >= 2) {
+      shape(ctx, c => ellipsePath(c, 2.4, -6.1 + r*.5, r*.64, r*.31), { fill: '#ff8b89', ink: 0, shadow: 'none' });
+    }
+  } else {
+    // face: smug — half lids, one brow cocked, crooked smirk
+    eyes(ctx, { x: 1.6, y: -12.4, r: 2.75, sp: 6.4, look: [0.38, 0.12], lid: 'half', pupil: 0.56, brow: { ang: 0.3, th: 1.35, dy: 1.3, tiltR: -0.28 } });
+    shape(ctx, (c) => {
+      c.moveTo(-1.2, -6.6);
+      c.quadraticCurveTo(2.6, -5.0, 6.2, -7.8);
+      c.quadraticCurveTo(5.4, -4.6, 2.4, -4.6);
+      c.quadraticCurveTo(-0.4, -4.8, -1.2, -6.6);
+      c.closePath();
+    }, { fill: '#fff8ea', ink: 1.0, shadow: 'none' });
+    line(ctx, [[-1.0, -6.4], [2.6, -5.6], [6.0, -7.6]], 0.45, '#a07a6a', true);
+    line(ctx, [[6.0, -7.7], [7.0, -8.6]], 0.8, INK, false);
+  }
   ctx.save();
   ctx.globalAlpha = 0.4;
   ctx.fillStyle = '#ef8a8a';
@@ -1371,16 +1415,22 @@ function drawAglio(ctx: Ctx, f: number) {
   ctx.restore();
 
   // near arm: "tsk tsk" finger wag
-  const wag = [0, 1.4, 0, -1.4][f];
-  const hx = 13.6, hy = -5.6;
+  const wag = (call ? [0, -2.4, -.7, 1.4] : [0, 1.4, 0, -1.4])[f];
+  const hx = call ? [12, 11, 14, 16][f] : 13.6, hy = call ? [-2, 1, -12.5, -6.2][f] : -5.6;
   inkLine(ctx, [[7.8, 0.0], [12.6, -0.8], [hx, hy + 1.2]], 3.2, SHIRT, true, 1.1);
   ball(ctx, hx, hy, 2.1, GARLIC, GARLIC_SH, 1.0, 0.5);
-  inkLine(ctx, [[hx + 0.5, hy - 1.2], [hx + 0.6 + wag * 0.7, hy - 5.2]], 1.15, GARLIC, false, 0.85);
+  if (call) {
+    // A little conductor's baton to cue the other intruders.
+    const dx = [6, 8, 3.3, 10.2][f], dy = [-5, -4, -12, -6.4][f];
+    inkLine(ctx, [[hx + .4, hy - 1.6], [hx + dx, hy + dy]], 1.33, '#ffe4aa', false, .86);
+    ball(ctx, hx + dx, hy + dy, 1.91, '#ffdb35', '#cd6e14', .93);
+  } else inkLine(ctx, [[hx + .5, hy - 1.2], [hx + .6 + wag * .7, hy - 5.2]], 1.15, GARLIC, false, .85);
   // a front wisp
   stinkWisp(ctx, 9.6, -22.6, 6, ph + 1, 1);
 }
 
 reg('aglio', 42, 52, 21, 34, drawAglio);
+reg('aglio.attack', 62, 60, 31, 40, (c, f) => drawAglio(c, f, true));
 
 // ===========================================================================
 // 9. BACON ABUSIVO — r13. A wavy strip of streaky bacon "disguised" as

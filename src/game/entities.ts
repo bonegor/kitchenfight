@@ -1,5 +1,5 @@
 /** Runtime entity classes (pooled where it matters). */
-import type { EnemyDef } from './enemies';
+import { DEVOUR, POUR, type EnemyDef } from './enemies';
 import type { BossSignal } from './bosses/signals';
 import type { WeaponInstance } from './weapons';
 
@@ -56,7 +56,9 @@ export class Enemy {
   bossAttack = '';
   signal: BossSignal | null = null;
   attackPose = 0; // >0 shows attack sprite
-  telegraph = 0; // red warning tint
+  telegraph = 0; // seconds of warning left
+  // The target may be back in the pool by the time the pot chews.
+  meal?: { sprite: string; frame: number; x: number; y: number; sx: number; sy: number };
   buff = 0; // speed buff timer (garlic aura)
   /** how much faster it acts while buffed: GARLIC_BUFF, less where the dish's speed factor has used up the room (Run.spawnEnemy) */
   buffMul = 1;
@@ -79,6 +81,17 @@ export class Enemy {
 
   /** A regular jumper has committed to a landing at (ax, ay). */
   get pouncing() { return this.state === 1 && this.def.behavior === 'leaper'; }
+  /** -1 uses the ordinary walk. All poses follow simulation time, including slow, stun and freeze. */
+  kitchenPose() {
+    if (this.state === 99) return -1; // stampede
+    const b = this.def.behavior;
+    if (b === 'devourer') return this.attackPose > 0 ? Math.min(3, Math.floor(4 * (1 - this.attackPose / DEVOUR.bite))) : -1;
+    if (b === 'puddler' || b === 'support') {
+      if (this.attackPose > 0) return this.attackPose > POUR.follow * .5 ? 2 : 3;
+      if (this.timer <= POUR.wind) return this.timer > POUR.wind * .5 ? 0 : 1;
+    }
+    return -1;
+  }
   /** Distance between the two centres that counts as a touch. */
   contactRange(radius: number) { return this.r * 0.85 + radius; }
   /** fired once when the current boss leap lands (cleared by every new leap) */

@@ -477,6 +477,58 @@ const res = await page.evaluate(async () => {
     r.updateShots(time);
     if (land.length !== 1) problems.push('Cleared projectile still landed');
   }
+  // Throws of oil, cream and glaze, the garlic rally and a pot's bite
+  // follow the simulation clock. Verify the gameplay event on the same
+  // frame as contact and keep only a snapshot of a swallowed opponent.
+  for (const def of Object.values(ENEMIES).filter(e => ['puddler','support','devourer'].includes(e.behavior))) {
+    const id = def.sprite+'.attack';
+    need.add(id);
+    if (S.getSprite(id).frames.length !== 4) problems.push(def.id + ': missing kitchen action');
+    for (const hz of [24,60,144]) {
+      const dt = 1/hz;
+      const r = new Run(STAGES[0], CHARACTERS[0], structuredClone(window.__kf.save), {});
+      r.muted = true;
+      const e = r.spawnEnemy(def, -110,0);
+      const snack = r.spawnEnemy(ENEMIES.piselli,-101,1);
+      const xp = e.xp + snack.xp;
+      const originalSize = e.scale;
+      r.grid.insert(snack);
+      e.timer = .48;
+      e.state = 99;
+      if (e.kitchenPose() !== -1) problems.push(def.id + ': gesture during stampede');
+      e.state = 0;
+      e.spawnT = snack.spawnT = 0;
+      const frames = new Set();
+      for (let i=0; i<hz*.88; i++) {
+        const previous = e.kitchenPose();
+        updateEnemy(r,e,dt);
+        const frame = e.kitchenPose();
+        if (frame >= 0) frames.add(frame);
+        if (def.behavior === 'devourer' && i === 0) {
+          r.compact();
+          const replacement = r.spawnEnemy(ENEMIES.bacon, 400,400);
+          r.grid.clear();
+          if (e.meal?.sprite !== ENEMIES.piselli.sprite || e.meal?.x !== -101 || e.xp !== xp || e.scale <= originalSize ||
+            frame !== 0 || replacement !== snack) problems.push('Pot lost its victim or swallowed a reused sprite');
+        }
+        if (frame === 2 && previous !== 2) {
+          if (def.behavior === 'puddler' && (r.areas.length !== 1 || r.areas[0].attacker !== def.id || r.areas[0].life !== def.params.life))
+            problems.push(def.id + ': no spill at contact');
+          if (def.behavior === 'support' && !snack.buff) problems.push('Garlic pulse out of sync');
+        }
+        if (def.behavior === 'puddler' && frame === 1 && r.areas.length) problems.push(def.id + ': early spill');
+        if (frame === 1 && previous !== 1) {
+          e.freeze = 1;
+          const before = e.attackPose + e.timer;
+          r.world.resolve = () => {};
+          r.updateEnemies(dt);
+          if (e.kitchenPose() !== frame || before !== e.attackPose + e.timer) problems.push(def.id + ': frozen action advanced');
+          e.freeze = 0;
+        }
+      }
+      if ([...frames].join() !== '0,1,2,3' || e.kitchenPose() !== -1 || e.meal) problems.push(def.id + ': unfinished action at ' + hz + ' Hz');
+    }
+  }
   // Paint each ground hazard and probe the same ellipse in the physics.
   // Random decal rotations must never turn the collision edge on its side.
   {

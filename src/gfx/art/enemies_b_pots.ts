@@ -197,17 +197,24 @@ function onionRing(ctx: Ctx, x: number, y: number, r: number, rot: number) {
   speckle(ctx, x, y, r * 0.8, r * 0.5, 5, '#c98a3a', 0.35, (x * 13) | 0, 0.8);
 }
 
-function drawPentolaUnica(ctx: Ctx, f: number) {
+function drawPentolaUnica(ctx: Ctx, f: number, bite = false) {
   const { ph, s } = cyc(f);
+  const closed = bite && f >= 2;
 
   // far arm (knife)
-  const kx = -21.4 - s * 0.6, ky = -10.8 + s * 0.8;
+  const kx = bite ? [-24, -23, -18, -21][f] : -21.4 - s * .6;
+  const ky = bite ? [-8, -14, -3, -9][f] : -10.8 + s * .8;
+  ctx.save();
+  ctx.translate(kx, ky);
+  if (bite) ctx.rotate([-.67, -.27, .61, .24][f]);
+  ctx.translate(-kx, -ky);
   shape(ctx, (c) => {
     c.moveTo(kx - 0.6, ky);
     c.lineTo(kx - 1.2, ky - 8.4);
     c.quadraticCurveTo(kx + 1.6, ky - 7, kx + 1, ky);
     c.closePath();
   }, { fill: '#e7ecf3', ink: 1.1, shadow: '#a9b2c3', shadowOffset: [-0.6, -0.4] });
+  ctx.restore();
   hoseArm(ctx, -16.4, -4.6, kx, ky + 1.2, { bend: -0.2, thick: 2.1, handR: 2.7 });
 
   legs(ctx, 0, 11, f, { len: 4.6, spread: 13, thick: 3.1, color: LIMB, shoe: '#2d2422', stride: 4.2 });
@@ -249,10 +256,15 @@ function drawPentolaUnica(ctx: Ctx, f: number) {
   };
   // rim back edge first
   shape(ctx, (c) => ellipsePath(c, 0, -8, 17.2, 4.4), { fill: '#9aa3b5', ink: 2.2, shadow: 'none' });
-  // wooden spoon stuck in the slop
+  // The spoon kicks forward as the jaws snap shut.
+  ctx.save();
+  ctx.translate(-4, -14);
+  if (bite) ctx.rotate([.4, .18, -.4, .16][f]);
+  ctx.translate(4, 14);
   inkLine(ctx, [[-4, -14], [-13.6, -31]], 2.4, '#d9a066', false, 1.2);
   shape(ctx, (c) => ellipsePath(c, -13.9, -31.4, 1.6, 1.2, -1), { fill: '#d9a066', ink: 1, shadow: 'none' });
   line(ctx, [[-5, -16.4], [-12.4, -29.6]], 0.6, '#f6cf98', false, 0.8);
+  ctx.restore();
   group(ctx, [
     { build: slops, style: { fill: CRM, shadow: CRM_SH, shadowOffset: [-1, -1] } },
     { build: mound, style: { fill: CRM, shadow: CRM_SH, shadowOffset: [-2.4, -2.6], gloss: [{ x: -8, y: -16.6, rx: 3, ry: 1.2, rot: -0.4, alpha: 0.8 }] } },
@@ -275,47 +287,76 @@ function drawPentolaUnica(ctx: Ctx, f: number) {
   }
   speckle(ctx, 0, -14, 12, 4, 12, '#5a4030', 0.35, 31, 0.9);
 
-  // the face: greedy & starving
-  eyePair(ctx, 0.6, -1.6, 3.7, { sp: 10.2, look: [0.2, 0.25], near: 1.06, brow: 0.32, browDy: 1.4, browTh: 1.8, lidL: 'none', lidR: 'none', pupil: 0.6 });
-  // huge mouth
-  const mouthP = (c: Ctx) => {
-    c.moveTo(-9.6, 2.6);
-    c.quadraticCurveTo(1, 4.6, 12.2, 2);
-    c.quadraticCurveTo(10.4, 12.4, 1, 12.2);
-    c.quadraticCurveTo(-8.4, 11.6, -9.6, 2.6);
-    c.closePath();
-  };
-  shape(ctx, mouthP, { fill: '#5b1320', ink: 1.6, shadow: 'none' });
-  clipTo(ctx, mouthP, () => {
-    ctx.fillStyle = '#fff8ea';
-    ctx.beginPath();
-    for (let i = 0; i < 7; i++) {
-      const x = -8.6 + i * 3.1;
-      ctx.moveTo(x, 2);
-      ctx.lineTo(x + 1.55, 5.6);
-      ctx.lineTo(x + 3.1, 2);
+  if (closed) {
+    for (const sign of [-1, 1]) {
+      const x = .8 + sign * 6;
+      line(ctx, [[x-2.6, 1.35], [x, -.2], [x+2.6, 1.35]], 1.8, INK, true);
+      shape(ctx, c => ellipsePath(c, .6 + sign*10, 5, f === 2 ? 6.1 : 4.2, f === 2 ? 6 : 4.1),
+        { fill: '#e67e65', shadow: '#c6564c', shadowOffset: [-.5, -2.2], ink: 1.12 });
+      line(ctx, [[x + sign * 3, 2.4], [x + sign * 5, 2.1]], 1, '#ffcda2');
     }
-    ctx.fill();
-    // throat
-    ctx.fillStyle = '#3a0812';
-    ctx.beginPath();
-    ellipsePath(ctx, 1.2, 11, 6, 3);
-    ctx.fill();
-  });
-  // tongue licking the corner
-  shape(ctx, (c) => {
-    c.moveTo(6, 9.4);
-    c.quadraticCurveTo(12.6, 10.4, 13.6, 5.4);
-    c.quadraticCurveTo(15.6, 3.2, 14.6, 1.6);
-    c.quadraticCurveTo(11.6, 3.4, 10.4, 5.4);
-    c.quadraticCurveTo(8.6, 7.4, 4.6, 7.2);
-    c.closePath();
-  }, { fill: '#f0707f', ink: 1.2, shadow: '#c94a5c', shadowOffset: [-0.6, -0.8] });
-  // drool
-  shape(ctx, (c) => dripPath(c, -8.4, 5.6, 1.8, 4.6 + (s + 1) * 1.2), { fill: CRM, ink: 1, shadow: 'none' });
+    const w = f === 2 ? 7.4 : 5.2;
+    line(ctx, [[1-w, 5], [1-w*.51, 6.6], [1, f === 2 ? 6.8 : 8.6], [1+w*.51, 6.6], [1+w, 4.7]], 1.65, INK, true);
+    if (f === 2) {
+      for (const side of [-1,1]) {
+        inkLine(ctx, [[side*18, 8], [side*23.5, 10.2]], 2, '#fff276', false, 1.1);
+        inkLine(ctx, [[side*19, 3], [side*25, 2.6]], 1.6, '#fff276', false, 1.1);
+      }
+    } else puff(ctx, 10, 3, 1.9, '#fff5cb', '#ffe1a3', .9, .8);
+  } else {
+    eyePair(ctx, .6, bite ? -3 : -1.6, bite ? 4.3 : 3.7, { sp: 10.2, look: [.2, .25], near: 1.06, brow: .32,
+      browDy: 1.4, browTh: 1.8, lidL: 'none', lidR: 'none', pupil: bite ? .31 : .6 });
+    ctx.save();
+    if (bite) {
+      ctx.translate(0, -1.75);
+      ctx.scale(f ? 1.05 : 1.16, f ? 1.19 : 1.32);
+    }
+    // huge mouth
+    const mouthP = (c: Ctx) => {
+      c.moveTo(-9.6, 2.6);
+      c.quadraticCurveTo(1, 4.6, 12.2, 2);
+      c.quadraticCurveTo(10.4, 12.4, 1, 12.2);
+      c.quadraticCurveTo(-8.4, 11.6, -9.6, 2.6);
+      c.closePath();
+    };
+    shape(ctx, mouthP, { fill: '#5b1320', ink: 1.6, shadow: 'none' });
+    clipTo(ctx, mouthP, () => {
+      ctx.fillStyle = '#fff8ea';
+      ctx.beginPath();
+      for (let i = 0; i < 7; i++) {
+        const x = -8.6 + i * 3.1;
+        ctx.moveTo(x, 2);
+        ctx.lineTo(x + 1.55, 5.6);
+        ctx.lineTo(x + 3.1, 2);
+      }
+      ctx.fill();
+      // throat
+      ctx.fillStyle = '#3a0812';
+      ctx.beginPath();
+      ellipsePath(ctx, 1.2, 11, 6, 3);
+      ctx.fill();
+    });
+    // tongue licking the corner
+    shape(ctx, (c) => {
+      c.moveTo(6, 9.4);
+      c.quadraticCurveTo(12.6, 10.4, 13.6, 5.4);
+      c.quadraticCurveTo(15.6, 3.2, 14.6, 1.6);
+      c.quadraticCurveTo(11.6, 3.4, 10.4, 5.4);
+      c.quadraticCurveTo(8.6, 7.4, 4.6, 7.2);
+      c.closePath();
+    }, { fill: '#f0707f', ink: 1.2, shadow: '#c94a5c', shadowOffset: [-0.6, -0.8] });
+    // drool
+    shape(ctx, (c) => dripPath(c, -8.4, 5.6, 1.8, 4.6 + (s + 1) * 1.2), { fill: CRM, ink: 1, shadow: 'none' });
+    ctx.restore();
+  }
 
   // near arm with fork raised
-  const hx = 21.2 + s * 0.6, hy = -10.6 - s * 0.8;
+  const hx = bite ? [25, 22, 18, 20][f] : 21.2 + s * .6;
+  const hy = bite ? [-4, -11, 0, -7][f] : -10.6 - s * .8;
+  ctx.save();
+  ctx.translate(hx, hy);
+  if (bite) ctx.rotate([.41, -.32, -.99, -.4][f]);
+  ctx.translate(-hx, -hy);
   line(ctx, [[hx + 0.4, hy], [hx + 0.9, hy - 10]], 2.6, INK);
   line(ctx, [[hx + 0.4, hy], [hx + 0.9, hy - 10]], 1.2, '#e7ecf3');
   shape(ctx, (c) => {
@@ -326,10 +367,12 @@ function drawPentolaUnica(ctx: Ctx, f: number) {
     c.closePath();
   }, { fill: '#e7ecf3', ink: 0.9, shadow: 'none' });
   for (const t of [-1.4, 0.3, 2, 3.4]) line(ctx, [[hx + t, hy - 12.8 - t * 0.12], [hx + t, hy - 16.6 - t * 0.12]], 0.75, INK);
+  ctx.restore();
   hoseArm(ctx, 16.4, -4.6, hx, hy + 1, { bend: 0.2, thick: 2.1, handR: 2.7 });
 }
 
 enemySprite('pentolaunica', 58, 60, 38, drawPentolaUnica);
+enemySprite('pentolaunica.attack', 82, 62, 40, (c, f) => drawPentolaUnica(c, f, true));
 
 // ---------------------------------------------------------------------------
 // 14. SCATOLETTA MALEDETTA — r14. A cursed can of carbonara: rattling,

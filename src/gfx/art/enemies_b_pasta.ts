@@ -2,6 +2,7 @@
  * ENEMIES B — pasta & co: Alfredo il Colloso, Patatine di Pasta, Spaghetti
  * Fantasma, Lasagna Surgelata, Vongola Formaggiosa.
  */
+import { splatter } from './pour';
 import {
   Ctx, Pt, shape, group, line, inkLine, ellipsePath, circlePath, roundRectPath, polyPath,
   smoothPath, blobPath, speckle, glint, legs, eye, brow, shade, rng,
@@ -48,12 +49,26 @@ function ribbon(ctx: Ctx, pts: Pt[], w: number) {
   line(ctx, pts, w * 0.32, '#fff0b8', true, 0.85);
 }
 
-function drawAlfredo(ctx: Ctx, f: number) {
+function drawAlfredo(ctx: Ctx, f: number, spill = false) {
   const { ph, s } = cyc(f);
 
+  // Coil up the two pasta ribbons and slap them against the floor.
+  if (spill) {
+    ctx.save();
+    ctx.translate(0, 16);
+    ctx.scale([1,.95,1.08,1.02][f], [1.035,1.09,.86,.96][f]);
+    ctx.translate(0, -16);
+  }
   // far noodle arm (left), dangling to the floor
-  ribbon(ctx, [[-14.4, -2], [-19.6 - s * 0.8, 2.6], [-21.2 - s, 9.8], [-19.2, 15.2]], 2.6);
-  shape(ctx, (c) => blobPath(c, -18.8, 15.6, 2.6, 1.6, 0.15, 7, 3), { fill: ALF, ink: 1.4, shadow: ALF_SH, shadowOffset: [-0.6, -0.6] });
+  if (spill) {
+    const x = [-20,-18,-25,-23][f], y = [-9,-17,13,9][f];
+    ribbon(ctx, [[-14.4,-2], [-21,2.2], [-24.3,y*.5], [x, y]], 3.2);
+    shape(ctx, c => blobPath(c, x,y,3,2.2,.15,7,3), { fill:ALF, ink:1.2, shadow:ALF_SH, shadowOffset:[-.6,-.6] });
+    splatter(ctx,f,-24,14,ALF,.8);
+  } else {
+    ribbon(ctx, [[-14.4, -2], [-19.6 - s * 0.8, 2.6], [-21.2 - s, 9.8], [-19.2, 15.2]], 2.6);
+    shape(ctx, (c) => blobPath(c, -18.8, 15.6, 2.6, 1.6, 0.15, 7, 3), { fill: ALF, ink: 1.4, shadow: ALF_SH, shadowOffset: [-0.6, -0.6] });
+  }
 
   // body: a sagging, melting heap with a puddle base
   const base: Pt[] = [
@@ -121,6 +136,14 @@ function drawAlfredo(ctx: Ctx, f: number) {
   });
   cheeks(ctx, [[-9.6, 0.6], [11.2, 0.2]], 1.9, 1.1, '#f08a6a', 0.35);
 
+  if (spill) {
+    const x = [23,21,24,21][f], y = [-6,-14,12,8][f];
+    ribbon(ctx, [[13, -2], [20,1], [25.1,y*.56], [x,y], [x-3,y-1.6]], 3.25);
+    shape(ctx, c => dripPath(c, x-1.4,y-.9,2.8,f === 2 ? 3 : 6), { fill: ALF, ink: 1.1, shadow: 'none' });
+    splatter(ctx,f,24,14,ALF,.8);
+    ctx.restore();
+    return;
+  }
   // near noodle arm: long, sticky, reaching for you (the tether)
   const ax = 21.6 + s * 0.8, ay = 9.6 - s * 1.2;
   ribbon(ctx, [[14, -1.4], [18.6, -0.4], [21.4, 3.4 - s * 0.6], [ax + 0.4, ay + 0.6], [ax - 1.6, ay + 2.6], [ax - 2.4, ay + 0.6]], 2.6);
@@ -130,6 +153,7 @@ function drawAlfredo(ctx: Ctx, f: number) {
 }
 
 enemySprite('alfredo', 52, 62, 39, drawAlfredo);
+enemySprite('alfredo.attack', 80, 72, 44, (c, f) => drawAlfredo(c, f, true));
 
 // ---------------------------------------------------------------------------
 // 13. PATATINE DI PASTA — r9. A manic air-fried rigatone chip with a

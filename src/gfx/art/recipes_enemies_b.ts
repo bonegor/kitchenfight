@@ -33,6 +33,7 @@
  *
  * Anchor = centre of the collision circle; feet/base at y ≈ +radius; facing right; no ground shadow.
  */
+import { splatter, trickle } from './pour';
 import { thrower, windUp, type ThrowPose } from './throws';
 import {
   Ctx, Pt, INK, shape, group, line, inkLine, ellipsePath, circlePath, roundRectPath, smoothPath, starPath, speckle, glint,
@@ -198,9 +199,9 @@ function sunflower(ctx: Ctx, x: number, y: number, r: number) {
   ctx.restore();
 }
 
-function drawOlio(ctx: Ctx, f: number) {
+function drawOlio(ctx: Ctx, f: number, spill = false) {
   const { s, c: co } = cyc(f);
-  const tilt = [0, 1.4, 0, -1.4][f];
+  const tilt = (spill ? [-2,1.8,4,1] : [0,1.4,0,-1.4])[f];
 
   legs(ctx, 0, 6.6, f, { len: 3.4, spread: 10, thick: 3, color: LIMB, shoe: SHOE, stride: 4.2 });
 
@@ -318,6 +319,15 @@ function drawOlio(ctx: Ctx, f: number) {
     c.closePath();
   }, { fill: OCAP, ink: 1.1, shadow: 'none' });
 
+  if (spill) {
+    // Oil arcs out of the flip spout, then separates at the neck.
+    const trail: Pt[] = [[3.5,-29.3],[9,-34],[15,-33],[19,-27],[21,-16],[21.5,0],[21,12]];
+    if (f === 3) {
+      trickle(ctx, [[21,-6],[22,0],[21,3]],SEED,1.7);
+      trickle(ctx, [[3.5,-29.3],[6,-30],[9,-28]],SEED,1.6);
+    } else trickle(ctx, trail.slice(0, [3,5,7][f]),SEED,[2,3,3.4][f]);
+    splatter(ctx, f, 21,12, SEED,.85);
+  }
   // oil running down from the cap over the shoulder (animated drip)
   const runLen = [2.6, 3.4, 4.4, 3.2][f];
   inkLine(ctx, [[4.6, -21.4], [8, -19], [10.6, -15.6]], 1.4, SEED, true, 0.75);
@@ -354,11 +364,15 @@ function drawOlio(ctx: Ctx, f: number) {
   glint(ctx, 1.4, -13, 0.9, 0.45, -0.3, 0.9);
 
   // near arm: palm out, "best price, believe me"
-  hoseArm(ctx, 11.8, -3.8, 15.4 + s * 0.5, -8 - Math.abs(s) * 0.8, { bend: 0.45, thick: 1.9, handR: 2.3 });
+  if (spill) {
+    const x = [14,12,11,14][f], y = [-9,-3,-5,-11][f];
+    hoseArm(ctx, 12, -3.8, x,y, { bend: .67, thick: 1.9, handR: 2.82 });
+  } else hoseArm(ctx, 11.8, -3.8, 15.4 + s * .5, -8 - Math.abs(s) * .8, { bend: .45, thick: 1.9, handR: 2.3 });
   ctx.restore();
 }
 
 enemySprite('olio', 44, 54, 38, drawOlio);
+enemySprite('olio.attack', 74, 72, 49, (c, f) => drawOlio(c, f, true));
 
 // ===========================================================================
 // 3. LA FILANTE ABUSIVA — r14. A gooey blob of golden melted pizza cheese:

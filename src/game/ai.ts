@@ -3,7 +3,7 @@
  */
 import type { Run } from './run';
 import type { Enemy } from './entities';
-import { DEVOUR, ENEMIES, LOB_CLOUD_DMG, SHOT_DMG } from './enemies';
+import { DEVOUR, ENEMIES, LOB_CLOUD_DMG, POUR, SHOT_DMG } from './enemies';
 import { TAU } from '../core/math';
 import { BOSS_PATTERNS } from './bosses';
 import { beginDash, dashStep } from './bosses/signals';
@@ -325,6 +325,7 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
       e.timer -= dt;
       if (e.timer <= 0) {
         e.timer = P.interval ?? 2.5;
+        e.attackPose = POUR.follow;
         const px = P.puddleAt ? e.x + P.puddleAt[0] * e.face : e.x;
         const py = P.puddleAt ? e.y + P.puddleAt[1] : e.y + e.r * 0.5;
         hazard(run, P.puddle ?? 'cream', px, py, P.r ?? 26, P.life ?? 5, P.slow ?? .35, 0, e.def.id);
@@ -363,6 +364,7 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
       e.timer -= dt;
       if (e.timer <= 0) {
         e.timer = P.every ?? 1.2;
+        e.attackPose = POUR.follow;
         const r = P.r ?? 110;
         run.enemiesIn(e.x, e.y, r, tmp);
         for (const o of tmp) if (o !== e && !o.boss) o.buff = Math.max(o.buff, (P.every ?? 1.2) + 0.2);
@@ -473,6 +475,7 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
       break;
     }
     case 'devourer': {
+      if (e.attackPose <= 0) e.meal = undefined;
       // hunt the nearest smaller crime and swallow it to grow
       let target: Enemy | null = null;
       if (e.scale < DEVOUR.maxScale) {
@@ -489,6 +492,10 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
         const dd = Math.hypot(dx, dy) || 1;
         steer(e, (dx / dd) * e.speed * 1.2, (dy / dd) * e.speed * 1.2, dt);
         if (dd < e.r + target.r * 0.6) {
+          e.meal = {
+            sprite: target.def.sprite, frame: Math.floor(target.anim) & 3,
+            x: target.x, y: target.y - target.z, sx: target.face * target.scale, sy: target.scale,
+          };
           target.alive = false;
           e.scale = Math.min(DEVOUR.maxScale, e.scale * DEVOUR.scale);
           e.r = e.def.radius * e.scale;
@@ -497,7 +504,7 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
           e.damage *= DEVOUR.dmg;
           e.xp += Math.max(1, target.xp);
           e.squash = 1;
-          e.attackPose = 0.3;
+          e.attackPose = DEVOUR.bite;
           run.fx.burst(e.x, e.y - e.r * 0.5, 8, { color: e.def.juice ?? '#fff', speed: 120, size: 3, life: 0.4 });
           if (Math.random() < 0.3) run.fx.bubble(e, 'GNAM!', -e.r * 2.4, '#fff3d6', 0.9);
           run.sfx('enemy_split', { volume: 0.3, pitch: 0.7 }, e.x);

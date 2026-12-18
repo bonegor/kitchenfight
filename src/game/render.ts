@@ -2,6 +2,7 @@
  * Renderer: draws a Run (world, entities, effects, lighting, post).
  */
 import type { Run } from './run';
+import { DEVOUR } from './enemies';
 import { HAZARD_Y, type Enemy, type Projectile, type Pickup, type Area, type AreaKind } from './entities';
 import { SPILLS, SPILL_RADIUS } from '../gfx/art/spills';
 import type { PropInst } from './world';
@@ -712,7 +713,11 @@ export class Renderer {
     // behaviour-specific key frames (the art has poses for these)
     const charging = def.behavior === 'charger' && (e.state === 1 || e.state === 2);
     const boiling = def.behavior === 'kamikaze' && e.state === 1;
-    if (charging) {
+    const gesture = e.kitchenPose();
+    if (gesture >= 0) {
+      sid += '.attack';
+      frame = gesture;
+    } else if (charging) {
       sid += '.attack';
       frame = e.state === 1 ? (e.timer > (def.params?.windup ?? .5) * .55 ? 0 : 1)
         : e.timer > (def.params?.dashTime ?? .4) * .51 ? 2 : 3;
@@ -762,7 +767,7 @@ export class Renderer {
       scx *= 1 + e.squash * 0.22;
       scy *= 1 - e.squash * 0.18;
     }
-    const moving = !throwing && !charging && !boiling && Math.abs(e.vx) + Math.abs(e.vy) > 8;
+    const moving = !throwing && !charging && !boiling && gesture < 0 && Math.abs(e.vx) + Math.abs(e.vy) > 8;
     const bob = moving && e.z === 0 ? -Math.abs(Math.sin(e.anim * Math.PI * 0.5)) * 1.6 : 0;
     let tilt = moving && !e.boss ? Math.sin(e.anim * Math.PI * 0.5) * 0.06 : 0;
     if (e.pouncing && e.leapT < e.leapDur) {
@@ -830,6 +835,17 @@ export class Renderer {
       drawSpriteCanvas(ctx, s, img, x, y, scx, scy, tilt);
     }
     if (tint || alpha !== 1) ctx.globalAlpha = 1;
+    // Let the player see exactly what just fed the pot, even after its
+    // victim has left the simulation. The bite lands as the jaws close.
+    if (e.meal && gesture >= 0 && gesture < 2 && run.fx.shakeEnabled) {
+      const m = e.meal;
+      const t = clamp(2 * (1 - e.attackPose / DEVOUR.bite), 0, 1);
+      const pull = t * t * (3 - 2 * t);
+      const bite = 1 - t * t;
+      const bx = m.x + (x + 2 * scx - m.x) * pull;
+      const by = m.y + (y + 6 * scy - m.y) * pull - Math.sin(Math.PI * t) * 11;
+      drawSprite(ctx, m.sprite, m.frame, bx, by, m.sx * bite, m.sy * bite, e.face * t * 1.6);
+    }
     // A gingham basket identifies its carrier before the first hit. A
     // short gauge underneath reads independently of the shape of the food.
     if (e.elite && e.spawnT < 0.18) {

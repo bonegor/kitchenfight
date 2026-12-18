@@ -2,6 +2,7 @@
  * ENEMIES B — bar & café crimes: Cappuccino Ritardatario, Frappè Zuccheroso,
  * Glassa Balsamica, Il Telefonino Virale.
  */
+import { splatter, trickle } from './pour';
 import { thrower, windUp, type ThrowPose } from './throws';
 import {
   Ctx, Pt, INK, shape, group, line, inkLine, ellipsePath, circlePath, roundRectPath, polyPath,
@@ -342,7 +343,7 @@ const GLAZE_SH = '#33101d';
 const GLAZE_HI = '#c06f88';
 const LABEL = '#f6ead0';
 
-function drawGlassa(ctx: Ctx, f: number) {
+function drawGlassa(ctx: Ctx, f: number, spill = false) {
   const { s } = cyc(f);
 
   // glossy zig-zag drizzle trailing behind from the nozzle (leaves sticky trails)
@@ -351,7 +352,13 @@ function drawGlassa(ctx: Ctx, f: number) {
     [-0.4, -26.4], [-5.2, -28.4], [-10, -25.6], [-12.4, -20.4],
     [-9.4 - zig * 0.4, -15.6], [-14 + zig * 0.4, -9.6], [-10.4 - zig * 0.4, -3.6], [-14.4 + zig * 0.4, 2.6], [-11.4, 8.4], [-13.4, 13.4],
   ];
-  inkLine(ctx, rib, 1.6, GLAZE, true, 0.95);
+  if (spill) {
+    const dx = [-3,-5,-9,-5][f], dy = [-3,-7,-6,-2][f];
+    rib.splice(1, rib.length - 2, [-6,-28+dy],[-13+dx, -24+dy],[-12+dx, -16],
+      [-16+dx, -9],[-11+dx, -3],[-16+dx*.7,6]);
+    trickle(ctx, rib, GLAZE, [2.4,3.8,4.4,2.1][f]);
+    splatter(ctx, f, -14, 14, GLAZE, 1.06);
+  } else inkLine(ctx, rib, 1.6, GLAZE, true, .95);
   line(ctx, rib.slice(1, 6), 0.45, GLAZE_HI, true, 0.9);
   shape(ctx, (c) => ellipsePath(c, -13, 14.2, 3, 1), { fill: GLAZE, ink: 0.9, shadow: 'none', gloss: [{ x: -13.8, y: 13.9, rx: 0.9, ry: 0.3, alpha: 0.7 }] });
 
@@ -434,10 +441,25 @@ function drawGlassa(ctx: Ctx, f: number) {
   shape(ctx, (c) => roundRectPath(c, -1.1, -15.2, 2.2, 2.4, 0.6), { fill: '#e2383f', ink: 0.9, shadow: 'none' });
 
   // near arm akimbo
-  hoseArm(ctx, 8.6, -5.4, 9.2, 2.6, { bend: 0.62, thick: 1.8, handR: 2.2 });
+  if (spill) {
+    const x = [13,15,16,13][f], y = [-5,-16,-11,0][f];
+    hoseArm(ctx, 8.6,-5.4,x,y, { bend:.42, thick:2.1, handR:2.9 });
+    // The proud little bottle signs its work with a gold quill.
+    shape(ctx, c => {
+      c.moveTo(x + 2, y - 3);
+      c.quadraticCurveTo(x + 2.8, y - 10.1, x + 10, y - 11.6);
+      c.lineTo(x + 9.1, y - 8.1);
+      c.lineTo(x + 7, y - 6.3);
+      c.lineTo(x + 8.71, y - 6.6);
+      c.quadraticCurveTo(x + 7, y - 2.6, x + 2, y - 3);
+    }, { fill:'#fff3ae', shadow: GOLD, ink:1.04, shadowOffset:[-1.6,-1.7] });
+    inkLine(ctx, [[x-1.5,y+2],[x+5,y-7]],1.65,GOLD,false,.95);
+    glint(ctx,x+5,y-7,1.9,1,-1.2);
+  } else hoseArm(ctx, 8.6, -5.4, 9.2, 2.6, { bend: .62, thick: 1.8, handR: 2.2 });
 }
 
 enemySprite('glassa', 40, 54, 35, drawGlassa, 21);
+enemySprite('glassa.attack', 68, 68, 45, (c, f) => drawGlassa(c, f, true));
 
 // ---------------------------------------------------------------------------
 // 7. IL TELEFONINO VIRALE — r13. A phone on a selfie-stick tripod with a ring

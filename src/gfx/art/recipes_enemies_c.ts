@@ -35,6 +35,7 @@
  *
  * Anchor = centre of the collision circle; feet/base at y ≈ +radius; facing right; no ground shadow.
  */
+import { splatter, trickle } from './pour';
 import { thrower, windUp, type ThrowPose } from './throws';
 import { defineSprite } from '../sprites';
 import { sprint } from './sprint';
@@ -536,7 +537,7 @@ const TUB_SH = '#d6c99a';
 const MARG = '#ffe36a';
 const MARG_SH = '#e8b830';
 
-function drawMargarina(ctx: Ctx, f: number) {
+function drawMargarina(ctx: Ctx, f: number, spill = false) {
   const { s } = cyc(f);
   legs(ctx, 0, 6, f, { len: 4, spread: 12, thick: 3, color: LIMB, shoe: SHOE, stride: 4.4 });
   hoseArm(ctx, -12.5, -4, -17 - s * 0.6, 1 + Math.abs(s), { bend: -0.35, thick: 1.9, handR: 2.3 });
@@ -581,7 +582,8 @@ function drawMargarina(ctx: Ctx, f: number) {
   shape(ctx, swirl, { fill: MARG, ink: 1.4, shadow: MARG_SH, shadowOffset: [-1, -1.2], gloss: [{ x: -4, y: -14, rx: 2.2, ry: 0.7, rot: -0.2, alpha: 0.9 }] });
   line(ctx, [[-6, -11.4], [-1, -14.4], [4, -14.6]], 0.6, MARG_SH, true, 0.9);
   // the lid, pushed up and back like a cap
-  rot(ctx, -5, -20, -0.42, () => {
+  const lift = spill ? [2,9,13,6][f] : 0;
+  rot(ctx, -5 + .38 * lift, -20 - lift, -.42 + lift * .054, () => {
     shape(ctx, (c) => ellipsePath(c, 0, 0, 13, 3.4), { fill: '#f7e9a8', ink: 1.8, shadow: '#d4be6a', shadowOffset: [-1.2, -1.2], gloss: [{ x: -5, y: -1, rx: 4, ry: 0.8, alpha: 0.75 }] });
     shape(ctx, (c) => ellipsePath(c, 0, -0.6, 9, 2), { fill: '#58b84a', ink: 0.7, shadow: 'none' });
   });
@@ -614,16 +616,24 @@ function drawMargarina(ctx: Ctx, f: number) {
   mouth(ctx, 0.8, ey + 7.6, 5.4, 'grin', { teeth: true, open: 0.7 });
   ctx.restore();
   // near arm: a butter knife smeared with yellow spread (passing it off as butter)
-  const hx = 16 + s * 0.4, hy = -6 - Math.abs(s) * 0.5;
-  rot(ctx, hx, hy, -1.15, () => {
+  const hx = spill ? [15,18,16,16][f] : 16 + s * .4;
+  const hy = spill ? [-9,-6,-1,-3][f] : -6 - Math.abs(s) * .5;
+  const angle = spill ? [-1.57,-.41,1.12,-.14][f] : -1.15;
+  rot(ctx, hx, hy, angle, () => {
     shape(ctx, (c) => roundRectPath(c, -1, -1.2, 5, 2.4, 1), { fill: '#d8a85a', ink: 0.9, shadow: 'none' });
     shape(ctx, (c) => { c.moveTo(4, -1.4); c.lineTo(12, -1.2); c.quadraticCurveTo(13.4, 0, 12, 1.2); c.lineTo(4, 1.4); c.closePath(); }, { fill: '#dfe5ee', ink: 0.9, shadow: '#99a6b9', shadowOffset: [-0.4, -0.6] });
     shape(ctx, (c) => blobPath(c, 9.6, -0.2, 2.6, 1.6, 0.3, 7, 3), { fill: MARG, ink: 0.7, shadow: 'none' });
   });
-  hoseArm(ctx, 12.5, -3, hx, hy, { bend: 0.35, thick: 1.9, handR: 2.3 });
+  hoseArm(ctx, 12.5, -3, hx, hy, { bend: .35, thick: 1.9, handR: 2.3 });
+  if (spill) {
+    const x = hx + 10*Math.cos(angle), y = hy + 10*Math.sin(angle);
+    if (f < 2) trickle(ctx, [[x,y], [x+.8, y+1.5], [x, y+4+f*5.7]],MARG,2.65);
+    splatter(ctx, f, 20, 12, MARG, 1.1);
+  }
 }
 
 enemy('margarina', 50, 54, 38, drawMargarina);
+enemy('margarina.attack', 82, 69, 46, (c, f) => drawMargarina(c, f, true));
 
 // ===========================================================================
 // 6. GRASSO DI PALMA — r14, lobber. A block of orange palm fat with a palm tree on its head.
