@@ -47,7 +47,7 @@ export class Director {
   }
 
   wave(): WaveMinute {
-    const m = Math.floor(this.run.time / 60);
+    const m = Math.floor(this.run.time / (this.stage.tasting ? this.stage.bosses[0].at / (this.stage.waves.length - 1) : 60));
     return this.stage.waves[Math.min(m, this.stage.waves.length - 1)];
   }
 
@@ -205,7 +205,7 @@ export class Director {
     run.fx.bubble(e, taunt, -e.r * 2.3, '#ffe1d6', 2.6, true);
     // the taunt is spoken once the roar (1.0-1.4 s) has had its moment: boss speech cuts the roar
     run.schedule(1.2, () => {
-      if (e.alive && run.fx.bubblesEnabled && !run.muted) audio.voice(taunt, 'boss');
+      if (e.alive && !run.muted) audio.voice(taunt, 'boss');
     });
     run.schedule(3.4, () => run.say(['MAMMA MIA!', 'Non si fa!', 'Vergogna!', 'Che orrore!'], true, '#ffd0c8'));
     run.hooks.onBoss(e, final);

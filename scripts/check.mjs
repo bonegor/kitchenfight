@@ -1,0 +1,251 @@
+// End-to-end contract for the development server and the downloadable game.
+// All plays and saves live in disposable Playwright browser contexts.
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+
+const offline = process.argv.includes('--offline');
+const file = process.argv.find(arg => arg.endsWith('.html')) ?? 'dist-single/index.html';
+const errors = [];
+let server, browser, url;
+
+async function session(options = {}) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...options });
+  page.setDefaultTimeout(45000);
+  page.on('pageerror', e => errors.push(e.stack ?? e.message));
+  page.on('console', m => {
+    if (m.type() === 'error') errors.push(m.text().slice(0, 400));
+  });
+  const external = [];
+  if (offline) {
+    await page.route(/^https?:/, route => {
+      external.push(route.request().url());
+      return route.abort();
+    });
+  }
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.press-start');
+  return {
+    page,
+    screen: name => page.waitForFunction(n => window.__kf?.ui.current === n, name),
+    playing: () => page.waitForFunction(() => window.__kf?.mode === 'game' && window.__kf.run?.state === 'playing' && window.__kf.run.time > 0),
+    async close() {
+      assert.deepEqual(external, [], 'offline play requested external data');
+      await page.context().close();
+    },
+  };
+}
+
+async function playCampaign() {
+  const { page, screen, playing, close } = await session();
+  assert.equal(await page.locator('.press-start').count(), 1);
+  for (const stage of ['story', 'charselect', 'stageselect']) {
+    await page.keyboard.press('Enter');
+    await screen(stage);
+  }
+  assert.equal(await page.locator('.char-card').count(), 0);
+  assert.equal(await page.locator('.dish-card').count(), 15);
+  // A locked card is a preview, with Back returning to the same dish.
+  await page.locator('.dish-card').nth(1).click();
+  await screen('collection');
+  assert.match(await page.locator('.rc-head').innerText(), /Carbonara/i);
+  await page.keyboard.press('Escape');
+  await screen('stageselect');
+  assert.match(await page.locator('.dish-card.focus').innerText(), /Carbonara/i);
+  await page.locator('.dish-card').first().click();
+  await playing();
+  await page.keyboard.down('d');
+  await page.waitForFunction(() => window.__kf.run.player.x > 8);
+  await page.keyboard.up('d');
+  await page.mouse.move(388, 438);
+  await page.mouse.down();
+  await page.mouse.move(286, 430, { steps: 4 });
+  await page.waitForFunction(() => window.__kf.input.moveX < -0.5);
+  await page.mouse.up();
+  await page.waitForFunction(() => !window.__kf.input.touchActive);
+
+  await page.keyboard.press('Escape');
+  await screen('pause');
+  const frozen = await page.evaluate(() => window.__kf.run.time);
+  for (const id of ['foes', 'gear', 'recipe']) await page.locator('[data-page="' + id + '"]').click();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForFunction(() => !window.__kf.renderer.needsFrame);
+  assert.equal(await page.evaluate(() => window.__kf.run.time), frozen, 'pause advanced the game');
+  await page.keyboard.press('Escape');
+  await playing();
+  await page.evaluate(() => {
+    const r = window.__kf.run;
+    r.rerolls = r.skips = r.banishes = 1;
+    r.gainXp(r.xpNext - r.xp);
+  });
+  await screen('levelup');
+  await page.keyboard.press('r');
+  await page.waitForFunction(() => window.__kf.run.rerolls === 0);
+  await page.keyboard.press('b');
+  await page.waitForSelector('.banish-mode');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.banish-mode', { state: 'detached' });
+  await page.waitForTimeout(300);
+  await page.keyboard.press('1');
+  await playing();
+  await page.evaluate(() => {
+    const r = window.__kf.run;
+    const w = r.weapons[0];
+    w.level = w.def.maxLevel;
+    if (!r.passiveLevel(w.def.evolve.passive)) r.passives.push({ id: w.def.evolve.passive, level: 1 });
+    r.chestQueue.push({ gold: true });
+  });
+  await screen('chest');
+  await page.locator('.chest-item.evo').waitFor();
+  await page.keyboard.press('Enter');
+  await playing();
+
+  // The actual game receives these items. Duplicate pickups must pay once.
+  const record = await page.evaluate(() => {
+    const k = window.__kf, r = k.run, p = r.player;
+    const shot = { x: p.x, y: p.y, z: 0, alive: true };
+    r.shots.push(shot);
+    r.collectIngredient(0);
+    const count = r.service.count, coins = r.coins;
+    r.collectIngredient(0);
+    if (r.service.count !== count || r.coins !== coins) throw new Error('Duplicate ingredient was credited twice');
+    for (let i=1;i<r.recipeGot.length;i++) r.collectIngredient(i);
+    const result = { cleared: !shot.alive, complete: r.recipeComplete, waves: r.service.count,
+      ingredients: r.recipeGot.length, tips: r.tips, health: p.hp === r.stats.maxHp, evolved: r.evolutionsDone.length };
+    r.time = 937;
+    k.finishRun(true);
+    return result;
+  });
+  assert.deepEqual(record, { cleared:true, complete:true, waves:5, ingredients:5, tips:180, health:true, evolved:1 });
+  await screen('results');
+  await page.locator('[data-report="stats"]').click();
+  assert.match(await page.locator('.report-table').innerText(), /Servizio!/);
+  await page.locator('[data-report="summary"]').click();
+  assert.match(await page.locator('.report-coins').innerText(), /First win/);
+  const win = await page.evaluate(() => window.__kf.save);
+  assert.ok(win.records.pomodoro.perfect && win.records.pomodoro.wins === 1);
+  assert.ok(win.unlockedStages.includes('carbonara'));
+  await page.locator('.res-actions .btn').filter({ hasText: 'Power-ups' }).click();
+  await screen('shop');
+  await page.locator('.pu').first().click();
+  assert.ok(await page.evaluate(() => window.__kf.save.spent > 0));
+  const refund = page.locator('.panel-foot .btn').filter({ hasText: 'Refund' });
+  await refund.click();
+  await screen('confirm');
+  await page.keyboard.press('Escape');
+  await screen('shop');
+  await refund.click();
+  await page.locator('.confirm-box .red').click();
+  await screen('shop');
+  assert.equal(await page.evaluate(() => window.__kf.save.coins), win.coins);
+  await page.keyboard.press('Escape');
+  await screen('results');
+  await page.reload();
+  await screen('title');
+  assert.equal(await page.evaluate(() => window.__kf.save.wins), 1);
+  assert.equal(await page.evaluate(() => window.__kf.save.spent), 0);
+  await close();
+  console.log('Campaign · navigation, movement, pause, upgrades, evolution, service, rewards and pantry passed');
+}
+
+async function touchTasting() {
+  const { page, screen, playing, close } = await session({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  await page.locator('.cookbook').tap();
+  await screen('collection');
+  await page.locator('.coll-item.dish').filter({ hasText: 'Tiramisù' }).tap();
+  await page.locator('.rc-head h3').filter({ hasText: 'Treviso' }).waitFor();
+  assert.equal(await page.locator('.rc-amount').count(), 6);
+  await page.locator('.tasting-button').tap();
+  await playing();
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await touch('touchStart', [{x: 134, y: 430, id: 1}]);
+  await touch('touchMove', [{x: 204, y: 430, id: 1}]);
+  await page.waitForFunction(() => window.__kf.input.moveX > 0.6);
+  await touch('touchEnd', []);
+  await page.locator('.hud-pause').tap();
+  await screen('pause');
+  await page.locator('.pause-panel .btn.green').tap();
+  await playing();
+
+  // Fast forward only the clock. The director must create the right boss
+  // and a real hit on its final phase must finish the short service.
+  const outcome = await page.evaluate(() => {
+    const k = window.__kf, r = k.run;
+    if (!r.stage.tasting) throw new Error('Cookbook started a full service');
+    for (let i=0;i<r.recipeGot.length;i++) r.collectIngredient(i);
+    r.time = 180.1;
+    r.director.update(1/60);
+    const b = r.bosses[0];
+    if (!b?.isFinal) throw new Error('Tasting has no final boss');
+    const boss = b.def.id;
+    b.spawnT = b.invuln = 0;
+    r.hitEnemy(b, b.maxHp * 10, null, 0, 0);
+    if (!r.finalBossDefeated) throw new Error('Final boss did not trigger victory');
+    r.victoryT = 0.01;
+    r.update(1/30);
+    return { boss, tips:r.tips, coins:r.coins };
+  });
+  await screen('results');
+  assert.equal(outcome.boss, 'b_inzuppone');
+  assert.equal(outcome.tips, 40);
+  const save = await page.evaluate(() => window.__kf.save);
+  assert.equal(save.coins, outcome.coins);
+  assert.equal(save.runs, 0);
+  assert.deepEqual(save.records, {});
+  assert.deepEqual(save.unlockedStages, ['pomodoro']);
+  await page.locator('.res-actions button').filter({ hasText: 'Cookbook' }).tap();
+  await screen('collection');
+  assert.match(await page.locator('.rc-head h3').innerText(), /Treviso/);
+  await close();
+  console.log('Mobile · touch controls, tasting, final boss and save isolation passed');
+}
+
+async function oldSave() {
+  const { page, screen, close } = await session({ reducedMotion: 'reduce' });
+  await page.evaluate(() => {
+    localStorage.removeItem('kitchenfight.save.v2');
+    localStorage.setItem('kitchenfight.save.v1', JSON.stringify({
+      version:1, lastStage:'kitchen', unlockedStages:['kitchen', 'foodcourt'], coins:417,
+      records:{ kitchen:{ bestTime:925, wins:2, bestKills:500, bestLevel:25 } }, settings:{ sfx:0 },
+    }));
+  });
+  await page.reload();
+  await screen('title');
+  const s = await page.evaluate(() => window.__kf.save);
+  assert.equal(s.version,2);
+  assert.equal(s.coins,417);
+  assert.equal(s.settings.speech,0);
+  assert.equal(s.records.pomodoro.wins,2);
+  assert.ok(s.unlockedStages.includes('foodcourt'));
+  assert.ok(s.unlockedStages.includes('carbonara'));
+  assert.equal(s.lastStage,'carbonara');
+  await close();
+  console.log('Saves · old records, bonus access and voice preference passed');
+}
+
+try {
+  if (offline) {
+    url = pathToFileURL(resolve(file)).href;
+  } else {
+    server = await createServer({ configFile: resolve('scripts/vite.agent.config.ts'),
+      server: { host: 'localhost', port: 0 }, logLevel: 'error' });
+    await server.listen();
+    url = server.resolvedUrls.local[0];
+    process.env.PORT = String(new URL(url).port);
+    await import('./validate.mjs');
+    assert.ok(!process.exitCode, 'Data checks failed');
+  }
+  browser = await chromium.launch();
+  await playCampaign();
+  await touchTasting();
+  await oldSave();
+  assert.deepEqual(errors, [], 'Unexpected browser errors');
+  console.log(offline ? 'Offline release passed without network requests.' : 'Game checks passed.');
+} finally {
+  if (errors.length) console.error(errors.slice(0, 4));
+  await browser?.close();
+  await server?.close();
+}

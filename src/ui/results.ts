@@ -11,6 +11,7 @@ import { audio } from '../audio/audio';
 type Unlock = { icon: string; text: string };
 
 function ending(run: Run, victory: boolean, retired: boolean) {
+  if (run.stage.tasting) return 'Assaggio · Coins saved. Play the full service for stars and unlocks.';
   if (retired) return 'You left the kitchen. Your coins are safe.';
   if (victory) return run.recipeComplete ? 'A complete dish and the final boss defeated!' : 'Final boss defeated! Find every ingredient for a star.';
   const damage = run.lastDamageSource;
@@ -28,7 +29,7 @@ function recipeRecap(run: Run) {
   return h('div', { class: 'report-dish' },
     dishPainting(recipe.id, recipe.it),
     h('div', { class: 'report-recipe' },
-      h('div', { class: 'report-kicker' }, run.recipeComplete ? glyph('star') : glyph('book'),
+      h('div', { class: 'report-kicker' }, run.recipeComplete ? glyph(run.stage.tasting ? 'check' : 'star') : glyph('book'),
         run.recipeComplete ? 'Ricetta completa!' : run.ingredientsGot() + '/' + recipe.ingredients.length + ' ingredients'),
       h('h3', {}, recipe.it),
       h('div', { class: 'report-ings' }, recipe.ingredients.map((ing,i) => {

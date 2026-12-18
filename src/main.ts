@@ -26,7 +26,7 @@ import { Run, RunHooks } from './game/run';
 import { Renderer } from './game/render';
 import { UI } from './ui/ui';
 import { installMultiTouchTaps } from './ui/dom';
-import { stageById, STAGES, isDishUnlocked, refreshUnlocks, type StageDef } from './game/stages';
+import { stageById, STAGES, isDishUnlocked, refreshUnlocks, tastingStage, type StageDef } from './game/stages';
 import { charById, refreshChefs } from './game/passives';
 import type { Enemy } from './game/entities';
 import { awardMedals, awardSaveMedals } from './game/medals';
@@ -72,6 +72,7 @@ class App {
   run: Run | null = null;
   mode: 'boot' | 'menu' | 'game' = 'boot';
   private stopWarmup?: () => void;
+  private taughtTips = new Set<number>();
   private last = performance.now();
   private fps = 60;
   bossMusic = false;
@@ -241,8 +242,9 @@ class App {
 
   // ------------------------------------------------------------------ runs
 
-  startRun(charId: string, stageId: string) {
-    const st = stageById(stageId);
+  startRun(charId: string, stageId: string, tasting = false) {
+    const full = stageById(stageId);
+    const st = tasting ? tastingStage(full) : full;
     const ch = charById(charId);
     const loading = this.ui.showLoading(st.name);
     // warm up this stage's art (tiles, props, bosses) before the first frame
@@ -295,12 +297,12 @@ class App {
         if (this.run === run) {
           const line = ['Andiamo!', 'Forza!', 'Al lavoro!', 'Pronti!'][Math.floor(Math.random() * 4)];
           run.fx.bubble(run.player, line, -78, '#fff3d6', 1.8);
-          if (run.fx.bubblesEnabled) audio.voice(line, ch.voice);
+          audio.voice(line, ch.voice);
         }
       }, 400);
       // the dish, plated, with its real ingredients (held: nothing cuts it short but a boss)
       this.ui.dishBanner(run);
-      if (this.save.runs === 0) {
+      if (this.save.wins === 0 && this.save.runs < 3) {
         // (a touch-screen laptop reports a fine pointer: what the player used to get here counts too)
         const touch = this.input.device === 'touch' || matchMedia('(pointer: coarse)').matches;
         // One thing at a time, each when it is of use: the first half minute also names the dish's
@@ -310,11 +312,18 @@ class App {
           [15, 'Collect basil leaves and other food drops to level up.'],
           [27, 'Defeat recipe intruders to refill the dish. A full dish releases a wave of ingredients!'],
           [34, 'Smash crates and flour sacks — they hide food and coins.'],
-          [140, 'Max a weapon + own its passive, then open a picnic basket to EVOLVE it.'],
+          [st.tasting ? 46 : 140, 'Max a weapon + own its passive, then open a picnic basket to EVOLVE it.'],
         ];
         // on the run's own clock: a tip does not come up behind a level-up or the pause screen
-        for (const [t, msg] of tips) run.schedule(t, () => { if (this.run === run && run.state !== 'dead') this.ui.toast(msg, 'info'); });
+        tips.forEach(([t, msg], i) => {
+          if (!this.taughtTips.has(i)) run.schedule(t, () => {
+            if (this.run !== run || run.state === 'dead') return;
+            this.taughtTips.add(i);
+            this.ui.toast(msg, 'info');
+          });
+        });
       }
+      if (document.hidden) this.ui.showPause();
       this.keepAwake();
     }).catch((err) => {
       // the menu is already gone: never leave the player on an empty screen
@@ -339,28 +348,29 @@ class App {
     run.state = victory ? 'victory' : 'dead';
     if (retired) run.lastDamageSource = '';
     const prev = this.save.records[run.stage.id];
-    const newRecord = !prev || run.time > prev.bestTime + 0.5;
+    const newRecord = !run.stage.tasting && (!prev || run.time > prev.bestTime + 0.5);
     const wasPerfect = !!prev?.perfect; // commitResults sets perfect on this same record
     run.commitResults(victory);
     const unlocks: { icon: string; text: string }[] = [];
-    // the results screen shows the recipe either way; the first ★ of a dish is also an unlock
-    if (run.recipeComplete && !wasPerfect) unlocks.push({ icon: run.recipe?.sprite ?? 'icon.star', text: `First star · ${run.stage.name}` });
-    const fresh = refreshUnlocks(this.save);
-    for (const s of fresh) unlocks.push({ icon: recipeById(s.recipe)?.sprite ?? 'icon.star', text: `New dish · ${s.name}` });
-    if (fresh.length) {
-      // the menu opens on the new dish (and warms its music) next time
-      this.save.lastStage = fresh[0].id;
-      this.ui.selectedStage = fresh[0].id;
+    const fresh = run.stage.tasting ? [] : refreshUnlocks(this.save);
+    if (!run.stage.tasting) {
+      // Only a full service can put a star or a new dish on the menu.
+      if (run.recipeComplete && !wasPerfect) unlocks.push({ icon: run.recipe?.sprite ?? 'icon.star', text: `First star · ${run.stage.name}` });
+      for (const s of fresh) unlocks.push({ icon: recipeById(s.recipe)?.sprite ?? 'icon.star', text: `New dish · ${s.name}` });
+      if (fresh.length) {
+        this.save.lastStage = fresh[0].id;
+        this.ui.selectedStage = fresh[0].id;
+      }
+      for (const c of refreshChefs(this.save)) unlocks.push({ icon: c.sprite, text: `New chef · ${c.name}, ${c.title}` });
+      for (const m of awardMedals(this.save, run, victory)) unlocks.push({ icon: m.icon, text: `${m.name} · ${m.desc}` });
     }
-    for (const c of refreshChefs(this.save)) unlocks.push({ icon: c.sprite, text: `New chef · ${c.name}, ${c.title}` });
-    for (const m of awardMedals(this.save, run, victory)) unlocks.push({ icon: m.icon, text: `${m.name} · ${m.desc}` });
     this.persist();
     audio.setMusicMuffled(false);
     audio.playMusic(victory ? 'victory' : 'gameover', { fade: 0.3, restart: true });
     // the run's tracks pushed the title out of the music cache: render it again while the results
     // are on screen, so 'back to the title' does not wait (and the title is not silent after a game over)
     // (with a new dish unlocked the results lead to Il Menù first: its music too)
-    audio.preload(fresh.length ? ['menu', 'title'] : ['title']).catch(() => undefined);
+    audio.preload(fresh.length || run.stage.tasting ? ['menu', 'title'] : ['title']).catch(() => undefined);
     this.ui.showResults(run, victory, unlocks, newRecord && run.time > 30, fresh[0], retired);
     this.mode = 'menu';
     this.run = null;
@@ -380,8 +390,9 @@ class App {
   // ------------------------------------------------------------------ headless balance simulation (dev)
 
   /** Simulate a run with a bot (no rendering). Returns per-minute stats. */
-  simulate(stageId: string, charId: string, seconds = 900, skill = 1) {
-    const st = stageById(stageId);
+  simulate(stageId: string, charId: string, seconds = 900, skill = 1, tasting = false) {
+    const full = stageById(stageId);
+    const st = tasting ? tastingStage(full) : full;
     const ch = charById(charId);
     const save: SaveData = JSON.parse(JSON.stringify(this.save));
     let r!: Run;
@@ -464,7 +475,6 @@ class App {
         if (active) this.autoQuality(run, dt);
         this.renderer.updateCamera(run, active ? step : 0);
         if (active) run.update(step);
-        else run.world.update(run.view.x0, run.view.y0, run.view.x1, run.view.y1, 0);
         this.renderer.render(run, active ? step : 0, inp, this.ui.hudCover);
         this.ui.updateHud(run, this.fps);
       }

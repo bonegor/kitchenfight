@@ -18,7 +18,7 @@ const res = await page.evaluate(async () => {
   const { PASSIVES, POWERUPS, CHARACTERS } = await import('/src/game/passives.ts');
   const { MEDALS } = await import('/src/game/medals.ts');
   const { STAGE_ENVS } = await import('/src/gfx/stageenv.ts');
-  const { STAGES, DISHES, stageRuleProblems } = await import('/src/game/stages.ts');
+  const { STAGES, DISHES, stageRuleProblems, tastingStage, TASTING_SECONDS } = await import('/src/game/stages.ts');
   const { RECIPES, INGREDIENTS } = await import('/src/game/recipes.ts');
   const { BATCHES } = await import('/src/game/batches.ts');
   const { BOSS_PROJECTILES } = await import('/src/game/bosses/index.ts');
@@ -69,6 +69,13 @@ const res = await page.evaluate(async () => {
     if (drops.length !== r.ingredients.length || drops.some((d, i) => d.index !== i || d.at >= 900 || d.at <= (drops[i-1]?.at || 0))) {
       problems.push(dish.id + ': ingredients out of sequence');
     }
+    const tasting = tastingStage(dish);
+    const samples = tasting.events.filter(e => e.kind === 'ingredient');
+    if (!tasting.tasting || tasting.unlock || tasting === dish || tasting.waves.length !== dish.waves.length ||
+        tasting.bosses.length !== 1 || tasting.bosses[0].at !== TASTING_SECONDS || tasting.bosses[0].id !== dish.finalBoss ||
+        samples.length !== drops.length || samples.some((d, i) => d.index !== i || d.at >= TASTING_SECONDS || d.at <= (samples[i - 1]?.at || 0))) {
+      problems.push(dish.id + ': invalid tasting sequence');
+    }
     const amounts = Object.keys(batch.amount);
     if (amounts.length !== r.ingredients.length) problems.push(dish.id + ': wrong number of quantities');
     for (const ing of r.ingredients) {
@@ -90,7 +97,9 @@ const res = await page.evaluate(async () => {
     }
   }
   const missing = [...need].filter((id) => !S.hasSprite(id));
-  return { checked: need.size, missing, problems, placeholders: PLACEHOLDER_IDS, envs: Object.keys(STAGE_ENVS), total: S.spriteIds('').length };
+  return { recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
+    enemies: Object.values(ENEMIES).filter(e => !e.boss).length, bosses: Object.values(ENEMIES).filter(e => e.boss).length,
+    ingredients: Object.keys(INGREDIENTS).length, medals: MEDALS.length, checked: need.size, missing, problems, placeholders: PLACEHOLDER_IDS, envs: Object.keys(STAGE_ENVS), total: S.spriteIds('').length };
 });
 console.log(JSON.stringify(res, null, 1));
 console.log(logs.join('\n'));

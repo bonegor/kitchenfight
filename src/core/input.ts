@@ -97,6 +97,9 @@ export class Input {
   private heldFromGame = new Set<string>();
 
   private onKey(e: KeyboardEvent, down: boolean) {
+    // Give browser shortcuts such as Ctrl+R, Cmd+1 and Alt+Left priority.
+    // Always release the key on keyup, even if a modifier was pressed later.
+    if (down && (e.ctrlKey || e.metaKey || e.altKey || e.isComposing)) return;
     const t = e.target as HTMLElement | null;
     // only real text fields keep the keyboard (range sliders etc. still navigate)
     if (t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button'].includes((t as HTMLInputElement).type)))) return;

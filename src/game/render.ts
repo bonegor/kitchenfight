@@ -303,7 +303,10 @@ export class Renderer {
     // ------------------------------------------------ lighting
     let darkness = env.ambient.darkness;
     const ramp = run.stage.nightRamp;
-    if (ramp) darkness = ramp[0] + (ramp[1] - ramp[0]) * clamp(run.time / 900, 0, 1);
+    if (ramp) {
+      const duration = run.stage.bosses[run.stage.bosses.length - 1].at;
+      darkness = ramp[0] + (ramp[1] - ramp[0]) * clamp(run.time / duration, 0, 1);
+    }
     run.darkness = darkness;
     clearFastBase();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -465,7 +468,7 @@ export class Renderer {
     }
     let x = e.x, y = e.y - e.z + bob;
     // telegraph shake
-    if (e.telegraph > 0) x += Math.sin(this.t * 80) * 1.5;
+    if (e.telegraph > 0 && run.fx.shakeEnabled) x += Math.sin(this.t * 80) * 1.5;
     const ghost = def.behavior === 'ghost' && e.state === 1;
     if (ghost) alpha *= 0.32 + Math.sin(this.t * 10) * 0.06;
     // phased out of existence (invulnerable boss): translucent and shimmering
@@ -484,8 +487,8 @@ export class Renderer {
     const frozen = (run.freezeT > 0 && !e.boss) || e.freeze > 0;
     let tint: string | null = null;
     let ta = 0;
-    if (e.flash > 0) { tint = '#ffffff'; ta = Math.min(1, e.flash / 0.08); }
-    else if (e.telegraph > 0) { tint = TELL_RED; ta = 0.35 + 0.3 * Math.sin(this.t * 30); }
+    if (e.flash > 0 && run.fx.flashesEnabled) { tint = '#ffffff'; ta = Math.min(1, e.flash / 0.08); }
+    else if (e.telegraph > 0) { tint = TELL_RED; ta = run.fx.flashesEnabled ? 0.35 + 0.28 * Math.sin(this.t * 16) : 0.38; }
     else if (frozen) { tint = '#8fd4ff'; ta = 0.55; }
     else if (e.burn > 0) { tint = '#ff7a1a'; ta = 0.18 + 0.12 * Math.sin(this.t * 20 + e.id); }
     else if (e.buff > 0) { tint = '#b5f05a'; ta = 0.22; }
@@ -533,7 +536,7 @@ export class Renderer {
     const bob = p.moving ? -Math.abs(Math.sin(p.anim * Math.PI * 0.5)) * 2 : 0;
     const tilt = p.moving ? Math.sin(p.anim * Math.PI * 0.5) * 0.04 + p.vx * 0.0003 : 0;
     let alpha = 1;
-    if (p.iframes > 0 && run.state === 'playing' && !run.autopilot) alpha = Math.sin(this.t * 40) > 0 ? 1 : 0.45;
+    if (p.iframes > 0 && run.state === 'playing' && !run.autopilot) alpha = run.fx.flashesEnabled ? 0.75 + 0.25 * Math.cos(this.t * 16) : 0.76;
     if (run.state === 'dying' || run.state === 'dead') {
       const k = clamp(1 - run.deathT / 2.2, 0, 1);
       ctx.globalAlpha = 1;

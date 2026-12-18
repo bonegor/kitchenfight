@@ -34,7 +34,7 @@ export interface AppAPI {
   input: Input;
   persist(): void;
   applySettings(): void;
-  startRun(charId: string, stageId: string): void;
+  startRun(charId: string, stageId: string, tasting?: boolean): void;
   resumeRun(): void;
   quitRun(): void;
   toTitle(): void;
@@ -144,6 +144,8 @@ export class UI {
   private showOverlay(el: HTMLElement, name: string, onBack: (() => void) | null = null) {
     this.overlay?.remove();
     this.overlay = el;
+    if (this.screen) this.screen.inert = true;
+    if (this.hud) this.hud.inert = true;
     this.current = name;
     this.root.appendChild(el);
     this.nav.setRoot(el, onBack);
@@ -152,6 +154,8 @@ export class UI {
   closeOverlay() {
     this.overlay?.remove();
     this.overlay = null;
+    if (this.screen) this.screen.inert = false;
+    if (this.hud) this.hud.inert = false;
     this.current = 'game';
     this.nav.setRoot(null);
   }
@@ -499,7 +503,7 @@ export class UI {
         h('div', { class: 'menu-col' },
           menuButton('press-start', glyph('play'), 'Gioca!', 'Play', () => this.showCharSelect()),
           menuButton('pantry', img(icon('icon.p.profumo')), 'La Dispensa', 'Power-ups', () => this.showShop()),
-          menuButton('cookbook', img(icon('icon.p.ricettario')), 'Il Ricettario', 'Recipes & crimes', () => this.showCollection()),
+          menuButton('cookbook', img(icon('icon.p.ricettario')), 'Il Ricettario', 'Recipes & tastings', () => this.showCollection()),
           h('div', { class: 'utilities' },
             this.btn(h('span', {}, glyph('gear'), 'Settings'), 'utility', () => this.showSettings(() => this.showTitle())),
             this.btn(h('span', {}, glyph('music'), 'Music'), 'utility', () => this.showJukebox()),
@@ -1140,7 +1144,7 @@ export class UI {
     const make = () => h('div', { class: 'big-banner dish-banner', role: 'status' },
       dishPainting(r.id, r.it),
       h('div', { class: 'db-txt' },
-        h('div', { class: 'db-lbl' }, shortOrigin(r), ' · ', r.id === 'foodcourt' ? 'Bonus challenge' : r.ingredients.length + ' ingredients · 15 min'),
+        h('div', { class: 'db-lbl' }, shortOrigin(r), ' · ', r.id === 'foodcourt' ? 'Bonus challenge' : r.ingredients.length + ' ingredients · ' + (run.stage.tasting ? 'Assaggio · 3 min' : '15 min')),
         h('div', { class: 'db-name' }, r.it),
         h('div', { class: 'db-lesson' }, r.mission),
       ),
@@ -1339,7 +1343,7 @@ export class UI {
     const el = h('div', { class: 'screen dim' },
       h('div', { class: 'paper panel pause-panel' },
         h('div', { class: 'checker checker-strip' }),
-        h('div', { class: 'panel-head' }, h('h2', {}, 'Pausa'), h('span', { class: 'sub' }, glyph('clock'), ` ${formatTime(run.time)} · LV ${run.level}`)),
+        h('div', { class: 'panel-head' }, h('h2', {}, run.stage.tasting ? 'Assaggio' : 'Pausa'), h('span', { class: 'sub' }, glyph('clock'), ` ${formatTime(run.time)} · LV ${run.level}`)),
         pauseBook(run),
         h('div', { class: 'panel-foot' },
           this.btn('Riprendi', 'green', resume, 'Resume', { 'data-nav-default': '' }),
@@ -1353,7 +1357,7 @@ export class UI {
 
   confirm(text: string, yes: () => void, no: () => void) {
     const el = h('div', { class: 'screen dim' },
-      h('div', { class: 'paper confirm-box' },
+      h('div', { class: 'paper confirm-box', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': text },
         h('p', {}, text),
         h('div', { style: { display: 'flex', gap: '12px', justifyContent: 'center' } },
           this.btn('Sì', 'red', yes, 'Yes'),
@@ -1380,11 +1384,13 @@ export class UI {
       audio.playMusic('menu');
       this.showStageSelect(this.selectedStage);
     };
-    const again = () => this.app.startRun(run.char.id, run.stage.id);
+    const again = () => this.app.startRun(run.char.id, run.stage.id, run.stage.tasting);
+    const recipes = () => this.showCollection('recipes', run.stage.id);
     const actions = h('div', { class: 'res-actions' },
       newDish ? this.btn('Il Menù', 'green', next, 'Next dish', { 'data-nav-default': '' })
         : this.btn('Ancora', 'green', again, 'Play again', { 'data-nav-default': '' }),
-      newDish ? this.btn('Ancora', 'cream', again, 'Replay') : this.btn('Il Menù', 'cream', next, 'Dishes'),
+      run.stage.tasting ? this.btn('Ricette', 'cream', recipes, 'Cookbook')
+        : newDish ? this.btn('Ancora', 'cream', again, 'Replay') : this.btn('Il Menù', 'cream', next, 'Dishes'),
       this.btn('Dispensa', 'cream', pantry, 'Power-ups'),
       this.btn('Titolo', 'dark', mainMenu, 'Title'),
     );
@@ -1410,8 +1416,7 @@ export class UI {
         audio.sfx('ui_buy');
         this.showShop(back);
       }, () => {
-        this.overlay?.remove();
-        this.overlay = null;
+        this.closeOverlay();
         this.current = 'shop';
         this.nav.setRoot(this.screen, back, false);
         this.nav.focus(refund, false);
@@ -1754,6 +1759,11 @@ export class UI {
     const st = STAGES.find((x) => x.id === r.id);
     const rec = this.app.save.records[r.id];
     const batch = BATCHES[r.id];
+    const chef = charById(this.isCharUnlocked(this.selectedChar) ? this.selectedChar : 'enzo');
+    const taste = () => {
+      audio.sfx('ui_confirm');
+      this.app.startRun(chef.id, r.id, true);
+    };
     const link = (src: { url: string; name: string }, text = src.name, nav = false) =>
       h('a', { href: src.url, target: '_blank', rel: 'noopener noreferrer', title: src.name, ...(nav ? { 'data-nav': '' } : {}) }, text);
     // the Italian chefs and creators behind the sources (recipe + intruder sources), one row each
@@ -1797,6 +1807,10 @@ export class UI {
           rec?.perfect ? h('span', { class: 'tag gold' }, '★ Ricetta completa') : null,
         ),
       ),
+      batch && h('button', { type: 'button', class: 'tasting-button', 'data-nav': '', onclick: taste },
+        portrait(chef.id, chef.name),
+        h('span', {}, h('b', {}, 'Assaggio · Try with ' + chef.name), h('small', {}, 'Boss at 3:00 · Earn coins. No stars or unlocks.')),
+        h('span', { class: 'tasting-play' }, glyph('play'), 'Play')),
       h('p', { class: 'rc-blurb' }, r.blurb),
       h('div', { class: 'rc-facts' },
         h('div', {}, h('b', {}, 'Origine '), r.origin),

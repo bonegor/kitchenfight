@@ -251,7 +251,7 @@ export class Run {
   }
 
   markSeen(key: string) {
-    if (!this.save.seen.includes(key)) this.save.seen.push(key);
+    if (!this.stage.tasting && !this.save.seen.includes(key)) this.save.seen.push(key);
   }
 
   // ======================================================================
@@ -668,7 +668,7 @@ export class Run {
     this.sayT = this.realTime + 5;
     const text = lines[Math.floor(this.rng.next() * lines.length)];
     this.fx.bubble(this.player, text, -78, color, 1.7, true);
-    if (this.fx.bubblesEnabled && !this.muted) audio.voice(text, this.char.voice);
+    if (!this.muted) audio.voice(text, this.char.voice);
   }
 
   heal(amount: number) {
@@ -1847,7 +1847,8 @@ export class Run {
   tipAt(count: number) {
     const n = this.recipeGot.length;
     if (count < 2 || n < 2) return 0;
-    return Math.floor(SERVICE_TIPS[this.stage.tier] * (Math.min(count, n) - 1) / (n - 1));
+    const pot = this.stage.tasting ? 40 : SERVICE_TIPS[this.stage.tier];
+    return Math.floor(pot * (Math.min(count, n) - 1) / (n - 1));
   }
 
   /** A real ingredient: buff for the rest of the run; all of them = RICETTA COMPLETA. */
@@ -1964,6 +1965,11 @@ export class Run {
   /** Persist results into the save. Returns coins earned. */
   commitResults(victory: boolean): number {
     const s = this.save;
+    if (this.stage.tasting) {
+      s.coins += this.coins;
+      s.totalCoins += this.coins;
+      return this.coins;
+    }
     if (victory && !s.records[this.stage.id]?.wins) {
       this.firstWinBonus = SERVICE_TIPS[this.stage.tier];
       this.coins += this.firstWinBonus;

@@ -6,6 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "npm run typecheck && node scripts/check.mjs",
+    "test:offline": "node scripts/check.mjs --offline play/kitchenfight.html",
     "build": "tsc --noEmit && vite build",
     "build:single": "tsc --noEmit && vite build --mode single",
     "preview": "vite preview",

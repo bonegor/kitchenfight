@@ -297,6 +297,8 @@ export function intruderShares(st: StageDef, r: RecipeDef): Map<string, number> 
 
 export interface StageDef {
   id: string;
+  /** Cookbook tastings keep the dish and opponents, with a shorter clock. */
+  tasting?: boolean;
   num: number;
   /** Italian dish name */
   name: string;
@@ -1061,6 +1063,34 @@ export const STAGES: StageDef[] = SPECS.map((s, i) => stage(i + 1, s));
 
 /** The mixed food court is a separate challenge and has no recipe of its own. */
 export const DISHES = STAGES.filter((s) => s.id !== 'foodcourt');
+
+export const TASTING_SECONDS = 180;
+
+/** Assaggio: sample all 15 wave pools in order without fast-forwarding
+ * movement, animation or boss attacks. Keep the original stage immutable. */
+export function tastingStage(full: StageDef): StageDef {
+  const dish = recipeById(full.recipe);
+  if (!dish || full.id === 'foodcourt' || full.tasting) return full;
+  const events: StageEvent[] = dish.ingredients.map((_, index) => ({
+    kind: 'ingredient', index, at: Math.round(6 + index * 149 / (dish.ingredients.length - 1)),
+  }));
+  const elite = full.events.find(ev => ev.kind === 'elite');
+  if (elite) events.push({ ...elite, at: 54 });
+  const crowd = full.events.find(ev => ev.kind === 'stampede' || ev.kind === 'ring' || ev.kind === 'wall');
+  if (crowd) events.push({ ...crowd, at: 102, count: Math.min(9, crowd.count ?? 9) });
+  events.sort((a,b) => a.at - b.at);
+  const hp = Math.round(1040 * (BOSS_HP_FACTOR[full.finalBoss] ?? 1));
+  return {
+    ...full, tasting: true, hpBase: 1, hpGrowth: 0.1, dmgBase: 0.85, bossDmg: 0.8, speed: 1,
+    unlock: null, events,
+    bosses: [{ at: TASTING_SECONDS, id: full.finalBoss, hp }],
+    waves: full.waves.map(({ pool }, i) => ({
+      pool,
+      rate: i === 15 ? 1.4 : 0.75 + i * 0.15,
+      max: i === 15 ? 36 : 20 + i * 4,
+    })),
+  };
+}
 
 export function stageById(id: string): StageDef {
   return STAGES.find((s) => s.id === id) ?? STAGES[0];

@@ -39,6 +39,25 @@
 .rc-lock { font-size: 14px; margin-top: 6px; color: #884223; }
 .rc-step { font: 15px/1.35 var(--font-serif); color: var(--ink); margin: 3px 0; }
 .rc-ing .note { color: #764324; }
+.rc-page .tasting-button {
+  display: flex; width: 100%; align-items: center; gap: 12px; padding: 7px 12px; margin: 11px 0;
+  cursor: pointer; border: 2px solid #134b34; border-radius: 12px; color: #143e2c;
+  text-align: left; background: linear-gradient(110deg,#e1f4bd,#fff6d3); box-shadow: 0 3px #154e35;
+  font: 17px/1.1 var(--font-ui);
+}
+.tasting-button .brigata { flex: none; width: 45px; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--ink); }
+.tasting-button b { font-weight: normal; }
+.tasting-button small { display: block; font-size: 14px; margin-top: 3px; color: #425035; }
+.tasting-play { flex: none; display: flex; align-items: center; margin-left: auto; padding: 8px 14px; gap: 6px; border-radius: 24px; color: #fffaed; background: #126246; }
+.tasting-play .glyph { width: 16px; height: 16px; }
+.rc-page .tasting-button.focus, :where(body:not(.keys-nav)) .rc-page .tasting-button:hover { box-shadow: 0 3px #134b34, 0 0 0 4px var(--gold); }
+@media (max-width: 720px) {
+  .rc-page .tasting-button { gap: 6px; padding: 8px 7px; font-size: 15px; }
+  .tasting-button small { font-size: 13px; }
+  .tasting-button .brigata { width: 34px; }
+  .tasting-play { padding: 8px; gap: 3px; font-size: 14px; }
+  .tasting-play .glyph { width: 13px; height: 13px; }
+}
 .rc-amount {
   display: inline-block; vertical-align: middle; margin: 0 0 2px 6px;
   white-space: nowrap; border-radius: 6px; background: #d7edbc; color: #0e5934;
