@@ -1239,8 +1239,9 @@ export class UI {
     });
     const help = h('div', { class: 'level-help', 'aria-live': 'polite' }, 'Choose one upgrade');
     const actions = h('div', { class: 'lvl-actions' });
+    const buttonName = (key: string) => this.app.input.device !== 'gamepad' ? key : key === 'R' ? 'X' : key === 'X' ? 'Y' : 'RB';
     const action = (act: string, label: string, count: number, key: string, go: () => void) =>
-      this.btn(h('span', {}, img(icon('icon.' + act)), label, h('kbd', {}, key), h('b', {}, count)),
+      this.btn(h('span', {}, img(icon('icon.' + act)), label, h('kbd', {}, buttonName(key)), h('b', {}, count)),
         'cream small', go, undefined, { 'data-act': act, 'aria-keyshortcuts': key, 'disabled': count < 1 });
     const reroll = action('reroll', 'Reroll', run.rerolls, 'R', () => {
       run.rerolls--;
@@ -2041,7 +2042,7 @@ export class UI {
               toggle('bubbles', 'Speech bubbles'), toggle('showFps', 'Frame rate'))),
           h('div', { class: 'controls-help' },
             h('p', {}, h('b', {}, 'Move '), 'Drag anywhere in the arena, use WASD, the arrow keys or a controller stick. Weapons fire automatically.'),
-            h('p', {}, h('b', {}, 'Pause '), 'Esc, P, Start or the pause button. ', h('b', {}, 'Level up '), '1–4 to choose, R to reroll, X to skip and B to banish.')),
+            h('p', {}, h('b', {}, 'Pause '), 'Esc, P, Start or the pause button. ', h('b', {}, 'Level up '), this.app.input.device === 'gamepad' ? 'A to choose, X to reroll, Y to skip and RB to banish.' : '1–4 to choose, R to reroll, X to skip and B to banish.')),
         ),
         h('div', { class: 'panel-foot' },
           this.btn('Fatto', 'green', back, 'Done', { 'data-nav-default': '' }),

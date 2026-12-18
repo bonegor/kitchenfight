@@ -10,6 +10,7 @@ import { intruderIn } from './recipes';
 
 export class Service {
   charge = 0;
+  wave?: { x: number; y: number; at: number; radius: number; full: boolean };
   count = 0;
   first = 0;
   damage = 0;
@@ -44,6 +45,10 @@ export class Service {
     const { x, y } = run.player;
     const collected = r.ingredients.filter((_, i) => run.recipeGot[i]);
     this.servings = collected.length;
+    if (!this.servings) {
+      this.serving = false;
+      return;
+    }
     const progress = this.servings / r.ingredients.length;
     const pickup = ingredient !== undefined;
     const radius = 175 + progress * 92 + (pickup ? 38 : 0);
@@ -63,6 +68,7 @@ export class Service {
       run.fx.sprite(s.x, s.y - s.z, 'fx.spark', { life: 0.36, size: 1.4, size1: 0, additive: true });
     }
     this.serving = false;
+    this.wave = { x, y, at: run.time, radius, full: progress === 1 };
     this.count++;
     this.next = run.time + 8;
     const color = ingredient === undefined ? run.stage.accent : r.ingredients[ingredient].color;

@@ -193,6 +193,7 @@ export class Run {
     this.revivals = this.stats.revival;
     this.addWeapon(char.weapon);
     const s = this.settings();
+    this.fx.reduced = s.quality === 'low';
     this.fx.shakeEnabled = s.shake;
     this.fx.flashesEnabled = s.flashes;
     this.fx.numbersEnabled = s.damageNumbers;

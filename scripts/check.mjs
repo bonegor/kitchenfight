@@ -67,6 +67,45 @@ async function playCampaign() {
   await page.mouse.up();
   await page.waitForFunction(() => !window.__kf.input.touchActive);
 
+  // Drive the real input polling code with a standard gamepad. Use a
+  // controlled clock for one frame so the result is independent of CI speed.
+  const slow = await page.evaluate(() => {
+    const k = window.__kf, r = k.run;
+    const pad = window.testPad = { axes: [1, 0], buttons: Array.from({length:16}, () => ({ pressed:false })), connected:true };
+    Object.defineProperty(navigator, 'getGamepads', { configurable:true, value: () => [pad] });
+    const raf = window.requestAnimationFrame, update = r.update, last = k.last;
+    const intervals = [];
+    try {
+      window.requestAnimationFrame = () => 0;
+      r.update = function(dt) { intervals.push(dt); update.call(r,dt); };
+      k.frame(last + 50);
+    } finally {
+      k.last = last;
+      window.requestAnimationFrame = raf;
+      r.update = update;
+    }
+    return { intervals, axis:k.input.moveX, device:k.input.device };
+  });
+  assert.equal(slow.device, 'gamepad');
+  assert.equal(slow.axis, 1);
+  assert.deepEqual(slow.intervals, [0.025,0.025]);
+  await page.evaluate(() => {
+    window.testPad.axes[0] = 0;
+    window.testPad.connected = false;
+    window.dispatchEvent(new Event('gamepaddisconnected'));
+  });
+  await screen('pause');
+  await page.evaluate(() => {
+    window.testPad.connected = true;
+    window.testPad.buttons[9].pressed = true;
+  });
+  await playing();
+  await page.evaluate(() => {
+    window.testPad.buttons[9].pressed = false;
+    delete navigator.getGamepads;
+    delete window.testPad;
+  });
+
   await page.keyboard.press('Escape');
   await screen('pause');
   const frozen = await page.evaluate(() => window.__kf.run.time);
@@ -82,6 +121,12 @@ async function playCampaign() {
     r.gainXp(r.xpNext - r.xp);
   });
   await screen('levelup');
+  await page.evaluate(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code:'Digit1', ctrlKey:true }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { code:'KeyR', metaKey:true }));
+  });
+  await page.waitForFunction(() => window.__kf.ui.current === 'levelup' && !window.__kf.input.pressed('reroll'));
+  assert.equal(await page.evaluate(() => window.__kf.run.rerolls), 1);
   await page.keyboard.press('r');
   await page.waitForFunction(() => window.__kf.run.rerolls === 0);
   await page.keyboard.press('b');
@@ -148,7 +193,7 @@ async function playCampaign() {
   assert.equal(await page.evaluate(() => window.__kf.save.wins), 1);
   assert.equal(await page.evaluate(() => window.__kf.save.spent), 0);
   await close();
-  console.log('Campaign · navigation, movement, pause, upgrades, evolution, service, rewards and pantry passed');
+  console.log('Campaign · gamepad, keyboard, mouse, frame timing, pause, upgrades, evolution, rewards and pantry passed');
 }
 
 async function touchTasting() {

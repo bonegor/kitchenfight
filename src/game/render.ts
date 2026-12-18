@@ -95,6 +95,9 @@ export class Renderer {
   H = 600;
   zoom = 1;
   private items: DrawItem[] = [];
+  private pickups: Pickup[] = [];
+  private tileImages = new Map<string, HTMLCanvasElement>();
+  private tileRoom = '';
   private light: HTMLCanvasElement;
   private lctx: CanvasRenderingContext2D;
   private vignette: HTMLCanvasElement | null = null;
@@ -127,10 +130,12 @@ export class Renderer {
 
   resize() {
     this.needsFrame = true;
-    const dprCap = this.quality === 'low' ? 1 : 2;
+    this.W = Math.max(1, window.innerWidth);
+    this.H = Math.max(1, window.innerHeight);
+    // Keep the text, menus and timers at native resolution. On battery
+    // mode a large monitor need only paint a 720p playfield.
+    const dprCap = this.quality === 'low' ? Math.min(1, Math.sqrt(921600 / (this.W * this.H))) : 2;
     this.dpr = Math.min(window.devicePixelRatio || 1, dprCap);
-    this.W = window.innerWidth;
-    this.H = window.innerHeight;
     this.canvas.width = Math.round(this.W * this.dpr);
     this.canvas.height = Math.round(this.H * this.dpr);
     this.canvas.style.width = this.W + 'px';
@@ -154,6 +159,29 @@ export class Renderer {
     g.fillStyle = gr;
     g.fillRect(0, 0, c.width, c.height);
     this.vignette = c;
+  }
+
+  /** The glaze belongs to the floor. Bake it once per tile for the one
+   * active room instead of multiplying an entire screen on every frame. */
+  private paintedTile(id: string, tint: string) {
+    const cached = this.tileImages.get(id);
+    if (cached) return cached;
+    const source = getSprite(id).frames[0];
+    if (!tint || tint === '#ffffff') {
+      this.tileImages.set(id, source);
+      return source;
+    }
+    const c = document.createElement('canvas');
+    c.width = source.width;
+    c.height = source.height;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(source, 0, 0);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = 0.68;
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, c.width, c.height);
+    this.tileImages.set(id, c);
+    return c;
   }
 
   /** Update camera + run.view (call before run.update so spawns use current view). */
@@ -193,12 +221,16 @@ export class Renderer {
     if (this.profile) this.pt = performance.now();
 
     // ------------------------------------------------ floor
+    if (env.id !== this.tileRoom) {
+      this.tileRoom = env.id;
+      this.tileImages.clear();
+    }
     const ts = env.tileSize;
-    const ov = 1 / this.zoom;
+    const ov = 1 / z;
     for (let ty = Math.floor(y0 / ts); ty * ts < y1; ty++) {
       for (let tx = Math.floor(x0 / ts); tx * ts < x1; tx++) {
-        const s = getSprite(env.tile(tx, ty));
-        ctx.drawImage(s.frames[0], tx * ts, ty * ts, ts + ov, ts + ov);
+        const tile = this.paintedTile(env.tile(tx, ty), env.ambient.tint ?? '#ffffff');
+        ctx.drawImage(tile, tx * ts, ty * ts, ts + ov, ts + ov);
       }
     }
     this.mark('tiles');
@@ -206,33 +238,40 @@ export class Renderer {
     run.world.update(v.x0, v.y0, v.x1, v.y1, dt);
     const vis = run.world.visible;
     for (const p of vis) if (p.layer === 'floor') this.drawProp(p);
-    // The glaze catches the colour of the room. Keep food and character
-    // colours independent of the tile wash so they stay readable at dusk.
-    if (env.ambient.tint && env.ambient.tint !== '#ffffff') {
-      ctx.globalCompositeOperation = 'multiply';
-      ctx.globalAlpha = 0.68;
-      ctx.fillStyle = env.ambient.tint;
-      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
-    }
     if (this.quality === 'high') this.castShadows(vis, z, ox, oy);
     // decals
     run.fx.drawDecals(ctx, x0, y0, x1, y1);
+    if (run.service.wave) this.drawService(run);
     // areas
     for (const a of run.areas) if (a.alive) this.drawArea(a);
     // aura weapons
     this.drawAuras(run);
     // pickups (shadows batched in one path)
+    this.pickups.length = 0;
     ctx.fillStyle = 'rgba(30,16,10,0.22)';
     ctx.beginPath();
     for (const p of run.pickups) {
       if (!p.alive || p.x < x0 - 30 || p.x > x1 + 30 || p.y < y0 - 30 || p.y > y1 + 40) continue;
+      this.pickups.push(p);
+      if (p.kind === 'xp' && this.quality === 'low') continue;
       ctx.moveTo(p.x + p.r * 0.8, p.y + p.r * 0.7);
       ctx.ellipse(p.x, p.y + p.r * 0.7, p.r * 0.8, p.r * 0.3, 0, 0, TAU);
     }
     ctx.fill();
-    for (const p of run.pickups) if (p.alive && p.x > x0 - 30 && p.x < x1 + 30 && p.y > y0 - 30 && p.y < y1 + 40) this.drawPickup(p);
+    // XP may cover the whole floor. One additive pass keeps overlapping
+    // halos behind the food, without switching blend modes twice per leaf.
+    if (this.pickups.length && this.quality === 'high') {
+      ctx.globalCompositeOperation = 'lighter';
+      for (const p of this.pickups) {
+        if (p.kind !== 'xp' || p.value >= 25) continue;
+        ctx.globalAlpha = 0.32 + Math.sin(p.t * 6 + p.x) * 0.1;
+        const r = p.value >= 5 ? 15 : 12;
+        ctx.drawImage(glowSprite(p.value >= 5 ? '#ff9a7a' : '#d6ffb0'), p.x - r, p.y - p.z - 2 - r, r * 2, r * 2);
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    for (const p of this.pickups) this.drawPickup(p);
     // ground particles
     run.fx.drawParticles(ctx, 0, x0, y0, x1, y1);
     this.mark('ground');
@@ -275,7 +314,10 @@ export class Renderer {
     items.length = 0;
     for (const p of vis) if (!p.layer || p.layer === 'sorted') items.push({ y: p.y + (p.sortOffset ?? 0), k: 0, ref: p });
     for (const e of run.enemies) {
-      if (!e.alive || e.x < x0 - 120 || e.x > x1 + 120 || e.y < y0 - 60 || e.y > y1 + 200) continue;
+      if (!e.alive) continue;
+      const margin = e.boss ? 188 : e.elite ? 80 : 54;
+      const y = e.y - e.z;
+      if (e.x < x0 - margin || e.x > x1 + margin || y < y0 - margin || y > y1 + margin * 1.8) continue;
       items.push({ y: e.y + e.r * 0.9, k: 1, ref: e });
     }
     items.push({ y: pl.y + 18, k: 2, ref: pl });
@@ -292,12 +334,11 @@ export class Renderer {
     this.mark('sorted');
     // ------------------------------------------------ air layer
     for (const p of run.projectiles) if (p.alive && p.layer === 1) this.drawProjectile(run, p);
-    this.drawShots(run);
     run.fx.drawParticles(ctx, 1, x0, y0, x1, y1);
     for (const p of vis) if (p.layer === 'overhead') this.drawProp(p, true, run);
     // real ingredients float above every prop: a shelf, a tree or an awning never hides the one thing to find
-    for (const p of run.pickups) if (p.alive && p.kind === 'ingredient' && p.x > x0 - 30 && p.x < x1 + 30 && p.y > y0 - 30 && p.y < y1 + 40) this.drawIngredient(p);
-    this.emitPropFx(run, vis, dt);
+    for (const p of this.pickups) if (p.kind === 'ingredient') this.drawIngredient(p);
+    if (dt > 0) this.emitPropFx(run, vis, dt);
 
     this.mark('air');
     // ------------------------------------------------ lighting
@@ -310,12 +351,14 @@ export class Renderer {
     run.darkness = darkness;
     clearFastBase();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (darkness > 0.01) this.drawLighting(run, vis, darkness * 0.84, env.ambient.darkColor);
+    if (darkness > 0.01 && (this.quality === 'high' || darkness > 0.08)) this.drawLighting(run, vis, darkness * 0.84, env.ambient.darkColor);
 
     this.mark('lighting');
     // texts & bubbles (world space, above lighting)
     ctx.setTransform(z, 0, 0, z, ox, oy);
     setFastBase(z, ox, oy);
+    // Hostile shots must stay legible in a lamp shadow or under a canopy.
+    this.drawShots(run);
     run.fx.drawTexts(ctx, FONT);
     // the HUD's cover in world units. An arrow stops at the fixed top band, above toasts at the bottom edge (short
     // screens) and under toasts at the top that leave it no room below the band. A boss's taunt keeps out of the
@@ -329,7 +372,7 @@ export class Renderer {
     if (hud.toastBottom > hud.toastTop) busy.push([v.x0 + hud.toastLeft / this.zoom, v.y0 + hud.toastTop / this.zoom, v.x0 + hud.toastRight / this.zoom, v.y0 + hud.toastBottom / this.zoom]);
     this.drawIndicators(run, band, below, below ? undefined : busy[0]);
     if (hud.bannerBottom > hud.bannerTop) busy.push([v.x0, v.y0 + hud.bannerTop / this.zoom, v.x1, v.y0 + hud.bannerBottom / this.zoom]);
-    run.fx.drawBubbles(ctx, FONT, { x0: v.x0, y0: v.y0 + band, x1: v.x1, y1: v.y1 }, busy, pl);
+    run.fx.drawBubbles(ctx, FONT, { x0: v.x0, y0: v.y0 + band, x1: v.x1, y1: v.y1 }, busy, pl, this.zoom);
 
     this.mark('texts');
     // ------------------------------------------------ screen space post
@@ -347,7 +390,9 @@ export class Renderer {
     }
     // hurt + low hp
     const lowHp = run.player.hp < run.stats.maxHp * 0.3 && run.state !== 'dead';
-    const hurt = Math.max(run.fx.hurt, lowHp ? 0.25 + 0.2 * Math.sin(this.t * 6) : 0);
+    const hurt = run.fx.flashesEnabled
+      ? Math.max(run.fx.hurt, lowHp ? 0.25 + 0.15 * Math.sin(this.t * 5) : 0)
+      : lowHp ? 0.24 : 0;
     if (hurt > 0.01) {
       const g = ctx.createRadialGradient(this.canvas.width / 2, this.canvas.height / 2, Math.min(this.canvas.width, this.canvas.height) * 0.42, this.canvas.width / 2, this.canvas.height / 2, Math.hypot(this.canvas.width, this.canvas.height) / 2);
       g.addColorStop(0, 'rgba(200,20,10,0)');
@@ -386,7 +431,7 @@ export class Renderer {
     const ctx = this.ctx;
     let frame = p.frame ?? 0;
     if (p.animFps) frame = Math.floor(this.t * p.animFps + Math.abs(p.x * 0.013)) + frame;
-    const shake = p.shake > 0 ? Math.sin(this.t * 70) * p.shake * 2.5 : 0;
+    const shake = p.shake > 0 && run?.fx.shakeEnabled !== false ? Math.sin(this.t * 70) * p.shake * 2.5 : 0;
     if (overhead) ctx.globalAlpha = 0.92;
     // Never lose the chef behind a chimney or a market awning. Use
     // distance into the overlap to feather the fade over the last 16px.
@@ -398,7 +443,7 @@ export class Renderer {
       if (overlap > 0) ctx.globalAlpha = 1 - 0.74 * clamp(overlap / 16, 0, 1);
     }
     drawSprite(ctx, p.sprite, frame, p.x + shake, p.y, p.flip ? -1 : 1, 1);
-    if (p.hitFlash > 0) {
+    if (p.hitFlash > 0 && run?.fx.flashesEnabled !== false) {
       const s = getSprite(p.sprite);
       ctx.globalAlpha = 0.6;
       drawSpriteCanvas(ctx, s, getTinted(p.sprite, '#ffffff', frame % s.frames.length), p.x + shake, p.y, p.flip ? -1 : 1, 1);
@@ -481,14 +526,14 @@ export class Renderer {
       drawSpriteCanvas(ctx, s, getTinted(sid, '#ffc83a', frame % s.frames.length), x, y - 2, scx * 1.14, scy * 1.12, tilt);
       ctx.globalCompositeOperation = 'source-over';
     }
-    ctx.globalAlpha = alpha;
+    if (alpha !== 1 || e.elite) ctx.globalAlpha = alpha;
     drawSpriteCanvas(ctx, s, s.frames[frame % s.frames.length], x, y, scx, scy, tilt);
     // tints
     const frozen = (run.freezeT > 0 && !e.boss) || e.freeze > 0;
     let tint: string | null = null;
     let ta = 0;
-    if (e.flash > 0 && run.fx.flashesEnabled) { tint = '#ffffff'; ta = Math.min(1, e.flash / 0.08); }
-    else if (e.telegraph > 0) { tint = TELL_RED; ta = run.fx.flashesEnabled ? 0.35 + 0.28 * Math.sin(this.t * 16) : 0.38; }
+    if (e.telegraph > 0) { tint = TELL_RED; ta = run.fx.flashesEnabled ? 0.35 + 0.25 * Math.sin(this.t * 16) : 0.38; }
+    else if (e.flash > 0 && run.fx.flashesEnabled) { tint = '#ffffff'; ta = Math.min(0.65, e.flash / 0.09); }
     else if (frozen) { tint = '#8fd4ff'; ta = 0.55; }
     else if (e.burn > 0) { tint = '#ff7a1a'; ta = 0.18 + 0.12 * Math.sin(this.t * 20 + e.id); }
     else if (e.buff > 0) { tint = '#b5f05a'; ta = 0.22; }
@@ -500,7 +545,7 @@ export class Renderer {
       const img = tint === TELL_RED && SPARE_GREEN.has(def.id) ? getTintedSparingGreen(sid, tint, f) : getTinted(sid, tint, f);
       drawSpriteCanvas(ctx, s, img, x, y, scx, scy, tilt);
     }
-    ctx.globalAlpha = 1;
+    if (tint || alpha !== 1) ctx.globalAlpha = 1;
     // charge telegraph: show the dash lane
     if (e.telegraph > 0 && def.behavior === 'charger' && e.state === 1) {
       const len = (def.params?.dash ?? 400) * (def.params?.dashTime ?? 0.4) + 20;
@@ -514,15 +559,47 @@ export class Renderer {
       ctx.fillRect(0, -e.r * 0.8, len * k, e.r * 1.6);
       ctx.restore();
     }
-    // onion layers indicator / elite hp bar
+    // A gingham basket identifies its carrier before the first hit. A
+    // short gauge underneath reads independently of the shape of the food.
+    if (e.elite && e.spawnT < 0.18) {
+      const hy = y - s.ay * size - 12 + Math.sin(this.t * 4 + e.id) * 2;
+      ctx.fillStyle = '#532722';
+      ctx.beginPath();
+      ctx.arc(x, hy, 12.5, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#ffdb69';
+      ctx.beginPath();
+      ctx.arc(x, hy, 10.8, 0, TAU);
+      ctx.fill();
+      drawSprite(ctx, 'pickup.chest', 0, x, hy + 0.5, 0.52, 0.52);
+    }
     if ((e.elite || e.layers > 0) && e.hp < e.maxHp) {
       const w = e.r * 1.6;
-      const hy = y - e.r * 2.1 * e.scale / Math.max(1, e.scale) - 8;
+      const hy = e.elite ? y + e.r * 0.95 : y - e.r * 2.1 * e.scale / Math.max(1, e.scale) - 8;
       ctx.fillStyle = 'rgba(30,14,10,0.75)';
       ctx.fillRect(x - w / 2 - 1, hy - 1, w + 2, 5);
       ctx.fillStyle = e.elite ? '#ffc83a' : '#d98ad9';
       ctx.fillRect(x - w / 2, hy, w * clamp(e.hp / e.maxHp, 0, 1), 3);
     }
+  }
+
+  /** A plate opens at the exact centre and radius of the attack. It sits
+   * behind enemy warnings, heroes and props, even when the arena is full. */
+  private drawService(run: Run) {
+    const wave = run.service.wave!;
+    const t = (run.time - wave.at) / (wave.full ? 1.05 : 0.82);
+    if (t < 0 || t >= 1) return;
+    const c = this.ctx;
+    const k = Math.min(1, t / 0.78);
+    const size = wave.radius / 238 * (1 - 0.82 * (1 - k) ** 3);
+    const alpha = Math.min(1, (t + 0.05) * 10, (1 - t) * 1.95);
+    c.save();
+    c.translate(wave.x, wave.y);
+    c.scale(size, size * 0.85);
+    if (run.fx.shakeEnabled) c.rotate(0.23 * (1 - k) ** 2 + 0.08 * (run.service.count % 3));
+    c.globalAlpha = alpha * (run.fx.flashesEnabled ? 0.92 : 0.5);
+    c.drawImage(getSprite('fx.servizio').frames[0], -256, -256, 512, 512);
+    c.restore();
   }
 
   private drawPlayer(run: Run) {
@@ -545,7 +622,7 @@ export class Renderer {
     }
     ctx.globalAlpha = alpha;
     drawSpriteCanvas(ctx, s, s.frames[frame % s.frames.length], p.x, p.y + bob, p.face, 1 + breathe, tilt);
-    if (p.hurtT > 0) {
+    if (p.hurtT > 0 && run.fx.flashesEnabled) {
       ctx.globalAlpha = clamp(p.hurtT / 0.3, 0, 1) * 0.5;
       drawSpriteCanvas(ctx, s, getTinted(sid, '#ff3b2f', frame % s.frames.length), p.x, p.y + bob, p.face, 1 + breathe, tilt);
     }
@@ -581,15 +658,6 @@ export class Renderer {
     }
     let frame = 0;
     if (p.kind === 'coin') frame = Math.floor(p.t * 10) & 3;
-    if (p.kind === 'xp' && p.value < 25) {
-      // soft halo so ingredients read as collectibles (and not as flying basil leaves)
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.32 + Math.sin(p.t * 6 + p.x) * 0.1;
-      const r = p.value >= 5 ? 15 : 12;
-      ctx.drawImage(glowSprite(p.value >= 5 ? '#ff9a7a' : '#d6ffb0'), p.x - r, p.y - p.z + bob - r, r * 2, r * 2);
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
-    }
     if (p.kind === 'ingredient') {
       this.drawIngredientRing(p); // the badge itself floats in the air layer
       return;
@@ -607,7 +675,7 @@ export class Renderer {
     const sp = p.kind === 'chest' && p.gold ? 'pickup.chest_gold' : p.sprite;
     drawSprite(ctx, hasSprite(sp) ? sp : p.sprite, frame, p.x, p.y - p.z + bob);
     const g = (p.t * 0.7 + (p.x * 0.013 + p.y * 0.007)) % 2.2;
-    if (g < 0.25) {
+    if (g >= 0 && g < 0.25 && (this.quality === 'high' || p.kind !== 'xp')) {
       const k = Math.sin((g / 0.25) * Math.PI);
       const sx = p.x + p.r * 0.35, sy = p.y - p.z + bob - p.r * 0.45;
       ctx.fillStyle = `rgba(255,255,255,${0.9 * k})`;
@@ -678,13 +746,27 @@ export class Renderer {
     const spriteFor: Record<string, string> = { fire: 'fx.fire_patch', oil: 'fx.oil_slick', pesto: 'fx.pesto', cream: 'fx.cream_puddle', ketchup: 'fx.ketchup_puddle', butter: 'fx.butter_puddle', seedoil: 'fx.seedoil_puddle', floret: 'fx.floret_patch' };
     if (a.kind === 'warning') {
       const col = a.enemy ? '#ff3b2f' : '#ff9b3d';
-      ctx.strokeStyle = rgba(col, 0.85);
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([7, 5]);
       ctx.beginPath();
       ctx.ellipse(a.x, a.y, a.r, a.r * 0.8, 0, 0, TAU);
+      if (a.enemy) {
+        ctx.strokeStyle = 'rgba(80,10,26,0.84)';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,60,35,0.12)';
+        ctx.fill();
+      }
+      ctx.strokeStyle = a.enemy ? '#ffdad4' : rgba(col, 0.85);
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([7, 5]);
       ctx.stroke();
       ctx.setLineDash([]);
+      if (a.enemy) {
+        ctx.strokeStyle = '#ff4528';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(a.x, a.y, a.r, a.r * 0.8, 0, -Math.PI / 2, TAU * (1 - k) - Math.PI / 2);
+        ctx.stroke();
+      }
       ctx.fillStyle = rgba(col, 0.12 + (1 - k) * 0.25);
       ctx.beginPath();
       ctx.ellipse(a.x, a.y, a.r * (1 - k), a.r * 0.8 * (1 - k), 0, 0, TAU);
@@ -963,13 +1045,35 @@ export class Renderer {
     const ctx = this.ctx;
     for (const s of run.shots) {
       if (!s.alive) continue;
+      const py = s.y - s.z;
+      const v = run.view;
+      if (s.x < v.x0 - 54 || s.x > v.x1 + 54 || py < v.y0 - 54 || py > v.y1 + 54) continue;
       if (s.gravity) {
         ctx.fillStyle = 'rgba(40,10,10,0.25)';
         ctx.beginPath();
         ctx.ellipse(s.x, s.y, 7, 3, 0, 0, TAU);
         ctx.fill();
       }
-      this.glow(s.x, s.y - s.z, 15, '#ff4a2a', 0.45);
+      this.glow(s.x, py, 18, '#ff4a2a', 0.53);
+      if (s.z < 14) {
+        // A red rim and a pale leading edge distinguish dangerous food from
+        // drops. The leading edge points along the actual velocity vector.
+        const angle = Math.atan2(s.vy, s.vx);
+        const size = Math.max(6, s.r * 0.9 + 1.5);
+        ctx.beginPath();
+        ctx.arc(s.x, py, size, 0, TAU);
+        ctx.strokeStyle = '#7d1220';
+        ctx.lineWidth = 3.2;
+        ctx.stroke();
+        ctx.strokeStyle = '#ff5231';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(s.x, py, size + 0.8, angle - 1.26, angle + 1.26);
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#fff6b8';
+        ctx.stroke();
+      }
       if (SHOT_TRAIL.has(s.sprite)) {
         // two fading puffs behind it: the shot reads as moving, and shows where it is heading
         ctx.globalAlpha = 0.3;

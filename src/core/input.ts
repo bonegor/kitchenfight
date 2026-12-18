@@ -19,6 +19,12 @@ const KEYMAP: Record<string, Action[]> = {
   Numpad1: ['pick1'], Numpad2: ['pick2'], Numpad3: ['pick3'], Numpad4: ['pick4'],
 };
 
+const PAD_KEYS: [number, Action][] = [
+  [0, 'confirm'], [1, 'back'], [9, 'pause'], [8, 'back'],
+  [2, 'reroll'], [3, 'skip'], [5, 'banish'],
+  [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right'],
+];
+
 const MOVE_KEYS = {
   up: ['ArrowUp', 'KeyW', 'KeyZ'],
   down: ['ArrowDown', 'KeyS'],
@@ -51,9 +57,15 @@ export class Input {
   constructor(touchSurface: HTMLElement) {
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
+    window.addEventListener('gamepaddisconnected', () => {
+      this.padPrev.length = 0;
+      this.padFromGame.length = 0;
+      this.padRepeat.clear();
+    });
     window.addEventListener('blur', () => {
       this.keys.clear();
       this.heldFromGame.clear();
+      this.pressedQ.clear();
       // an app switch or a system gesture can take a finger without ever sending its touchend
       this.releaseTouch();
     });
@@ -220,9 +232,14 @@ export class Input {
         const l = Math.hypot(dpadX, dpadY);
         mx = dpadX / l; my = dpadY / l;
       }
-      const map: [number, Action][] = [[0, 'confirm'], [1, 'back'], [9, 'pause'], [8, 'back'], [2, 'reroll'], [3, 'skip'], [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right']];
-      for (const [i, a] of map) {
-        const now = b(i);
+      // Stick and D-pad share menu repeat timing. Use the dominant axis
+      // so crossing the diagonal doesn't move the highlight twice. A held
+      // movement must be released before it can move a level-up choice.
+      const horizontal = Math.abs(ax) >= Math.abs(ay);
+      const stick = Math.max(Math.abs(ax), Math.abs(ay)) < 0.6 ? -1
+        : horizontal ? (ax > 0 ? 15 : 14) : ay > 0 ? 13 : 12;
+      for (const [i, a] of PAD_KEYS) {
+        const now = b(i) || i === stick;
         if (now && this.joystickEnabled) this.padFromGame[i] = true;
         const was = this.padPrev[i] ?? false;
         if (now && !was) {
@@ -236,15 +253,6 @@ export class Input {
         }
         this.padPrev[i] = now;
       }
-      // stick as menu navigation (edge)
-      const sx = ax > 0.6 ? 1 : ax < -0.6 ? -1 : 0;
-      const sy = ay > 0.6 ? 1 : ay < -0.6 ? -1 : 0;
-      const prevSx = this.padPrev[100] ? 1 : this.padPrev[101] ? -1 : 0;
-      const prevSy = this.padPrev[102] ? 1 : this.padPrev[103] ? -1 : 0;
-      if (sx !== prevSx && sx !== 0) this.pressedQ.add(sx > 0 ? 'right' : 'left');
-      if (sy !== prevSy && sy !== 0) this.pressedQ.add(sy > 0 ? 'down' : 'up');
-      this.padPrev[100] = sx > 0; this.padPrev[101] = sx < 0;
-      this.padPrev[102] = sy > 0; this.padPrev[103] = sy < 0;
       break;
     }
     // touch joystick

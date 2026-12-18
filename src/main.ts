@@ -19,7 +19,7 @@ import './gfx/art/index';
 import.meta.glob('./audio/index.ts', { eager: true });
 import { audio } from './audio/audio';
 import { prerenderAll, warmInMenu } from './gfx/sprites';
-import { variantSprites } from './gfx/envvariants';
+import { floorPrefix, variantSprites } from './gfx/envvariants';
 import { Input } from './core/input';
 import { loadSave, writeSave, defaultSave, SaveData } from './core/save';
 import { Run, RunHooks } from './game/run';
@@ -40,7 +40,7 @@ function stageArt(st: StageDef, chef: string): string[] {
   for (const b of st.bosses) actors.add(b.id);
   const recipe = recipeById(st.recipe);
   return [
-    chef, 'tile.' + st.env, 'prop.' + st.env, 'prop.common', 'proj.', 'pickup.', 'fx.', 'ui.',
+    chef, floorPrefix(st), 'prop.' + st.env, 'prop.common', 'proj.', 'pickup.', 'fx.', 'ui.',
     ...variantSprites(st),
     ...[...actors].map(id => ENEMIES[id].sprite),
     ...(recipe ? [recipe.sprite, ...recipe.ingredients.map(i => i.sprite)] : []),
@@ -157,6 +157,7 @@ class App {
     }
     const r = this.run;
     if (r) {
+      r.fx.reduced = s.quality === 'low';
       r.fx.shakeEnabled = s.shake;
       r.fx.flashesEnabled = s.flashes;
       if (!s.flashes) r.fx.flash = 0;
@@ -459,8 +460,9 @@ class App {
     let dt = (now - this.last) / 1000;
     this.last = now;
     if (dt > 0.1) dt = 0.1;
-    if (dt > 0) this.fps += (1 / dt - this.fps) * 0.05;
-    const step = Math.min(dt, 1 / 30);
+    // Smooth frame duration, not its reciprocal. A short frame after a
+    // stall must not hide the stall from the automatic quality test.
+    if (dt > 0) this.fps = 1 / (0.95 / this.fps + dt * 0.05);
     const inp = this.input;
     inp.update(dt);
     const run = this.run;
@@ -475,9 +477,20 @@ class App {
       const active = run.state === 'playing' || run.state === 'dying';
       if (this.run === run && (active || this.renderer.needsFrame)) {
         if (active) this.autoQuality(run, dt);
-        this.renderer.updateCamera(run, active ? step : 0);
-        if (active) run.update(step);
-        this.renderer.render(run, active ? step : 0, inp, this.ui.hudCover);
+        // Subdivide long frames. At 20 Hz the old cap lost one third of
+        // the clock, so a three-minute tasting could take 4½ minutes.
+        let elapsed = 0;
+        if (active) {
+          const steps = Math.max(1, Math.ceil(dt * 30 - 0.001));
+          const slice = Math.max(0, dt) / steps;
+          for (let i = 0; i < steps; i++) {
+            this.renderer.updateCamera(run, slice);
+            run.update(slice);
+            elapsed += slice;
+            if (this.run !== run || (run.state !== 'playing' && run.state !== 'dying')) break;
+          }
+        } else this.renderer.updateCamera(run, 0);
+        if (this.run === run) this.renderer.render(run, elapsed, inp, this.ui.hudCover);
         this.ui.updateHud(run, this.fps);
       }
     } else {

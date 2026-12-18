@@ -24,9 +24,6 @@ const CHUNK = 768;
 // Glazed Campanian floor tiles with hand-painted corner flowers and sunbursts
 // ---------------------------------------------------------------------------
 
-const CREAM = '#edd7ae';
-const CLAY = '#d7ae8f';
-const GROUT = '#a58169';
 const CHECK = 64;
 const TILE_VARIANTS = 6;
 
@@ -65,19 +62,116 @@ function maiolica(c: Ctx, x: number, y: number, a: number, R: () => number) {
   c.restore();
 }
 
-function kitchenTile(ctx: Ctx, v: number) {
+type Floor = 'kitchen' | 'carbonara' | 'amatriciana' | 'panettone';
+
+// Three other rooms use the same chipped, bevelled ceramic blanks. The
+// pigments, stencils and wear sit under the glossy finish, south of the grout.
+const GLAZES: Record<Floor, [string, string, string]> = {
+  kitchen: ['#ebd7b6', '#d8b697', '#aa8c73'],
+  carbonara: ['#ecd4a7', '#debe89', '#a18661'],
+  amatriciana: ['#d59165', '#c7815d', '#86503d'],
+  panettone: ['#dfdfd6', '#b6c4ca', '#788797'],
+};
+
+function corner(ctx: Ctx, floor: Floor, x: number, y: number, i: number, j: number, v: number) {
+  const R = rng(919 * v + i * 311 + j * 1043 + 92);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(i ? 1 : -1, j ? 1 : -1);
+  const dark = i !== j;
+  if (floor === 'carbonara') {
+    // Roman terrazzo with a fan of pale stone, ochre, charcoal and sage.
+    const chips = ['#fcf5dd', '#995634', '#86604a', '#735643', '#fdf5db', '#698276'];
+    for (let k = 0; k < 52; k++) {
+      const px = R() * CHECK, py = R() * CHECK, d = (R() ** 3) * 2.7 + 0.6;
+      ctx.globalAlpha = 0.13 + R() * 0.32;
+      ctx.fillStyle = chips[Math.floor(R() * chips.length)];
+      ctx.beginPath();
+      ctx.moveTo(px - d, py);
+      ctx.lineTo(px + d * 0.12, py - d * 0.83);
+      ctx.lineTo(px + d, py - d * 0.51);
+      ctx.lineTo(px + d * 0.3, py + d);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 0.65;
+    for (const [d, stroke, weight] of [[6, '#695b46', 5], [12, '#fff0bd', 2], [19, '#857052', 1.4]] as const) {
+      ctx.lineWidth = weight;
+      ctx.strokeStyle = stroke;
+      ctx.beginPath(); ctx.arc(0, 0, d, 0, Math.PI * 0.5); ctx.stroke();
+    }
+    for (let k = 0; k < 3; k++) {
+      const a = (k + 0.5) * Math.PI / 6;
+      ctx.fillStyle = k === 1 ? '#977037' : '#79764c';
+      ctx.beginPath();
+      ellipsePath(ctx, Math.cos(a) * 16, Math.sin(a) * 16, 2.9, 2, a);
+      ctx.fill();
+    }
+    ctx.translate(CHECK, CHECK);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = dark ? '#59594a' : '#766345';
+    ctx.fillRect(-12, -9, 12, 18);
+  } else if (floor === 'amatriciana') {
+    // Worn cotto with a small stamped sun and a diagonal border.
+    ctx.globalAlpha = 0.52;
+    ctx.fillStyle = '#90412b';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(27, 0); ctx.lineTo(0, 27); ctx.fill();
+    ctx.fillStyle = '#ffe0a2';
+    ctx.beginPath(); circlePath(ctx, 0, 0, 6); ctx.fill();
+    for (let k = 0; k < 4; k++) {
+      const a = (k + 0.5) * Math.PI / 8;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.beginPath(); ctx.moveTo(8, -1.6); ctx.lineTo(k === 0 || k === 3 ? 21 : 16, 0); ctx.lineTo(8, 1.6);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.strokeStyle = '#ffe1a3';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(2, 27); ctx.lineTo(27, 2); ctx.stroke();
+    ctx.strokeStyle = '#873b25';
+    ctx.beginPath(); ctx.moveTo(0, 35); ctx.lineTo(35, 0); ctx.stroke();
+    ctx.globalAlpha = 0.26;
+    ctx.fillStyle = '#6f3018';
+    ctx.beginPath(); ctx.moveTo(54, 64); ctx.lineTo(64, 54); ctx.lineTo(64, 64); ctx.fill();
+    for (let k = 0; k < 4; k++) {
+      ctx.globalAlpha = 0.08;
+      ctx.fillStyle = '#ffd799';
+      ctx.fillRect(6 + R() * 13, R() * 60, 10 + R() * 30, 0.8 + R());
+    }
+  } else if (floor === 'panettone') {
+    // Ice-blue winter stars and knots of holly on the Milan bakery tiles.
+    ctx.strokeStyle = '#335b79';
+    ctx.globalAlpha = 0.53;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(1, 23); ctx.quadraticCurveTo(6, 6, 23, 1);
+    ctx.moveTo(2, 2); ctx.lineTo(18, 18);
+    ctx.moveTo(9, 19); ctx.lineTo(12, 12); ctx.lineTo(19, 9);
+    ctx.stroke();
+    ctx.beginPath(); circlePath(ctx, 20, 20, 1.7); ctx.fillStyle = '#2c536f'; ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ellipsePath(ctx, 4, 12, 2.2, 4.3, 0.35); ctx.fill();
+    ctx.beginPath(); ellipsePath(ctx, 12, 4, 4.3, 2.2, -0.35); ctx.fill();
+    ctx.fillStyle = '#357067';
+    ctx.beginPath(); ellipsePath(ctx, 55, 55, 6.2, 3.2, Math.PI / 4); ctx.fill();
+    ctx.fillStyle = '#b34336';
+    ctx.beginPath(); circlePath(ctx, 61.5, 61.5, 2.7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function kitchenTile(ctx: Ctx, v: number, floor: Floor) {
+  const [cream, clay, grout] = GLAZES[floor];
   const R = rng(9001 + v * 131);
   const g = 1.8; // grout width
-  ctx.fillStyle = v === 4 ? shade(GROUT, 0.08) : GROUT;
+  ctx.fillStyle = v === 4 ? shade(grout, 0.08) : grout;
   ctx.fillRect(0, 0, TS, TS);
   for (let j = 0; j < 2; j++) {
     for (let i = 0; i < 2; i++) {
       const dark = (i + j) % 2 === 1;
-      const base = dark ? CLAY : CREAM;
+      const base = dark ? clay : cream;
       const t = R();
-      const c = dark
-        ? mix(base, t < 0.5 ? '#ce9b78' : '#e5c193', R() * 0.76)
-        : mix(base, t < 0.5 ? '#e5bfa2' : '#ffe9be', R() * 0.86);
+      const c = mix(base, t < 0.5 ? '#744328' : '#ffebc1', R() * (dark ? 0.115 : 0.098));
       const x = i * CHECK + g / 2, y = j * CHECK + g / 2, w = CHECK - g;
       const build = (p: Ctx) => roundRectPath(p, x, y, w, w, 2.2);
       ctx.beginPath();
@@ -85,16 +179,20 @@ function kitchenTile(ctx: Ctx, v: number) {
       ctx.fillStyle = c;
       ctx.fill();
       clipped(ctx, build, () => {
-        // The large flower marks the centre of every other pair of tiles.
-        maiolica(ctx, CHECK, CHECK, (i ? (j ? 0 : -1) : (j ? 1 : 2)) * Math.PI / 2, R);
-        ctx.save();
-        ctx.translate(i ? TS : 0, j ? TS : 0);
-        ctx.scale(i ? -1 : 1, j ? -1 : 1);
-        ctx.fillStyle = '#b76436';
-        ctx.globalAlpha = 0.47;
-        ctx.beginPath(); ctx.arc(0,0,9,0,Math.PI / 2); ctx.lineTo(0,0); ctx.fill();
-        line(ctx,[[1,12],[8,9],[12,1]],1.3,'#9b5b3c',true,0.5);
-        ctx.restore();
+        if (floor === 'kitchen') {
+          // The large flower marks the centre of every other pair of tiles.
+          maiolica(ctx, CHECK, CHECK, (i ? (j ? 0 : -1) : (j ? 1 : 2)) * Math.PI / 2, R);
+          ctx.save();
+          ctx.translate(i ? TS : 0, j ? TS : 0);
+          ctx.scale(i ? -1 : 1, j ? -1 : 1);
+          ctx.fillStyle = '#b76436';
+          ctx.globalAlpha = 0.47;
+          ctx.beginPath(); ctx.arc(0,0,9,0,Math.PI / 2); ctx.lineTo(0,0); ctx.fill();
+          line(ctx,[[1,12],[8,9],[12,1]],1.3,'#9b5b3c',true,0.5);
+          ctx.restore();
+        } else {
+          corner(ctx, floor, CHECK, CHECK, i, j, v);
+        }
         // glaze: soft pillow highlight from the upper-left + darker lower-right
         ctx.fillStyle = lgrad(ctx, x, y, x + w, y + w, [[0, rgba('#fff8ea', dark ? 0.08 : 0.2)], [0.45, rgba('#ffffff', 0)], [1, rgba('#2a1a10', dark ? 0.1 : 0.07)]]);
         ctx.fillRect(x, y, w, w);
@@ -171,7 +269,9 @@ function kitchenTile(ctx: Ctx, v: number) {
 }
 
 for (let v = 0; v < TILE_VARIANTS; v++) {
-  defineSprite({ id: `tile.kitchen.${v}`, w: TS, h: TS, ax: 0, ay: 0, draw: (ctx) => kitchenTile(ctx, v) });
+  for (const floor of Object.keys(GLAZES) as Floor[]) {
+    defineSprite({ id: 'tile.' + floor + '.' + v, w: TS, h: TS, ax: 0, ay: 0, draw: ctx => kitchenTile(ctx, v, floor) });
+  }
 }
 const TILE_W = [3, 3, 2, 1.1, 1.2, 1.4];
 
@@ -644,7 +744,14 @@ const OVEN_W = 184;
 const OVEN_D = 84;
 const OVEN_H = 50;
 
-function ovenDraw(ctx: Ctx, f: number) {
+const DOME = {
+  classic: ['#d9a441', '#e8bf5a', '#c58f33', '#2a5fa8', '#2f6fb8', '#f5d77a'],
+  verde: ['#347975', '#519b8e', '#285654', '#cf702c', '#d76834', '#ebe8bc'],
+  bakery: ['#336899', '#5190ab', '#1d4568', '#87182b', '#a52729', '#ffda91'],
+};
+
+function ovenDraw(ctx: Ctx, f: number, kind: keyof typeof DOME = 'classic') {
+  const [base, bright, dark, stripe, alt, glint] = DOME[kind];
   const W = OVEN_W, x0 = -W / 2;
   const topY = -OVEN_H - OVEN_D;
   // shadow
@@ -695,7 +802,7 @@ function ovenDraw(ctx: Ctx, f: number) {
   });
   // brass plaque on the base
   shape(ctx, (p) => roundRectPath(p, 26, -36, 46, 18, 3), { fill: '#caa04a', ink: 1.4, shadow: '#9b7330', shadowOffset: [-1.2, -1.2], gloss: [{ x: 36, y: -32, rx: 8, ry: 1.6, alpha: 0.6 }] });
-  strokeText(ctx, 'FORNO', 49, -31.5, 7, '#5a3a12', 1.3);
+  strokeText(ctx, kind === 'bakery' ? 'PANE' : 'FORNO', 49, -31.5, 7, '#5a3a12', 1.3);
   // ---- top slab (marble landing)
   const slabBuild = (p: Ctx) => roundRectPath(p, x0, topY, W, OVEN_D, [6, 6, 0, 0]);
   shape(ctx, slabBuild, { fill: '#cdb9a0', ink: 0, shadow: 'none' });
@@ -718,7 +825,7 @@ function ovenDraw(ctx: Ctx, f: number) {
     p.closePath();
   };
   softShape(ctx, (p) => ellipsePath(p, dcx + 6, dcy + 4, drx + 4, dry + 4), 6, 'rgba(40,20,10,0.4)');
-  shape(ctx, domeBuild, { fill: '#d9a441', ink: 3, shadow: 'none' });
+  shape(ctx, domeBuild, { fill: base, ink: 3, shadow: 'none' });
   clipped(ctx, domeBuild, () => {
     // mosaic tesserae
     const R = rng(8);
@@ -728,8 +835,8 @@ function ovenDraw(ctx: Ctx, f: number) {
       for (let xx = dcx - drx - 4 + (row % 2) * ts * 0.5; xx < dcx + drx + 4; xx += ts) {
         const band = yy > dcy - 30 && yy < dcy - 18;
         const band2 = yy > dcy - 16 && yy < dcy - 11;
-        let c = band ? (R() < 0.5 ? '#2a5fa8' : '#2f6fb8') : band2 ? '#f2ebdc' : mix('#d9a441', R() < 0.5 ? '#e8bf5a' : '#c58f33', R());
-        if (!band && !band2 && R() < 0.05) c = '#f5d77a';
+        let c = band ? (R() < 0.5 ? stripe : alt) : band2 ? '#f2ebdc' : mix(base, R() < 0.5 ? bright : dark, R());
+        if (!band && !band2 && R() < 0.05) c = glint;
         ctx.fillStyle = c;
         ctx.beginPath();
         roundRectPath(ctx, xx + 0.5, yy + 0.5, ts - 1.1, ts - 1.1, 1.2);
@@ -738,7 +845,7 @@ function ovenDraw(ctx: Ctx, f: number) {
     }
     // diamond pattern in the blue band
     for (let i = -6; i <= 6; i++) {
-      ctx.fillStyle = '#f5d77a';
+      ctx.fillStyle = glint;
       ctx.beginPath();
       const px = dcx + i * 12.5, py = dcy - 24;
       ctx.moveTo(px, py - 4.5); ctx.lineTo(px + 4, py); ctx.lineTo(px, py + 4.5); ctx.lineTo(px - 4, py);
@@ -811,12 +918,21 @@ function ovenDraw(ctx: Ctx, f: number) {
     fl(-8, 26 + ((f + 1) % 3) * 3, 9, '#ff9a2e', 1);
     fl(-22, 22 + ((f + 2) % 3) * 2, 7, '#ffc74a', 2);
     fl(-12, 16, 5, '#fff0a0', 3);
-    // a margherita baking on the oven floor (right)
-    shape(ctx, (p) => ellipsePath(p, 14, my - 6, 15, 5), { fill: '#e9b15a', ink: 1, shadow: '#b9742d', shadowOffset: [-1, -1] });
-    flat(ctx, (p) => ellipsePath(p, 14, my - 6.4, 11, 3.4), '#cf3a24', 0);
-    for (const [dx, dy] of [[-4, -0.6], [3, 0.4], [8, -0.8], [-1, 1]]) flat(ctx, (p) => ellipsePath(p, 14 + dx, my - 6.4 + dy, 2.4, 1.1), '#fff3d6', 0);
-    // char marks on the crust
-    for (const dx of [-12, -6, 10, 22]) flat(ctx, (p) => circlePath(p, 14 + dx * 0.6, my - 2.6, 0.8), '#5a2a10', 0);
+    if (kind === 'bakery') {
+      // A tall loaf still in its paper mould, rising above the rim.
+      flat(ctx, p => roundRectPath(p, 4, my - 14, 21, 12, [0, 0, 3, 3]), '#9f4f1b', 1);
+      for (let k = 0; k < 5; k++) flat(ctx, p => p.rect(6 + k * 4, my - 11, 1, 7), '#d67b2f', 0);
+      flat(ctx, p => roundRectPath(p, 4, my - 20, 21, 9, [8, 8, 1, 1]), '#e5942e', 1);
+      line(ctx, [[10, my - 18], [15, my - 15], [20, my - 18]], 1.3, '#ffe892');
+      for (const dx of [7, 17, 22]) flat(ctx, p => circlePath(p, dx, my - 13, 1), '#6a341b', 0);
+    } else {
+      // a margherita baking on the oven floor (right)
+      shape(ctx, (p) => ellipsePath(p, 14, my - 6, 15, 5), { fill: '#e9b15a', ink: 1, shadow: '#b9742d', shadowOffset: [-1, -1] });
+      flat(ctx, (p) => ellipsePath(p, 14, my - 6.4, 11, 3.4), '#cf3a24', 0);
+      for (const [dx, dy] of [[-4, -0.6], [3, 0.4], [8, -0.8], [-1, 1]]) flat(ctx, (p) => ellipsePath(p, 14 + dx, my - 6.4 + dy, 2.4, 1.1), '#fff3d6', 0);
+      // char marks on the crust
+      for (const dx of [-12, -6, 10, 22]) flat(ctx, (p) => circlePath(p, 14 + dx * 0.6, my - 2.6, 0.8), '#5a2a10', 0);
+    }
   });
   // ---- copper flue hood above the mouth, pipe going up and fading
   const hoodY = dcy - dh * 0.72;
@@ -861,6 +977,9 @@ function rgrad2(ctx: Ctx, x: number, y: number, r: number, stops: [number, strin
 }
 
 defineSprite({ id: 'prop.kitchen.oven', w: 212, h: 293, ax: 100, ay: 282, frames: 3, draw: ovenDraw });
+for (const kind of ['verde', 'bakery'] as const) {
+  defineSprite({ id: 'prop.forno.' + kind, w: 212, h: 293, ax: 100, ay: 282, frames: 3, draw: (c, f) => ovenDraw(c, f, kind) });
+}
 
 defineSprite({
   id: 'prop.kitchen.woodpile',
@@ -1912,7 +2031,8 @@ function decorate(L: Layout) {
 function populateKitchen(cx: number, cy: number, rnd: () => number): PropPlacement[] {
   const L = new Layout(cx, cy, CHUNK, rnd);
   const bands = [L.Y0 + 250 + L.range(-24, 20), L.Y0 + 646 + L.range(-30, 12)];
-  let oven = false;
+  // Only alternate rooms can house a chimney. Adjacent rooms use work surfaces.
+  let oven = (cx + cy) % 2 !== 0;
   for (const fy of bands) {
     let placed = 0;
     for (let attempt = 0; attempt < 3 && placed < 2; attempt++) {

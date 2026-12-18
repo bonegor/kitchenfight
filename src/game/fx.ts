@@ -33,7 +33,7 @@ export interface FloatText {
 }
 
 export interface Bubble {
-  text: string; life: number; max: number; target: { x: number; y: number }; oy: number; color: string; big: boolean;
+  text: string; life: number; max: number; target: { x: number; y: number; id?: number }; speaker?: number; oy: number; color: string; big: boolean;
 }
 
 const MAX_PARTICLES = 900;
@@ -56,6 +56,8 @@ export class FX {
   shakeEnabled = true;
   flashesEnabled = true;
   numbersEnabled = true;
+  /** Affects only debris and text density. Hit areas and warnings live outside this budget. */
+  reduced = false;
   bubblesEnabled = true;
   private t = 0;
 
@@ -97,6 +99,13 @@ export class FX {
     gravity?: number; up?: number; additive?: boolean; spread?: number; angle?: number; drag?: number; bounce?: boolean; layer?: 0 | 1; shrink?: boolean; spin?: number;
   } = {}) {
     const R = this.rng;
+    // Keep room for deliberate effects such as a service, a level-up or
+    // a dash. Reduce ordinary crumbs as the crowd grows.
+    const count = this.particles.length;
+    const target = this.reduced ? 115 : 420;
+    if (count > target * 1.28) return;
+    const scale = this.reduced ? 0.43 : 1;
+    n = Math.min(n, Math.ceil(n * scale / (1 + (count / target) ** 3 * 3)));
     for (let i = 0; i < n; i++) {
       const p = this.alloc();
       if (!p) return;
@@ -163,12 +172,13 @@ export class FX {
 
   decal(x: number, y: number, sprite: string, frame: number, scale = 1, alpha = 0.85, life = 30) {
     if (!hasSprite(sprite)) return;
-    if (this.decals.length >= MAX_DECALS) this.decals.shift();
+    const cap = this.reduced ? 45 : MAX_DECALS;
+    while (this.decals.length >= cap) this.decals.shift();
     this.decals.push({ x, y, sprite, frame, rot: this.rng.next() * TAU, scale, alpha, life, max: life });
   }
 
   number(x: number, y: number, value: number, crit: boolean, color?: string) {
-    if (!this.numbersEnabled) return;
+    if (!this.numbersEnabled || (this.reduced && !crit && this.texts.length >= 24)) return;
     if (this.texts.length >= MAX_TEXTS) this.texts.shift();
     const v = Math.round(value);
     this.texts.push({
@@ -191,11 +201,11 @@ export class FX {
     this.texts.push({ x, y, vx: 0, vy: -38, text, color, stroke, size, life, max: life, pop: 1.5 });
   }
 
-  bubble(target: { x: number; y: number }, text: string, oy = -70, color = '#ffffff', life = 1.8, big = false) {
+  bubble(target: { x: number; y: number; id?: number }, text: string, oy = -70, color = '#ffffff', life = 1.8, big = false) {
     if (!this.bubblesEnabled) return;
     // one bubble per target
     this.bubbles = this.bubbles.filter((b) => b.target !== target);
-    this.bubbles.push({ text, life, max: life, target, oy, color, big });
+    this.bubbles.push({ text, life, max: life, target, speaker: target.id, oy, color, big });
   }
 
   // ------------------------------------------------------------------ update
@@ -253,7 +263,8 @@ export class FX {
     for (let i = this.bubbles.length - 1; i >= 0; i--) {
       const b = this.bubbles[i];
       b.life -= dt;
-      if (b.life <= 0) this.bubbles.splice(i, 1);
+      // Enemies return to an object pool and can be reused before a line ends.
+      if (b.life <= 0 || b.speaker !== b.target.id || !this.bubblesEnabled) this.bubbles.splice(i, 1);
     }
     // shake
     this.trauma = Math.max(0, this.trauma - dt * 1.6);
@@ -283,6 +294,7 @@ export class FX {
       if (p.layer !== layer) continue;
       if (p.x < x0 - 80 || p.x > x1 + 80 || p.y < y0 - 120 || p.y > y1 + 80) continue;
       const t = p.life / p.max; // 1 → 0
+      if (p.shape < 2 && t < (this.reduced ? 0.18 : 0.045)) continue;
       if (p.additive !== additive) {
         ctx.globalCompositeOperation = p.additive ? 'lighter' : 'source-over';
         additive = p.additive;
@@ -363,19 +375,34 @@ export class FX {
    *   big bubble goes over, under or beside them
    * @param chef his bubbles are left alone (he stands mid-screen); a bubble that has to move does not land on him
    */
-  drawBubbles(ctx: CanvasRenderingContext2D, font: string, free?: { x0: number; y0: number; x1: number; y1: number }, busy: [number, number, number, number][] = [], chef?: { x: number; y: number }) {
+  drawBubbles(ctx: CanvasRenderingContext2D, font: string, free?: { x0: number; y0: number; x1: number; y1: number }, busy: [number, number, number, number][] = [], chef?: { x: number; y: number }, zoom = 1) {
+    if (!this.bubblesEnabled) return;
     for (const b of this.bubbles) {
       const age = b.max - b.life;
       const appear = Math.min(1, age / 0.18);
       const vanish = Math.min(1, b.life / 0.25);
-      const s = (0.6 + 0.4 * appear + (appear < 1 ? 0.15 * Math.sin(appear * Math.PI) : 0)) * vanish;
-      if (s <= 0.02) continue;
-      const size = b.big ? 15 : 12;
-      ctx.font = `${size}px ${font}`;
-      const w = ctx.measureText(b.text).width + 16;
-      const h = size + 12;
+      const s = this.shakeEnabled ? 0.92 + 0.08 * appear + 0.07 * Math.sin(appear * Math.PI) : 1;
+      // Use CSS pixels as the lower bound. On a portrait screen split a
+      // long taunt at the most balanced space instead of shrinking the type.
+      const size = b.big ? Math.max(15, 13.5 / zoom) : Math.max(12, 11.5 / zoom);
+      ctx.font = size + 'px ' + font;
+      let rows = [b.text];
+      let wide = ctx.measureText(b.text).width;
+      const max = free ? (free.x1 - free.x0) * 0.72 : Infinity;
+      if (wide > max) {
+        for (let i = 1; i < b.text.length - 1; i++) {
+          if (b.text[i] !== ' ') continue;
+          const a = b.text.slice(0, i), c = b.text.slice(i + 1);
+          const width = Math.max(ctx.measureText(a).width, ctx.measureText(c).width);
+          if (width < wide) { wide = width; rows = [a, c]; }
+        }
+      }
+      const h = size * rows.length + 12;
+      const w = Math.max(h + 14, Math.min(max, wide) + 22);
       const r = h / 2;
       let x = b.target.x, y = b.target.y + b.oy;
+      if (b.target === chef) y = Math.min(y, b.target.y - 78 - r);
+      else if (b.big && b.oy < -68) y -= 28;
       // the tail hangs under the bubble at this x; none (NaN) once the speaker is no longer below it
       let tail = 0;
       if (free && b.big && b.target !== chef) {
@@ -386,7 +413,7 @@ export class FX {
         // the nearest place clear of all of them: over one (with room for the tail), under one or beside it.
         // If there is none, the place that lies on the fewest. Where it has to move, it keeps off the chef too
         // (his hat 64 over his feet, his health bar under them)
-        const all = chef ? busy.concat([[chef.x - 18, chef.y - 64, chef.x + 18, chef.y + 24]]) : busy;
+        const all = chef ? busy.concat([[chef.x - 32, chef.y - 84, chef.x + 32, chef.y + 26]]) : busy;
         const xs = [cx], ys = [cy];
         for (const q of all) {
           xs.push(q[0] - mx, q[2] + mx);
@@ -397,7 +424,7 @@ export class FX {
           for (const py of ys) {
             if (py < lo || py > hi || ((px < left || px > right) && px !== xs[0])) continue;
             let d = Math.abs(px - xs[0]) + Math.abs(py - ys[0]);
-            for (const q of d ? all : busy) if (px + mx - 1 > q[0] && px - mx + 1 < q[2] && py + r + 11 > q[1] && py - r - 3 < q[3]) d += 1e6;
+            for (const q of all) if (px + mx - 1 > q[0] && px - mx + 1 < q[2] && py + r + 11 > q[1] && py - r - 3 < q[3]) d += 1e6;
             if (d < best) {
               best = d;
               cx = px;
@@ -435,7 +462,9 @@ export class FX {
       ctx.fillStyle = '#2b1712';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(b.text, 0, 1);
+      for (let i = 0; i < rows.length; i++) {
+        ctx.fillText(rows[i], 0, 1 + (i - (rows.length - 1) / 2) * size, w - 14);
+      }
       ctx.restore();
     }
   }

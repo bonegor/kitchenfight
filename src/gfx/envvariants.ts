@@ -2,7 +2,7 @@
  * Environment VARIANTS for Il Menù: each dish plays in one of the four base environments
  * (kitchen / trattoria / streets / foodcourt) with its own light and a little extra decor
  * and a bespoke cooking station. A variant is a wrapper StageEnv registered as '<env>:<dishId>':
- * same tiles and props, overridden `ambient`, plus a few decor props per chunk (no
+ * matching footprints with local glazes, light and a few decor props per chunk (no
  * colliders, so the spawn area and paths stay exactly as in the base environment).
  */
 import { STAGE_ENVS, registerStageEnv, type StageEnv, type PropPlacement, type PropLight } from './stageenv';
@@ -49,10 +49,19 @@ function pick(list: Decor[], r: number): Decor {
   return list[list.length - 1];
 }
 
+const BAKERY = 'prop.forno.bakery';
+const VERDE = 'prop.forno.verde';
+const FLOORS = new Set(['carbonara', 'amatriciana', 'panettone']);
+
+export function floorPrefix(st: StageDef): string {
+  return 'tile.' + (FLOORS.has(st.id) ? st.id : st.env) + '.';
+}
+
 /** A variant borrows props from other environments. Cache those before the first frame too. */
 export function variantSprites(st: StageDef): string[] {
   const key = st.variant?.decor;
-  return key ? ['prop.dish.' + st.id, ...DECOR[key].map(([sprite]) => sprite)] : [];
+  const ovens = st.env !== 'kitchen' ? [] : [st.id === 'panettone' ? BAKERY : VERDE];
+  return key ? ['prop.dish.' + st.id, ...ovens, ...DECOR[key].map(([sprite]) => sprite)] : [];
 }
 
 // Stations occupy a single clear patch in the starting view. Further out they
@@ -114,14 +123,24 @@ function embedded(p: PropPlacement, x: number, y: number, upright: boolean): boo
 
 function makeVariant(base: StageEnv, st: StageDef): StageEnv {
   const v = st.variant!;
+  const localFloor = FLOORS.has(st.id) ? floorPrefix(st) : undefined;
   const decor = v.decor ? DECOR[v.decor].filter((d) => STAGE_ENVS[base.id] && d[0]) : [];
   return {
     id: `${base.id}:${st.id}`,
     tileSize: base.tileSize,
-    tile: (tx, ty) => base.tile(tx, ty),
+    tile: localFloor
+      ? (tx, ty) => base.tile(tx, ty).replace('tile.kitchen.', localFloor)
+      : (tx, ty) => base.tile(tx, ty),
     chunkSize: base.chunkSize,
     populate(cx, cy, rnd) {
       const out: PropPlacement[] = base.populate(cx, cy, rnd);
+      if (base.id === 'kitchen') {
+        for (const p of out) {
+          if (p.sprite !== 'prop.kitchen.oven') continue;
+          if (st.id === 'panettone') p.sprite = BAKERY;
+          else if ((cx + st.num) % 2 === 0) p.sprite = VERDE;
+        }
+      }
       if (!decor.length) return out;
       const cs = base.chunkSize;
       const nb = out.length; // the base props come first
