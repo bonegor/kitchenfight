@@ -1,6 +1,6 @@
 /**
- * THE CRIMES — enemy roster. Every enemy is a real Italian food pet peeve
- * (see docs/RESEARCH.md). Stats are at minute 0; the director scales HP.
+ * THE CRIMES — ingredient swaps, kitchen mishaps and food-court jokes.
+ * See docs/RESEARCH.md for background. The director scales these base stats.
  */
 
 export type BehaviorKind =
@@ -28,11 +28,10 @@ export type BehaviorKind =
 export interface EnemyInfo {
   /** the crime, short */
   crime: string;
-  /** why Italians object */
+  /** the house version and the joke behind the character */
   why: string;
   /** 1..5 */
   severity: number;
-  quote?: string;
 }
 
 export interface BossDef {
@@ -132,31 +131,31 @@ E({
   id: 'spezzato', name: 'Lo Spezzaspaghetti', en: 'The Spaghetti-Snapper', sprite: 'enemy.spezzato',
   radius: 10, hp: 7, speed: 78, damage: 4, xp: 1, behavior: 'swarm', params: { wobble: 0.6 },
   color: 'yellow', juice: '#f3d27a', chunk: 'bread',
-  info: { crime: 'Breaking spaghetti to fit the pot', why: 'Long pasta is meant to be twirled. Snapping it leaves short, uneven pieces — just wait a few seconds and it softens into the pot by itself.', severity: 4, quote: 'A TV chef reportedly stopped a host mid-snap and called it a criminal offense.' },
+  info: { crime: "Snapping long pasta", why: "Feed the pasta into plenty of boiling water. As the submerged ends soften, gently ease the rest under with a fork or tongs. The long strands are much more fun to twirl.", severity: 4 },
 });
 E({
   id: 'ketchup', name: 'Spruzzatore Rosso', en: 'The Red Squirter', sprite: 'enemy.ketchup',
   radius: 14, hp: 13, speed: 52, damage: 6, xp: 2, behavior: 'ranged', params: { min: 150, max: 260, cd: 3.4, shot: 'proj.e_ketchup', shotSpeed: 140, count: 1, spread: 0, muzzle: [4.6, -35] },
   color: 'red', juice: '#d8231f', chunk: 'plastic',
-  info: { crime: 'Ketchup on pasta', why: "Sweet, vinegary and processed — the opposite of a slow-cooked tomato sauce. In a 2022 YouGov survey Italians rated it their #1 food crime (net score −82).", severity: 5, quote: 'YouGov reportedly called ketchup with pasta the most distressing abuse of Italian food.' },
+  info: { crime: "Ketchup on pasta", why: "Sugar and vinegar make a fine condiment for fries. For our Pomodoro, soften garlic in olive oil, add crushed tomatoes and let them simmer until thick.", severity: 5 },
 });
 E({
   id: 'panna', name: 'Panna Invasora', en: 'Invading Cream', sprite: 'enemy.panna',
   radius: 15, hp: 16, speed: 46, damage: 7, xp: 2, behavior: 'puddler', params: { puddle: 'cream', interval: 2.4, r: 26, life: 5, slow: 0.35 },
   color: 'cream', juice: '#fff4dc', chunk: 'plastic',
-  info: { crime: 'Cream where it does not belong', why: 'Carbonara, cacio e pepe, Alfredo, pesto, vongole, ragù on tagliatelle: in each of them the creaminess comes from egg, cheese, oil, clam juice or starchy pasta water. A carton of cream is the shortcut Italians spot first, and it mutes everything.', severity: 5, quote: '"Basta con la panna nella carbonara!" ("Enough with cream in carbonara!") — protest sign at the Trevi Fountain, 2023' },
+  info: { crime: "Reaching for the cream carton", why: "A sauce can be creamy without added cream. Carbonara gets its silky texture from yolks and cheese. Cacio e pepe gets there with Pecorino and starchy pasta water.", severity: 5 },
 });
 E({
   id: 'forbici', name: 'Forbici Furiose', en: 'Furious Scissors', sprite: 'enemy.forbici',
   radius: 13, hp: 15, speed: 62, damage: 8, xp: 2, behavior: 'charger', params: { range: 230, windup: 0.65, dash: 360, dashTime: 0.42, cd: 2.2 },
   color: 'pink', juice: '#c9d3e0', chunk: 'glass',
-  info: { crime: 'Cutting spaghetti with scissors (or a knife)', why: 'Adults eat long pasta by twirling it on a fork alone — no knife, and certainly no scissors. Italians rate cutting pasta at −46.', severity: 4, quote: '"The only people who are allowed to cut spaghetti are two-year olds!" — a chef, via Tasting Table' },
+  info: { crime: "Cutting the spaghetti", why: "Leave these strands long. Gather a few at a time against the side of your plate and twirl them around your fork.", severity: 4 },
 });
 E({
   id: 'scotta', name: 'Pasta Scotta', en: 'Mushy Pasta', sprite: 'enemy.scotta',
   radius: 16, hp: 20, speed: 58, damage: 6, xp: 2, behavior: 'hopper', params: { rest: 0.7, hop: 0.45, hopSpeed: 150, height: 18 },
   color: 'yellow', juice: '#f0dc9a', chunk: 'bread', split: { into: 'scotta_mini', count: 2 },
-  info: { crime: 'Overcooked, mushy pasta', why: 'Pasta should be al dente — "to the tooth", with a little bite. Soggy, swollen pasta is the classic complaint Italians bring home from trips abroad.', severity: 4 },
+  info: { crime: "Overcooked pasta", why: "Al dente pasta still has a little bite. Taste a strand early and remember it will keep cooking as you toss it with the hot sauce.", severity: 4 },
 });
 E({
   id: 'scotta_mini', name: 'Lo Sciacquapasta', en: 'The Pasta-Rinser', sprite: 'enemy.scotta_mini',
@@ -174,13 +173,13 @@ E({
   id: 'aglio', name: 'Aglio in Camicia', en: 'Garlic in Its Shirt', sprite: 'enemy.aglio',
   radius: 14, hp: 22, speed: 40, damage: 6, xp: 3, behavior: 'support', params: { r: 110, every: 1.2 },
   color: 'cream', juice: '#f4ecd6', chunk: 'cheese',
-  info: { crime: 'Garlic where it does not belong', why: "Garlic is essential in pesto, vongole and the Marinara, but the EU's Amatriciana STG excludes it, Bologna's registered ragù forbids it, and Roman purists ban it from carbonara and Alfredo. Amatrice's recipe is guanciale, tomato, Pecorino, a splash of white wine, pepper or chilli.", severity: 4, quote: 'In 2015 a star chef revealed his TV "secret": garlic in its skin. The town of Amatrice answered with the true recipe; the chef said it was only a joke.' },
+  info: { crime: "Garlic in the wrong pan", why: "Garlic stars in Genoese pesto and on Marinara. At our Amatrice stove we put the guanciale in charge of flavouring the tomatoes.", severity: 4 },
 });
 E({
   id: 'bacon', name: 'Bacon Abusivo', en: 'Unlicensed Bacon', sprite: 'enemy.bacon',
   radius: 13, hp: 14, speed: 66, damage: 6, xp: 2, behavior: 'slither', params: { amp: 1.0, freq: 5 },
   color: 'pink', juice: '#e57a7a', chunk: 'tomato',
-  info: { crime: 'Bacon (or smoked pancetta) instead of guanciale', why: 'Guanciale, cured pork cheek, melts into sweet, clean fat. Smoked bacon is the swap Italians spot most often in foreign carbonara, the Amatriciana STG names pancetta among its excluded ingredients, and even Bologna\'s registered ragù, which uses fresh pancetta, forbids the smoked kind.', severity: 3 },
+  info: { crime: "Swapping in smoked bacon", why: "Carbonara and Amatriciana both start with guanciale, cured pork cheek. The ragù in Bologna needs fresh pancetta. A smoky strip of bacon changes all three.", severity: 3 },
 });
 E({
   id: 'piselli', name: 'Piselli Ribelli', en: 'Rebel Peas', sprite: 'enemy.piselli',
@@ -192,7 +191,7 @@ E({
   id: 'ananas', name: 'Ananas Corazzato', en: 'Armoured Pineapple', sprite: 'enemy.ananas',
   radius: 22, hp: 60, speed: 38, damage: 10, xp: 5, behavior: 'chase', knockResist: 0.6, heavy: true,
   color: 'yellow', juice: '#ffd23f', chunk: 'pineapple', split: { into: 'ananas_pezzo', count: 4 },
-  info: { crime: 'Pineapple on pizza', why: 'Sweet tinned fruit wrecks the savoury balance of tomato and mozzarella. Italians rate it −63. (Plot twist: a famous Naples pizzaiolo put pineapple on his menu in 2023 — and Italy split in half.)', severity: 5, quote: 'An Italian TV chef reportedly scolded children on British TV for liking pineapple on pizza.' },
+  info: { crime: "Pineapple on a classic pizza", why: "Sweet pineapple changes the balance of a Margherita. It can have a pizza of its own. This one has an order ticket for tomatoes, mozzarella, basil and olive oil.", severity: 5 },
 });
 E({
   id: 'ananas_pezzo', name: "Pezzo d'Ananas", en: 'Pineapple Chunk', sprite: 'enemy.ananas_pezzo',
@@ -204,7 +203,7 @@ E({
   id: 'pollo', name: 'Pollo Infiltrato', en: 'Undercover Chicken', sprite: 'enemy.pollo',
   radius: 13, hp: 16, speed: 92, damage: 7, xp: 2, behavior: 'leaper', params: { range: 210, time: 0.6, cd: 2.4, height: 40 },
   color: 'orange', juice: '#e9a54b', chunk: 'bread',
-  info: { crime: 'Chicken in pasta (and on pizza)', why: 'In an Italian meal pasta is the primo and chicken is a secondo: separate courses. "Chicken Alfredo" is unknown in Rome, and chicken is popular on pizza in many countries but almost never seen in Italian pizzerias.', severity: 4, quote: '"Mettere il pollo sulla pasta è un crimine in Italia" ("Putting chicken on pasta is a crime in Italy") — Trevi Fountain sign, 2023' },
+  info: { crime: "Chicken on the wrong plate", why: "Grilled chicken has plenty of fans with creamy pasta. Our Roman fettuccine are about the ribbons, butter and Parmigiano. Save the chicken for a second course.", severity: 4 },
 });
 E({
   id: 'pepperoni', name: 'Peperone Equivoco', en: 'The Misunderstood Pepper', sprite: 'enemy.pepperoni',
@@ -216,7 +215,7 @@ E({
   id: 'polpetta', name: 'Polpetta Rotolante', en: 'Rolling Meatball', sprite: 'enemy.polpetta',
   radius: 14, hp: 22, speed: 118, damage: 7, xp: 3, behavior: 'roller', params: { accel: 150, turn: 2.2 }, knockResist: 0.4,
   color: 'brown', juice: '#8a4a2a', chunk: 'bread',
-  info: { crime: 'Spaghetti and meatballs', why: 'An Italian-American invention from around 1900. In Italy polpette are a main course on their own — never piled on spaghetti.', severity: 2, quote: 'Tasting Table, as reported: you will not find spaghetti and meatballs in Italy, at least outside the most obvious tourist traps.' },
+  info: { crime: "Meatballs on plain spaghetti al pomodoro", why: "Small meatballs belong in a number of regional dishes. These great rolling polpette have chased us into the wrong kitchen. Serve them separately or break the meat up for ragù.", severity: 2 },
 });
 E({
   id: 'hawaiana', name: 'Fetta Hawaiana', en: 'Hawaiian Slice', sprite: 'enemy.hawaiana',
@@ -228,13 +227,13 @@ E({
   id: 'cappuccino', name: 'Cappuccino Ritardatario', en: 'Latecomer Cappuccino', sprite: 'enemy.cappuccino',
   radius: 14, hp: 30, speed: 70, damage: 8, xp: 4, behavior: 'chase',
   color: 'brown', juice: '#a8714a', chunk: 'glass',
-  info: { crime: 'Cappuccino after 11 a.m. (or with a meal)', why: 'Milky coffee is for breakfast; after lunch or dinner Italians drink an espresso. (Italians do argue about how strict the rule is.) These only show up after 11:00 on the clock.', severity: 3, quote: '"No al cappuccino con la pasta" ("No cappuccino with pasta") — Trevi Fountain sign, 2023' },
+  info: { crime: "Milky coffee with lunch", why: "Nonna takes a cappuccino with breakfast and a short espresso after lunch. The clock tower takes her personal routine far too seriously.", severity: 3 },
 });
 E({
   id: 'alfredo', name: 'Alfredo il Colloso', en: 'Alfredo the Gluey', sprite: 'enemy.alfredo',
   radius: 17, hp: 40, speed: 42, damage: 10, xp: 4, behavior: 'puddler', params: { puddle: 'cream', interval: 3, r: 30, life: 5, slow: 0.4 }, knockResist: 0.4, heavy: true,
   color: 'cream', juice: '#fff1cf', chunk: 'bread',
-  info: { crime: 'Creamy chicken "Alfredo"', why: 'The original, created by Roman restaurateur Alfredo di Lelio in the early 1900s, is fettuccine, butter and Parmigiano — in Italy simply "fettuccine al burro". Jarred cream-and-chicken Alfredo is American.', severity: 3 },
+  info: { crime: "A jar of chicken Alfredo", why: "On this Roman order the sauce comes together while the waiter tosses the fettuccine with soft butter, Parmigiano and a little cooking water. A jar would spoil the show.", severity: 3 },
 });
 E({
   id: 'parmesan', name: 'Spargipolvere', en: 'The Dust-Sprinkler', sprite: 'enemy.parmesan',
@@ -246,67 +245,67 @@ E({
   id: 'macchiata', name: 'Margherita Macchiata', en: 'Stained Margherita', sprite: 'enemy.macchiata',
   radius: 14, hp: 22, speed: 46, damage: 6, xp: 3, behavior: 'burster', params: { cd: 3, count: 8, shot: 'proj.e_ketchup', shotSpeed: 150, min: 150, max: 250 }, flying: true,
   color: 'red', juice: '#d8231f', chunk: 'bread',
-  info: { crime: 'Ketchup on pizza', why: 'A Margherita is tomato, mozzarella, basil and olive oil. Ketchup on top is the pizza version of Italians\' #1 crime.', severity: 5, quote: 'When a TikTok prankster squirted ketchup on a pizza in Italy in 2023, one restaurant manager reportedly grabbed the bottle and threw it.' },
+  info: { crime: "Ketchup on pizza", why: "On a Margherita we spread raw crushed tomatoes over the stretched dough. Those bright red dots are a squeeze bottle trying to pass for tomato sauce.", severity: 5 },
 });
 E({
   id: 'frappe', name: 'Frappè Zuccheroso', en: 'Sugar-Rush Frappé', sprite: 'enemy.frappe',
   radius: 14, hp: 22, speed: 62, damage: 8, xp: 3, behavior: 'charger', params: { range: 250, windup: 0.62, dash: 380, dashTime: 0.4, cd: 2.4 },
   color: 'pink', juice: '#f5b8c8', chunk: 'plastic',
-  info: { crime: 'Giant whipped-cream "coffee" drinks', why: 'An Italian coffee is an espresso drunk standing at the bar in about a minute. A litre of syrup and whipped cream is a dessert in disguise.', severity: 2 },
+  info: { crime: "Turning an espresso into a dessert", why: "A tower of whipped cream, ice and syrup comes charging out of the food court. Someone at the bar is still waiting for a single espresso.", severity: 2 },
 });
 E({
   id: 'smartphone', name: 'Il Telefonino Virale', en: 'The Viral Phone', sprite: 'enemy.smartphone',
   radius: 13, hp: 18, speed: 50, damage: 6, xp: 3, behavior: 'ranged', params: { min: 180, max: 280, cd: 3.4, shot: 'proj.e_viral', shotSpeed: 160, count: 2, spread: 0.24, muzzle: [0, -12] },
   color: 'pink', juice: '#9ad7ff', chunk: 'glass',
-  info: { crime: 'Viral "Italian" recipe videos', why: 'Countertop spaghetti, oven-"boiled" raw spaghetti, gummy-candy pizza… every year a new video makes Italians reach for the comment box.', severity: 4, quote: 'A Michelin-starred Italian TV chef posted a horrified reaction video to a viral recipe that "boiled" raw spaghetti in the oven.' },
+  info: { crime: "Following every viral recipe", why: "A sped-up video can make a sauce look instantaneous. Watch the pan as well as the clock. A trail left by a spoon tells you more about a tomato sauce than a timer can.", severity: 4 },
 });
 E({
   id: 'pentola', name: 'Pentola Fredda', en: 'The Cold Pot', sprite: 'enemy.pentola',
   radius: 15, hp: 30, speed: 40, damage: 7, xp: 3, behavior: 'aura', params: { r: 95, slow: 0.3 }, knockResist: 0.4,
   color: 'cream', juice: '#cfefff', chunk: 'glass',
-  info: { crime: 'Starting pasta in cold water', why: 'Pasta goes into salted water at a rolling boil. In YouGov\'s survey Italians ranked cold-water pasta their #2 crime (−71) — worse than pineapple pizza!', severity: 4, quote: '"Non calare la pasta in acqua bollente svilisce sia la natura che la struttura della materia prima." — Gambero Rosso' },
+  info: { crime: "Dropping long pasta into a cold pot", why: "For these dishes bring salted water to a boil, then add the pasta. Stir as the strands soften and save a little of the cloudy water for the sauce.", severity: 4 },
 });
 E({
   id: 'vongola', name: 'Vongola Formaggiosa', en: 'The Cheesy Clam', sprite: 'enemy.vongola',
   radius: 13, hp: 18, speed: 76, damage: 7, xp: 2, behavior: 'strafe', params: { period: 0.9 },
   color: 'cream', juice: '#f5ecc8', chunk: 'cheese',
-  info: { crime: 'Grated cheese on seafood pasta (and seafood on the Marinara)', why: 'By unwritten rule, aged cheese drowns delicate seafood: spaghetti alle vongole is garlic, oil, parsley and the clams\' own juice. (The Parmigiano consortium itself lists a few exceptions.) Italians rate it −39. And the pizza marinara is named after sailors, not seafood: no clams on it.', severity: 3 },
+  info: { crime: "Cheese on clams and clams on a Marinara", why: "The clam is welcome in spaghetti alle vongole if it leaves its cheesy hat at the door. On Pizza Marinara, even the clam has to go.", severity: 3 },
 });
 E({
   id: 'surgelata', name: 'Lasagna Surgelata', en: 'Frozen Lasagna', sprite: 'enemy.surgelata',
   radius: 23, hp: 110, speed: 32, damage: 10, xp: 6, behavior: 'chase', knockResist: 0.75, heavy: true,
   color: 'red', juice: '#d9532e', chunk: 'glass',
-  info: { crime: 'Frozen microwave lasagna', why: 'Lasagna is a Sunday ritual: fresh egg-pasta sheets, slow-cooked ragù, béchamel and hours in the oven — not a frozen brick nuked for six minutes.', severity: 2 },
+  info: { crime: "Microwaving Sunday lunch", why: "There is nothing wrong with keeping a slice for later. This brick wants to skip the slow ragù and all the care of laying pasta sheets between the sauces.", severity: 2 },
 });
 E({
   id: 'pentolaunica', name: 'La Pentola Unica', en: 'The Single Pot', sprite: 'enemy.pentolaunica',
   radius: 17, hp: 44, speed: 50, damage: 10, xp: 5, behavior: 'devourer', params: { range: 320 }, knockResist: 0.5, heavy: true,
   color: 'cream', juice: '#f3e2b5', chunk: 'bread',
-  info: { crime: 'One-pot "carbonara"', why: 'A 2016 French viral video boiled pasta in one pot with onion, bacon and cream. Italians cook pasta in plenty of salted water and build the sauce separately. It eats other crimes to grow — stop it early!', severity: 4, quote: 'Even the pasta maker seen in the clip distanced itself: "this goes too far… désolé".' },
+  info: { crime: "Boiling the eggs with the pasta", why: "This pot wants to swallow every ingredient at once. For Carbonara, crisp the pork, boil the pasta separately and add the yolk mixture off the heat.", severity: 4 },
 });
 E({
   id: 'glassa', name: 'Glassa Balsamica', en: 'Balsamic Glaze', sprite: 'enemy.glassa',
   radius: 13, hp: 20, speed: 54, damage: 6, xp: 3, behavior: 'puddler', params: { puddle: 'ketchup', interval: 1.6, r: 20, life: 4, slow: 0.25, puddleAt: [-13, 14] },
   color: 'brown', juice: '#4a1f1f', chunk: 'glass',
-  info: { crime: 'Sugary balsamic glaze on everything', why: 'Real Aceto Balsamico Tradizionale is aged for at least 12 years and used a drop at a time. The bread-dipping saucer of oil and balsamic is an American restaurant custom.', severity: 2 },
+  info: { crime: "Balsamic glaze on every dish", why: "A little acidity can brighten a plate. A blanket of sweet glaze makes every order taste the same.", severity: 2 },
 });
 E({
   id: 'pastachips', name: 'Patatine di Pasta', en: 'Pasta Crisps', sprite: 'enemy.pastachips',
   radius: 9, hp: 6, speed: 96, damage: 3, xp: 1, behavior: 'swarm', params: { wobble: 1.1 },
   color: 'yellow', juice: '#f0c25a', chunk: 'bread',
-  info: { crime: 'Air-fried "pasta chips"', why: 'A 2021 trend: boil pasta, then air-fry it into crisps. By Italian standards a minor crime — fried pasta already exists in Italian home cooking.', severity: 2, quote: 'Belgian broadcaster RTBF called it "le nouvel affront à la gastronomie italienne".' },
+  info: { crime: 'Air-fried "pasta chips"', why: 'A 2021 trend: boil pasta, then air-fry it into crisps. By Italian standards a minor crime — fried pasta already exists in Italian home cooking.', severity: 2 },
 });
 E({
   id: 'scatoletta', name: 'Scatoletta Maledetta', en: 'The Cursed Little Can', sprite: 'enemy.scatoletta',
   radius: 14, hp: 16, speed: 80, damage: 16, xp: 3, behavior: 'kamikaze', params: { trigger: 62, fuse: 0.8, blast: 72 },
   color: 'cream', juice: '#f3e2b5', chunk: 'glass',
-  info: { crime: 'Canned carbonara', why: 'Carbonara is an emulsion made to order. A shelf-stable tin is its exact opposite — yet one launched in the UK in 2024.', severity: 4, quote: 'When a canned carbonara launched in 2024, Italian chefs were reported likening it to "cat food" — and calling it a way to "destroy Italian culture".' },
+  info: { crime: 'Canned carbonara', why: 'Carbonara is an emulsion made to order. A shelf-stable tin is its exact opposite — yet one launched in the UK in 2024.', severity: 4 },
 });
 E({
   id: 'fantasma', name: 'Spaghetti Fantasma', en: 'Ghost Spaghetti', sprite: 'enemy.fantasma',
   radius: 15, hp: 26, speed: 58, damage: 8, xp: 3, behavior: 'ghost', params: { period: 1.6 }, flying: true,
   color: 'red', juice: '#c8421e', chunk: 'bread',
-  info: { crime: 'Spaghetti bolognese', why: "Bologna's ragù goes on fresh egg tagliatelle or into lasagne, not on dried spaghetti. It flickers in and out of existence — hit it while it's solid. (Fun fact: most Italians in the YouGov poll actually shrugged.)", severity: 3, quote: '"Spaghetti Bolognese doesn\'t actually exist; yet, it\'s famous the world over" — the mayor of Bologna, 2019 (via CBC)' },
+  info: { crime: "Spaghetti in place of tagliatelle", why: "Spaghetti Bolognese is a familiar dish in many places. In this Bologna kitchen the ragù is waiting for broad ribbons of fresh egg pasta.", severity: 3 },
 });
 
 // ---------------------------------------------------------------------------
@@ -318,26 +317,26 @@ E({
   id: 'burro', name: 'Burro Furbetto', en: 'Sneaky Butter', sprite: 'enemy.burro',
   radius: 14, hp: 16, speed: 48, damage: 7, xp: 2, behavior: 'puddler', params: { puddle: 'butter', interval: 2.8, r: 26, life: 5, slow: 0.3 },
   color: 'yellow', juice: '#fbe58a', chunk: 'cheese',
-  info: { crime: 'Butter where it does not belong', why: 'Butter IS the sauce in Fettuccine Alfredo. But cacio e pepe is only Pecorino, pepper and pasta water, Neapolitan vongole use only olive oil, today\'s Genoese pesto has none, and carbonara\'s fat is rendered guanciale. In 2025 a British recipe for cacio e pepe with butter set off protests in Rome until it was rewritten.', severity: 4 },
+  info: { crime: "Butter in the wrong dish", why: "Warm fettuccine and butter make excellent partners. With tonnarelli for Cacio e Pepe, use Pecorino and a little starchy pasta water instead.", severity: 4 },
 });
 E({
   id: 'funghi', name: 'Funghi Abusivi', en: 'Bootleg Mushrooms', sprite: 'enemy.funghi',
   radius: 13, hp: 20, speed: 48, damage: 6, xp: 3, behavior: 'burster', params: { cd: 3.8, count: 6, shot: 'proj.e_spore', shotSpeed: 135, min: 150, max: 250 },
   color: 'brown', juice: '#d9c3a0', chunk: 'bread',
   flying: true, // it hovers (rootlets dangle under the clump), like the Stained Margherita
-  info: { crime: 'Mushrooms in carbonara', why: 'Mushrooms are a frequent foreign addition with no place in the Roman dish. A celebrity chef\'s ten-minute carbonara recipe adds mushrooms, peas and crème fraîche.', severity: 2 },
+  info: { crime: "Mushrooms in this Carbonara", why: "Keep the pan free for the guanciale so it crisps up. Mushrooms give off water as they cook and would change the texture and flavour of this version.", severity: 2 },
 });
 E({
   id: 'prosciutto', name: 'Prosciutto Impostore', en: 'Impostor Ham', sprite: 'enemy.prosciutto',
   radius: 14, hp: 20, speed: 58, damage: 7, xp: 2, behavior: 'chase', knockResist: 0.3,
   color: 'pink', juice: '#f2a8a8', chunk: 'tomato',
-  info: { crime: 'Cooked ham instead of guanciale', why: 'Cooked ham in place of guanciale is a British-style shortcut. Italian food media list ham carbonara among the common recipe "horrors", and an Italian TV chef rejected it on live British TV.', severity: 2, quote: 'Rejecting a ham carbonara on live British TV, an Italian TV chef reportedly said that if his grandmother had wheels she would have been a bike.' },
+  info: { crime: 'Cooked ham instead of guanciale', why: 'Cooked ham in place of guanciale is a British-style shortcut. Italian food media list ham carbonara among the common recipe "horrors", and an Italian TV chef rejected it on live British TV.', severity: 2 },
 });
 E({
   id: 'broccoli', name: 'Broccolo Americano', en: 'American Broccoli', sprite: 'enemy.broccoli',
   radius: 15, hp: 22, speed: 44, damage: 4, xp: 3, behavior: 'lobber', params: { min: 150, max: 240, cd: 4.2, shot: 'proj.e_floret', area: 'floret', r: 20, slow: 0.2 },
   color: 'green', juice: '#4f9a3a', chunk: 'tomato',
-  info: { crime: 'Broccoli in Fettuccine Alfredo', why: 'Broccoli is a common American add-on to "Alfredo" and is unknown in the Roman dish, which is only egg fettuccine, butter and Parmigiano. Italians love pasta with broccoli, just in other dishes.', severity: 2 },
+  info: { crime: "Broccoli in Fettuccine Alfredo", why: "Broccoli has a fine place at the pasta table, especially with orecchiette. In our Alfredo, the fresh egg ribbons get a simple glossy sauce of butter and Parmigiano.", severity: 2 },
 });
 E({
   id: 'gamberi', name: 'Gambero Saltatore', en: 'Hopping Shrimp', sprite: 'enemy.gamberi',
@@ -373,7 +372,7 @@ E({
   id: 'bbq', name: 'Salsa Barbecue', en: 'BBQ Sauce', sprite: 'enemy.bbq',
   radius: 14, hp: 14, speed: 50, damage: 6, xp: 2, behavior: 'ranged', params: { min: 150, max: 260, cd: 3.2, shot: 'proj.e_bbq', shotSpeed: 145, count: 1, spread: 0, muzzle: [4, -30] },
   color: 'brown', juice: '#5a2a18', chunk: 'plastic',
-  info: { crime: 'BBQ sauce on pizza', why: 'Barbecue sauce, usually with chicken, is a foreign topping Italian pizzerias simply do not use. In early 2022 the only pizzeria chain in Italy offering barbecue chicken pizza was an American one, and it left Italy that August.', severity: 2 },
+  info: { crime: "Barbecue sauce on this pizza", why: "The sweet smoke of barbecue sauce would overpower delicate mozzarella. This pizzeria starts both Margherita and Diavola with crushed tomatoes.", severity: 2 },
 });
 
 // ---------------------------------------------------------------------------
@@ -384,7 +383,7 @@ E({
   id: 'salame_usa', name: 'Pepperoni Industriale', en: 'Factory Pepperoni', sprite: 'enemy.salame_usa',
   radius: 13, hp: 14, speed: 58, damage: 6, xp: 2, behavior: 'charger', params: { range: 210, windup: 0.8, dash: 320, dashTime: 0.4, cd: 2.8 },
   color: 'red', juice: '#c8321e', chunk: 'tomato',
-  info: { crime: 'American "pepperoni" on a diavola', why: 'There is no "pepperoni" in Italy. The American topping is an industrial pork-and-beef sausage seasoned with paprika, born among Italian immigrants in the US. On a diavola Italians put salame piccante, spicy Italian salami.', severity: 3 },
+  info: { crime: "Mixing up two pizza orders", why: "American pepperoni looks like a close relative of Italian salame piccante. Ask for the latter on a Diavola. Peperoni, with one P in the middle, are peppers.", severity: 3 },
 });
 E({
   id: 'sfoglia', name: 'Cannolo di Sfoglia', en: 'The Puff-Pastry Fake', sprite: 'enemy.sfoglia',
@@ -396,37 +395,61 @@ E({
   id: 'fluo', name: 'Cannolo Fluo', en: 'The Neon Cannolo', sprite: 'enemy.fluo',
   radius: 13, hp: 14, speed: 46, damage: 5, xp: 2, behavior: 'burster', params: { cd: 4, count: 5, shot: 'proj.e_neon', shotSpeed: 135, min: 150, max: 250 },
   color: 'pink', juice: '#ff3fb8', chunk: 'bread',
-  info: { crime: 'Neon-coloured cannoli fillings', why: 'Gambero Rosso described Venice flooded with "Sicilian" cannoli whose colourful, flashy fillings have little to do with the authentic ones. A real cannolo gets its colours from ricotta, chocolate, candied fruit and pistachio. (Pistachio and other flavoured fillings exist in Sicily too: the complaint is the artificial colours.)', severity: 2, quote: '"cannoli dai ripieni colorati e sgargianti che poco hanno a che fare con quelli autentici" — Gambero Rosso' },
+  info: { crime: 'Neon-coloured cannoli fillings', why: 'Gambero Rosso described Venice flooded with "Sicilian" cannoli whose colourful, flashy fillings have little to do with the authentic ones. A real cannolo gets its colours from ricotta, chocolate, candied fruit and pistachio. (Pistachio and other flavoured fillings exist in Sicily too: the complaint is the artificial colours.)', severity: 2 },
 });
 E({
   id: 'ammuddato', name: 'Cannolo Ammuddato', en: 'The Soggy Cannolo', sprite: 'enemy.ammuddato',
   radius: 15, hp: 22, speed: 56, damage: 6, xp: 2, behavior: 'hopper', params: { rest: 0.75, hop: 0.45, hopSpeed: 140, height: 14 },
   color: 'cream', juice: '#fbf6ea', chunk: 'bread',
-  info: { crime: 'Cannoli filled in advance', why: 'A cannolo is filled at the last moment: the ricotta\'s moisture turns the crunchy scorza soggy ("ammuddato", in Sicilian). Pre-filled bakery cannoli are the typical foreign version. Some guides allow filling 20-30 minutes ahead.', severity: 2, quote: '"se li preparate troppo in anticipo, rischiate di farli ammuddare" — a cannoli guide attributed to a Sicilian pastry chef (Mado Pasticceria)' },
+  info: { crime: "Filling cannoli hours ahead", why: "The shell absorbs moisture from the ricotta and loses its crunch. Keep the filling chilled and the fried shells dry, then bring them together at the counter.", severity: 2 },
 });
 E({
   id: 'margarina', name: 'Margarina Travestita', en: 'Margarine in Disguise', sprite: 'enemy.margarina',
   radius: 14, hp: 16, speed: 48, damage: 7, xp: 2, behavior: 'puddler', params: { puddle: 'butter', interval: 2.8, r: 26, life: 5, slow: 0.3 },
   color: 'yellow', juice: '#ffe36a', chunk: 'plastic',
-  info: { crime: 'Margarine in a panettone', why: 'By Italian law (a 2005 decree) the only fat in a panettone dough is butter. Il Fatto Alimentare says nobody may sell as "panettone" a cake made with margarine, and called out discount-store "fake panettoni".', severity: 3, quote: '"margarina al posto del pregiato burro" — Il Fatto Alimentare' },
+  info: { crime: "Replacing butter with margarine", why: "Butter gives the panettone both aroma and tenderness. Add it gradually and give the dough a chance to smooth out between additions.", severity: 3 },
 });
 E({
   id: 'palma', name: 'Grasso di Palma', en: 'Palm Fat', sprite: 'enemy.palma',
   radius: 14, hp: 20, speed: 46, damage: 3, xp: 3, behavior: 'lobber', params: { min: 150, max: 250, cd: 5.5, shot: 'proj.e_palm', area: 'oil', r: 22, slow: 0.25 },
   color: 'orange', juice: '#f08a32', chunk: 'cheese',
-  info: { crime: 'Palm oil and vegetable fats in a panettone', why: 'Palm and other vegetable fats are not allowed in a panettone dough under the 2005 decree. Italian consumer media flagged even "artisanal" panettoni, and filled panettoni whose creams used palm fat (the creams are a grey area; the dough rule is clear).', severity: 3, quote: '"non è consentito dalla normativa del 2005 per la preparazione del panettone" — GreenMe, on palm oil in a panettone' },
+  info: { crime: "Adding palm oil to the dough", why: "For this rich dough the butter goes in across two mixes. Take the time to work it in a little at a time.", severity: 3 },
 });
 E({
   id: 'lievito', name: 'Lievito di Birra', en: "Baker's Yeast", sprite: 'enemy.lievito',
   radius: 9, hp: 5, speed: 82, damage: 3, xp: 2, behavior: 'swarm', params: { wobble: 0.8 },
   color: 'cream', juice: '#dccb9c', chunk: 'bread',
-  info: { crime: 'A panettone raised on yeast alone', why: 'A panettone must be naturally fermented with sourdough (lievito madre). Baker\'s yeast is allowed only as a small extra, up to 1 %: a yeast-only "panettone" breaks the legal definition. (In pizza dough brewer\'s yeast is perfectly normal.)', severity: 2 },
+  info: { crime: "Raising a panettone on baker’s yeast alone", why: "Baker’s yeast is welcome in our pizza dough. For this panettone, a lively lievito madre gives the dough its long, slow fermentation.", severity: 2 },
 });
 E({
   id: 'conservante', name: 'Il Conservante', en: 'The Preservative', sprite: 'enemy.conservante',
   radius: 14, hp: 26, speed: 42, damage: 6, xp: 3, behavior: 'aura', params: { r: 90, slow: 0.25, colors: ['#e2ffb8', '#a6f070'] }, knockResist: 0.3,
   color: 'green', juice: '#8ef03a', chunk: 'glass',
-  info: { crime: 'Preservatives in a panettone', why: 'Preservatives are not in the 2005 decree\'s list of optional panettone ingredients, and the pastry chefs\' Academy of the mother yeast bans them outright: sourdough, butter and sugar keep a panettone fresh. (Read from the decree\'s summaries: industrial panettoni do use permitted additives such as emulsifiers.)', severity: 2 },
+  info: { crime: "Preservatives in a homemade panettone", why: "This bottle wants to make the loaf last forever. We’re baking for Christmas. Cool the loaf upside down, let it cool all the way through and wrap it ready for the table.", severity: 2 },
+});
+
+// ---------------------------------------------------------------------------
+// Technique and toppings
+// ---------------------------------------------------------------------------
+
+E({
+  id: 'bocconcino', name: 'Bocconcino in Fuga', en: 'Runaway Mozzarella', sprite: 'enemy.bocconcino',
+  radius: 9, hp: 8, speed: 92, damage: 4, xp: 1, behavior: 'chase',
+  color: 'cream', juice: '#fff8df', chunk: 'cheese',
+  info: { crime: 'Sneaking mozzarella onto the Marinara', why: 'These little balls of mozzarella are headed for the wrong oven. Leave the Marinara to tomato, garlic, oregano and olive oil.', severity: 3 },
+});
+E({
+  id: 'timer', name: 'Il Timer Impaziente', en: 'The Impatient Timer', sprite: 'enemy.timer',
+  radius: 23, hp: 110, speed: 32, damage: 10, xp: 6, behavior: 'chase', knockResist: 0.75, heavy: true,
+  color: 'red', juice: '#d9532e', chunk: 'glass',
+  info: { crime: 'Rushing the ragù', why: 'The timer wants dinner in ten minutes. Brown the beef, let the wine evaporate and give the sauce a long, gentle simmer. Stir and top up the liquid as needed.', severity: 4 },
+});
+E({
+  id: 'lama', name: 'La Lama Rovente', en: 'The Overheated Blade', sprite: 'enemy.lama',
+  radius: 13, hp: 18, speed: 50, damage: 6, xp: 3, behavior: 'ranged',
+  params: { min: 180, max: 280, cd: 3.4, shot: 'proj.e_basilico', shotSpeed: 160, count: 2, spread: 0.24, muzzle: [0, -23] },
+  color: 'green', juice: '#6ab640', chunk: 'glass',
+  info: { crime: 'Heating the basil as you blend it', why: 'Friction from fast blades heats the leaves. Keep the basil fresh and aromatic by working small handfuls into the paste with a pestle, turning it against the wall of the mortar.', severity: 3 },
 });
 
 // ---------------------------------------------------------------------------
@@ -462,7 +485,7 @@ E({
   radius: 46, hp: 1400, speed: 48, damage: 14, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'red', juice: '#d8231f', chunk: 'plastic', shadow: 1.1,
   boss: { title: 'Il Barone del Ketchup', taunt: 'Ketchup goes on EVERYTHING!', pattern: 'ketchup' },
-  info: { crime: 'Ketchup on pasta — Italy\'s #1 food crime', why: 'The YouGov survey\'s runaway winner at −82. Ketchup is fine on fries. Only on fries.', severity: 5 },
+  info: { crime: "Ketchup on spaghetti", why: "The Baron has never waited for a tomato to simmer. Put the bottle down and let olive oil, garlic and tomatoes do their work.", severity: 5 },
 });
 E({
   id: 'b_alfredo', name: 'Il Barattolo Alfredo', en: 'The Alfredo Jar', sprite: 'boss.alfredo',
@@ -476,21 +499,21 @@ E({
   radius: 58, hp: 3600, speed: 40, damage: 18, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'cream', juice: '#fff4dc', chunk: 'plastic', shadow: 1.15,
   boss: { title: 'Il Colosso di Panna', taunt: 'Carbonara needs CREAM!', final: true, pattern: 'panna' },
-  info: { crime: 'Cream in carbonara — the original sin', why: 'Guanciale, Pecorino Romano, eggs, black pepper. That is the recipe. The Colossus disagrees, loudly.', severity: 5, quote: '"Basta con la panna nella carbonara!" — Trevi Fountain, 2023' },
+  info: { crime: 'Cream in carbonara — the original sin', why: 'Guanciale, Pecorino Romano, eggs, black pepper. That is the recipe. The Colossus disagrees, loudly.', severity: 5 },
 });
 E({
   id: 'b_scatolone', name: 'Lo Scatolone', en: 'The Big Can', sprite: 'boss.scatolone',
   radius: 54, hp: 3000, speed: 44, damage: 16, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'orange', juice: '#e8742a', chunk: 'glass', shadow: 1.1,
   boss: { title: 'Lo Scatolone', taunt: 'Pasta… in a CAN!', pattern: 'scatolone' },
-  info: { crime: 'Canned spaghetti in sweet sauce', why: 'Pre-cooked, soft, sugary pasta, hermetically sealed. Everything wrong in one tin.', severity: 4 },
+  info: { crime: "Dinner straight from a tin", why: "The big tin promises a shortcut at every stove. He wants to shorten long pasta, skip the simmer on the ragù and put the Christmas loaf on the shelf for years.", severity: 4 },
 });
 E({
   id: 'b_deepdish', name: 'Il Pizzone Abissale', en: 'The Abyssal Deep-Dish', sprite: 'boss.deepdish',
   radius: 74, hp: 5200, speed: 30, damage: 21, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'red', juice: '#c8321e', chunk: 'bread', shadow: 1.2,
   boss: { title: 'Il Pizzone Abissale', taunt: 'I AM pizza! Five centimetres of pizza!', pattern: 'deepdish' },
-  info: { crime: 'Chicago deep-dish "pizza"', why: 'Italian pizza is thin and blisters in ninety seconds. Deep dish is a tall crust filled with cheese and topped with sauce — closer to a pie.', severity: 3, quote: 'Even a Chicago chef called it "a lasagna with a crust".' },
+  info: { crime: 'Chicago deep-dish "pizza"', why: 'Italian pizza is thin and blisters in ninety seconds. Deep dish is a tall crust filled with cheese and topped with sauce — closer to a pie.', severity: 3 },
 });
 E({
   id: 'b_ananas', name: 'Il Re Ananas', en: 'The Pineapple King', sprite: 'boss.ananas',
@@ -504,14 +527,14 @@ E({
   radius: 52, hp: 5000, speed: 40, damage: 18, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'brown', juice: '#a8714a', chunk: 'glass', shadow: 1.1,
   boss: { title: 'Il Campanile del Cappuccino', taunt: 'DONG! It is always 11 o\'clock somewhere!', pattern: 'campanile' },
-  info: { crime: 'Cappuccino after lunch, with dinner, with pizza…', why: 'A bell tower of milk foam whose clock is stuck at 11:00. Every toll is a cappuccino ordered with a plate of pasta.', severity: 3, quote: '"Please no cappuccino after 12 pm" — viral sign in central Rome, 2023' },
+  info: { crime: "Letting the clock run the kitchen", why: "The bell rings for a cappuccino, for filling the cannoli and even for soaking ladyfingers. Nonna watches the food. The tower only watches the clock.", severity: 3 },
 });
 E({
   id: 'b_influencer', name: "L'Influencer della Padella Unica", en: 'The One-Pan Influencer', sprite: 'boss.influencer',
   radius: 52, hp: 8400, speed: 46, damage: 19, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'pink', juice: '#9ad7ff', chunk: 'glass', shadow: 1.1,
   boss: { title: "L'Influencer della Padella Unica", taunt: 'Smash that like! One-pan carbonara with cream!', final: true, pattern: 'influencer' },
-  info: { crime: 'The viral recipe factory', why: 'Ring light on, tradition off. Nearly every crime in this game went viral somewhere first.', severity: 5 },
+  info: { crime: "Cooking for the camera", why: "A ring light and a phone cannot tell you when the guanciale is crisp. Before the camera starts rolling, get the order of the ingredients right.", severity: 5 },
 });
 E({
   id: 'b_microonde', name: 'Il Microonde Maledetto', en: 'The Cursed Microwave', sprite: 'boss.microonde',
@@ -548,7 +571,7 @@ E({
   radius: 62, hp: 8400, speed: 40, damage: 19, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'red', juice: '#c8421e', chunk: 'bread', shadow: 1.2,
   boss: { title: "Lo Spaghettone alla Bolognese", taunt: 'Io esisto! I EXIST!', final: true, pattern: 'bolognese' },
-  info: { crime: 'Spaghetti bolognese', why: 'In Bologna, ragù goes on fresh egg tagliatelle, whose porous surface holds the sauce. In 2019 Bologna\'s mayor called spaghetti bolognese a dish that does not exist. (Most Italians in a 2022 YouGov poll actually shrugged and rated it acceptable.) It phases in and out of existence: hit it while it is solid.', severity: 4, quote: '"Spaghetti Bolognese doesn\'t actually exist; yet, it\'s famous the world over" — the mayor of Bologna, 2019 (via CBC)' },
+  info: { crime: "The disappearing tagliatelle", why: "Somehow the tagliatelle have vanished from a famous Bologna order. Bring them back. Their wide, rough surface carries the bits of meat in the ragù.", severity: 4 },
 });
 E({
   id: 'b_frullatore', name: 'Il Frullatore Rovente', en: 'The Red-Hot Blender', sprite: 'boss.frullatore',
@@ -562,7 +585,7 @@ E({
   radius: 58, hp: 8400, speed: 40, damage: 19, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'cream', juice: '#f5ecc8', chunk: 'plastic', shadow: 1.15,
   boss: { title: 'Il Sacco del Grattugiato', taunt: 'Formaggio sulle vongole? Abbondante!', final: true, pattern: 'grattugiato' },
-  info: { crime: 'Pre-grated cheese on clams', why: 'Italians widely follow an unwritten rule: no grated aged cheese on fish and shellfish pasta, because it covers the delicate taste of the clams. In a 2022 YouGov survey Italians gave cheese on seafood pasta a net −39. A bag of imitation "Parmesan" makes it worse still.', severity: 5 },
+  info: { crime: "Grating cheese over everything", why: "The grater will cover a whole plate if you let it. On spaghetti alle vongole leave the clam juices in the spotlight. A Marinara also goes to the table without cheese.", severity: 5 },
 });
 E({
   id: 'b_pepperoni', name: 'Il Salamone Americano', en: 'The Great American Pepperoni', sprite: 'boss.pepperoni',
@@ -583,7 +606,7 @@ E({
   radius: 58, hp: 8400, speed: 38, damage: 19, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'yellow', juice: '#f2c24a', chunk: 'bread', shadow: 1.15,
   boss: { title: 'Il Panettone Industriale', taunt: 'Panettone in due ore! Chi ha bisogno del lievito madre?', final: true, pattern: 'panettone' },
-  info: { crime: 'The fake factory panettone', why: 'Since 2005 an Italian decree says what may be sold as "panettone": a dough naturally fermented with sourdough, with butter as its only fat, egg yolks, sugar, raisins and candied citrus peel. Margarine, palm fat or a yeast-only dough mean it must be sold under another name.', severity: 4 },
+  info: { crime: "Two-hour panettone", why: "A factory on legs wants the whole batch boxed by lunchtime. The dough still needs two mixes, a long rise and a spell hanging upside down to cool.", severity: 4 },
 });
 
 E({

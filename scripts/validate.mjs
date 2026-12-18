@@ -21,6 +21,7 @@ const res = await page.evaluate(async () => {
   const { STAGE_ENVS } = await import('/src/gfx/stageenv.ts');
   const { STAGES, DISHES, stageRuleProblems, tastingStage, TASTING_SECONDS } = await import('/src/game/stages.ts');
   const { RECIPES, INGREDIENTS, intruderIn } = await import('/src/game/recipes.ts');
+  const { sightingToast, extraToast, extraReason } = await import('/src/game/sightings.ts');
   const { ENCOUNTERS, BOSS_TACTICS } = await import('/src/game/bosses/encounters.ts');
   const { Run } = await import('/src/game/run.ts');
   const { updateEnemy } = await import('/src/game/ai.ts');
@@ -52,10 +53,18 @@ const res = await page.evaluate(async () => {
     need.add(r.sprite);
     for (const i of r.ingredients) need.add(i.sprite);
     for (const i of r.intruders) {
+      const home = i.fromDish ? RECIPES.find(d => d.id === i.fromDish) : r;
+      const toast = home && sightingToast(home, i);
+      if (!toast || toast.length > 84 || !i.line || !i.why || !i.source?.url || (i.contested && !i.note)) {
+        problems.push(r.id + ': incomplete or overlong advice for ' + i.enemy + ' ' + toast);
+      }
       if (!ENEMIES[i.enemy]) problems.push(`${r.id}: intruder enemy ${i.enemy} unknown`);
       for (const a of i.alias ?? []) if (!ENEMIES[a]) problems.push(`${r.id}: alias ${a} unknown`);
     }
-    for (const x of r.extras) if (!ENEMIES[x]) problems.push(`${r.id}: extra ${x} unknown`);
+    for (const x of r.extras) {
+      if (!ENEMIES[x] || !extraReason(x) || !extraToast(x).endsWith(extraReason(x)) || extraToast(x).length > 84)
+        problems.push(r.id + ': missing or overlong instructions for ' + x);
+    }
   }
   for (const id of Object.keys(SONGS)) {
     if (MUSIC_PIECES.filter(p => p.id === id).length !== 1) problems.push(`Invalid music credits for ${id}`);

@@ -57,12 +57,12 @@ export const ENCOUNTERS: Record<string, Record<string, Encounter>> = {
   },
   ragu: {
     b_scatolone: duel('Open my tin of spaghetti bolognese!', 'Toss the sauce with ribbons of fresh egg pasta.', ['bacon', 3], ['polpetta', 1]),
-    b_microonde: duel('DING! Slow cooking is over!', 'After browning the beef, give the ragù hours to simmer.', ['surgelata', 1], ['polpetta', 2]),
+    b_microonde: duel('DING! Slow cooking is over!', 'After browning the beef, give the ragù hours to simmer.', ['timer', 1], ['polpetta', 2]),
     b_bolognese: duel('Io esisto! I EXIST!', 'Broad tagliatelle hold the coarse meat sauce.'),
   },
   pesto: {
     b_burro: duel('Melt me over the basil!', 'Loosen the paste with a thin stream of olive oil.'),
-    b_influencer: duel('One pan! Fry all that basil!', 'Grind a few leaves at a time and keep them cool.', ['anacardo', 4], ['panna', 1], ['smartphone', 1]),
+    b_influencer: duel('One pan! Fry all that basil!', 'Grind a few leaves at a time and keep them cool.', ['anacardo', 4], ['panna', 1], ['lama', 1]),
     b_frullatore: duel('Pesto in trenta secondi! Anacardi e panna!', 'Pound pine nuts and garlic in a mortar before the basil.'),
   },
   vongole: {

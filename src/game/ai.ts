@@ -189,7 +189,7 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
             sh.y = e.y + P.muzzle[1] * e.scale;
             sh.vx = Math.cos(Math.atan2(run.player.y - sh.y, run.player.x - sh.x) + off) * (P.shotSpeed ?? 160);
             sh.vy = Math.sin(Math.atan2(run.player.y - sh.y, run.player.x - sh.x) + off) * (P.shotSpeed ?? 160);
-            sh.rot = Math.atan2(sh.vy, sh.vx);
+            if (sh.sprite !== 'proj.e_viral') sh.rot = Math.atan2(sh.vy, sh.vx);
           }
         }
         e.attackPose = 0.3;

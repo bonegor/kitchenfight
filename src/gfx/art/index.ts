@@ -24,6 +24,7 @@ import './recipes_dishes';
 import './recipes_enemies_c';
 import './recipes_bosses_c';
 import './treviso';
+import './technique';
 import './stations';
 import './carrelli';
 import './servizio';

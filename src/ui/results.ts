@@ -1,7 +1,6 @@
 import type { Run } from '../game/run';
 import { ENEMIES } from '../game/enemies';
 import { intruderIn } from '../game/recipes';
-import { sightingReason } from '../game/sightings';
 import { formatTime } from '../core/math';
 import { spriteURL, spriteIconURL } from '../gfx/sprites';
 import { dishPainting, glyph, portrait } from './art';
@@ -67,7 +66,7 @@ function recap(run: Run, unlocks: Unlock[], high: boolean) {
     coinLine(run),
     run.state === 'dead' && run.lastDamageSource && fault && run.recipe?.id !== 'foodcourt'
       ? h('div', { class: 'report-lesson' }, img(spriteIconURL(ENEMIES[id].sprite)),
-        h('div', {}, h('b', {}, ENEMIES[id].name), h('span', {}, sightingReason(run.recipe!, fault)))) : null,
+        h('div', {}, h('b', {}, ENEMIES[id].name), h('span', {}, fault.line))) : null,
     unlocks.length ? h('div', { class: 'report-unlocks' }, unlocks.map(u =>
       h('div', { class: 'report-unlock' }, img(spriteIconURL(u.icon)), h('span', {}, u.text)))) : null,
   ];

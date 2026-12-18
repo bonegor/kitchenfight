@@ -19,7 +19,7 @@ import { PASSIVES, POWERUPS, CHARACTERS, powerupCost, charById } from '../game/p
 import { ENEMIES, REGULAR_ENEMY_IDS, BOSS_IDS } from '../game/enemies';
 import { STAGES, DISHES, COURSES, stageById, isDishUnlocked, unlockText, dishesWon, type StageDef } from '../game/stages';
 import { RECIPES, RECIPE_COMPLETE, FRIEND_OR_FOE, recipeById, dishesForIntruder, intruderIn, type RecipeDef, type RecipeIngredient, type RecipeIntruder, type RecipeSource } from '../game/recipes';
-import { shortIntruderName, extraName, allMethodCrimes } from '../game/sightings';
+import { shortIntruderName, extraName, extraReason, allMethodCrimes } from '../game/sightings';
 import { shortOrigin, COURSE_EN, hostOf, shortDishName } from './recipetext';
 import type { Run, Choice, ChestReward } from '../game/run';
 import type { Enemy } from '../game/entities';
@@ -1645,7 +1645,6 @@ export class UI {
           h('div', { class: 'crime' }, h('b', {}, d.info.crime)),
           h('div', { class: 'kv' }, 'Severity ', sev(d.info.severity), h('span', { class: 'sub' }, ` · defeated ${s.kills[id] ?? 0}×`)),
           h('p', { class: 'why' }, d.info.why),
-          d.info.quote ? h('blockquote', {}, d.info.quote) : '',
           dishes.length
             ? h('div', { class: 'not-in' },
                 h('span', { class: 'lbl' }, 'Non appartiene a:'),
@@ -1891,7 +1890,7 @@ export class UI {
     if (refresh) this.nav.refresh();
   }
 
-  /** An intruder in a recipe: enemy, why, how loudly Italians complain, the other side, source, its crime card. */
+  /** An intruder in a recipe: enemy, why, the chef’s reaction, alternatives, background reading, its crime card. */
   private intruderRow(i: RecipeIntruder, r: RecipeDef): HTMLElement {
     const d = ENEMIES[i.enemy];
     const from = i.fromDish ? recipeById(i.fromDish) : undefined;
@@ -1911,14 +1910,14 @@ export class UI {
       h('div', { class: 'body' },
         h('div', { class: 'top' }, h('b', {}, i.it), en ? h('span', { class: 'en' }, en) : null),
         h('div', { class: 'meta' },
-          h('span', { class: 'pop', title: `How loudly Italians complain: ${i.popularity}/5` }, 'Indignazione ', [1, 2, 3, 4, 5].map((n) => h('i', { class: n <= i.popularity ? 'on' : '' }))),
+          h('span', { class: 'pop', title: `Nonna’s outrage · ${i.popularity}/5` }, 'Indignazione ', [1, 2, 3, 4, 5].map((n) => h('i', { class: n <= i.popularity ? 'on' : '' }))),
           i.contested ? h('span', { class: 'tag contested', title: 'Italians genuinely disagree, or it has real historical roots' }, 'Discusso') : null,
           from ? h('span', { class: 'tag from' }, from.inDish.replace(/^(ne|su)/, 'da')) : null,
           card,
         ),
         h('p', { class: 'why' }, i.why),
-        i.note ? h('p', { class: 'note' }, h('b', {}, 'L’altra campana: '), i.note) : null,
-        h('div', { class: 'src' }, 'Fonte: ', h('a', { href: i.source.url, target: '_blank', rel: 'noopener noreferrer', title: i.source.name, 'data-nav': '' }, i.source.name + ' ↗'), i.chef ? h('span', { class: 'chef' }, ' · 👨‍🍳 ' + i.chef) : null),
+        i.note ? h('p', { class: 'note' }, h('b', {}, 'L’altra campana · '), i.note) : null,
+        h('div', { class: 'src' }, 'Background · ', h('a', { href: i.source.url, target: '_blank', rel: 'noopener noreferrer', title: i.source.name, 'data-nav': '' }, i.source.name + ' ↗'), i.chef ? h('span', { class: 'chef' }, ' · ' + i.chef) : null),
       ),
     );
     this.innerOnActivate(row);
@@ -1937,7 +1936,7 @@ export class UI {
       const d = ENEMIES[id];
       let card: HTMLElement | null = null;
       if (this.app.save.seen.includes('e:' + id)) {
-        card = h('span', { class: 'tag crime-link', 'data-nav': '', title: 'Open its card in Crimini' }, '⚖ Crimine ›');
+        card = h('span', { class: 'tag crime-link', 'data-nav': '', title: 'Open its card in Crimini' }, 'Crimine ›');
         card.addEventListener('click', (e) => {
           e.stopPropagation();
           audio.sfx('ui_click');
@@ -1946,7 +1945,7 @@ export class UI {
       }
       return h('div', { class: 'rc-ing' },
         img(foeIcon(d.sprite), 'foe', d.name),
-        h('div', {}, h('b', {}, extraName(id)), h('span', { class: 'en' }, d.info.crime), card),
+        h('div', {}, h('b', {}, extraName(id)), h('span', { class: 'en' }, d.info.crime), h('div', { class: 'rc-step' }, extraReason(id)), card),
       );
     }));
     this.innerOnActivate(row);

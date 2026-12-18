@@ -3,7 +3,7 @@ import { ENEMIES } from '../game/enemies';
 import { BOSS_TACTICS, ENCOUNTERS } from '../game/bosses/encounters';
 import { PASSIVES } from '../game/passives';
 import { RECIPE_COMPLETE, recipeById } from '../game/recipes';
-import { shortIntruderName, sightingReason } from '../game/sightings';
+import { shortIntruderName, extraReason, allMethodCrimes } from '../game/sightings';
 import { WEAPONS } from '../game/weapons';
 import { formatTime } from '../core/math';
 import { spriteIconURL, spriteURL } from '../gfx/sprites';
@@ -70,12 +70,12 @@ function foesPage(run: Run) {
       const home = i.fromDish ? recipeById(i.fromDish) ?? r : r;
       return h('div', { class: 'lineup-foe' }, img(spriteIconURL(ENEMIES[i.enemy].sprite)),
         h('div', {}, h('b', {}, shortIntruderName(i, home)),
-          h('span', {}, ' · ' + i.en), h('div', { class: 'step-text' }, sightingReason(home, i))));
+          h('span', {}, ' · ' + i.en), h('div', { class: 'step-text' }, i.line)));
     })),
-    r.extras.length > 0 ? h('h3', {}, 'Technique') : null,
+    r.extras.length > 0 ? h('h3', {}, allMethodCrimes(r.extras) ? 'Technique' : 'Other intruders') : null,
     h('div', { class: 'intruder-list' }, r.extras.map(id => {
       const d = ENEMIES[id];
-      return h('div', { class: 'lineup-foe' }, img(spriteIconURL(d.sprite)), h('div', {}, h('b', {}, d.name), h('div', { class: 'step-text' }, d.info.crime)));
+      return h('div', { class: 'lineup-foe' }, img(spriteIconURL(d.sprite)), h('div', {}, h('b', {}, d.name), h('span', {}, ' · ' + d.info.crime), h('div', { class: 'step-text' }, extraReason(id))));
     })),
   ];
 }
