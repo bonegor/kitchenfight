@@ -8,6 +8,7 @@ import { getSprite, drawSprite, getTinted, getTintedSparingGreen, hasSprite, dra
 import { TAU, clamp } from '../core/math';
 import { rgba, roundRectPath } from '../gfx/painter';
 import { lightMap, paintLight } from '../gfx/daylight';
+import { gestureFrame } from '../gfx/art/gestures';
 import type { Input } from '../core/input';
 
 export const FONT = "'Lilita One', 'Trebuchet MS', system-ui, sans-serif";
@@ -649,26 +650,31 @@ export class Renderer {
   private drawPlayer(run: Run) {
     const ctx = this.ctx;
     const p = run.player;
-    const sid = run.char.sprite;
+    const primary = run.weapons[0];
+    const down = run.state === 'dying' || run.state === 'dead';
+    const pose = primary && !down ? gestureFrame(primary.cd, run.time - p.attackAt) : -1;
+    const windup = pose === 0 || pose === 1;
+    const sid = run.char.sprite + (pose < 0 ? '' : windup && primary.def.evolution ? '.charge' : '.attack');
     if (!hasSprite(sid)) return;
     const s = getSprite(sid);
-    const frame = p.moving ? Math.floor(p.anim * s.frames.length / 4) % s.frames.length : 0;
+    const face = pose >= 2 ? p.attackFace : p.face;
+    const frame = pose >= 0 ? pose : p.moving ? Math.floor(p.anim * s.frames.length / 4) % s.frames.length : 0;
     const breathe = p.moving ? 0 : Math.sin(this.t * 3) * 0.015;
     const bob = p.moving ? -Math.abs(Math.sin(p.anim * Math.PI * 0.5)) * 2 : 0;
     const tilt = p.moving ? Math.sin(p.anim * Math.PI * 0.5) * 0.04 + p.vx * 0.0003 : 0;
     let alpha = 1;
     if (p.iframes > 0 && run.state === 'playing' && !run.autopilot) alpha = run.fx.flashesEnabled ? 0.75 + 0.25 * Math.cos(this.t * 16) : 0.76;
-    if (run.state === 'dying' || run.state === 'dead') {
+    if (down) {
       const k = clamp(1 - run.deathT / 2.2, 0, 1);
       ctx.globalAlpha = 1;
       drawSpriteCanvas(ctx, s, s.frames[0], p.x, p.y + k * 6, p.face * (1 + k * 0.2), 1 - k * 0.45, p.face * k * 1.4);
       return;
     }
     ctx.globalAlpha = alpha;
-    drawSpriteCanvas(ctx, s, s.frames[frame % s.frames.length], p.x, p.y + bob, p.face, 1 + breathe, tilt);
+    drawSpriteCanvas(ctx, s, s.frames[frame % s.frames.length], p.x, p.y + bob, face, 1 + breathe, tilt);
     if (p.hurtT > 0 && run.fx.flashesEnabled) {
       ctx.globalAlpha = clamp(p.hurtT / 0.3, 0, 1) * 0.5;
-      drawSpriteCanvas(ctx, s, getTinted(sid, '#ff3b2f', frame % s.frames.length), p.x, p.y + bob, p.face, 1 + breathe, tilt);
+      drawSpriteCanvas(ctx, s, getTinted(sid, '#ff3b2f', frame % s.frames.length), p.x, p.y + bob, face, 1 + breathe, tilt);
     }
     ctx.globalAlpha = 1;
     if (p.hp >= run.stats.maxHp) return;
@@ -950,6 +956,20 @@ export class Renderer {
       p.draw(ctx, p);
       return;
     }
+    // Ease the drawing out of the throwing hand. The short hand-off is
+    // visual only, preserving point-blank hits and exact landing markers.
+    let x = p.x, y = p.y;
+    if (p.t < 0.18) {
+      const travel = 1 - (p.t / 0.18) ** 2;
+      if (p.kind === 'arc') {
+        x += Math.sign(p.vx) * 32 * travel * travel;
+      } else if (p.kind === 'lob' && p.sprite === 'proj.peperoncino') {
+        x += Math.sign(p.tx - p.ox) * 23 * travel * travel;
+      } else if (p.kind === 'boomerang') {
+        x += Math.sign(p.vx) * 16 * travel * travel;
+        y -= 8 * travel * travel;
+      }
+    }
     switch (p.kind) {
       case 'sweep':
         this.drawSweep(run, p);
@@ -964,10 +984,10 @@ export class Renderer {
         ctx.fillStyle = `rgba(30,16,10,${0.25 * k})`;
         ctx.beginPath();
         const sr = (p.kind === 'rain' ? Math.max(8, p.r * 0.6) : 10) * k;
-        ctx.ellipse(p.x, p.y, sr, sr * 0.4, 0, 0, TAU);
+        ctx.ellipse(x, y, sr, sr * 0.4, 0, 0, TAU);
         ctx.fill();
-        if (p.glow) this.glow(p.x, p.y - p.z, 26 * p.scale, p.glow, 0.7);
-        if (p.sprite) drawSprite(ctx, p.sprite, 0, p.x, p.y - p.z, p.scale, p.scale, p.rot);
+        if (p.glow) this.glow(x, y - p.z, 26 * p.scale, p.glow, 0.7);
+        if (p.sprite) drawSprite(ctx, p.sprite, 0, x, y - p.z, p.scale, p.scale, p.rot);
         return;
       }
       default:
@@ -980,12 +1000,13 @@ export class Renderer {
       ctx.ellipse(p.x, p.y + p.r * 0.85, p.r * 0.9, p.r * 0.3, 0, 0, TAU);
       ctx.fill();
     }
-    if (p.glow) this.glow(p.x, p.y, Math.max(16, p.r * 2.2) * p.scale, p.glow, 0.6);
+    if (p.glow) this.glow(x, y, Math.max(16, p.r * 2.2) * p.scale, p.glow, 0.6);
     let alpha = 1;
     if (p.kind === 'orbit' && p.life < 0.3) alpha = p.life / 0.3;
     if (p.kind === 'bounce' && p.life < 0.25) alpha = p.life / 0.25;
     ctx.globalAlpha = alpha;
-    drawSprite(ctx, p.sprite, p.frame, p.x, p.y, p.scale, p.scale, p.rot);
+    const sy = p.kind === 'arc' && p.t < 0.1 ? 0.55 + p.t * 4.5 : 1;
+    drawSprite(ctx, p.sprite, p.frame, x, y, p.scale, p.scale * sy, p.rot);
     ctx.globalAlpha = 1;
   }
 

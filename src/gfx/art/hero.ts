@@ -3,6 +3,8 @@
  * bar / example for every other painter in the project.
  */
 import { defineSprite } from '../sprites';
+import { rollingPin } from './items_objects';
+import { registerGesture, REST } from './gestures';
 import {
   Ctx,
   shape,
@@ -327,17 +329,18 @@ function scarf(c: Ctx, swing: number, wave: number) {
   );
 }
 
-function drawEnzo(c: Ctx, f: number) {
+function drawEnzo(c: Ctx, f: number, pose = REST) {
+  const { wind, reach, lift, follow } = pose;
   const phase = (f * Math.PI) / 4;
   const swing = Math.sin(phase),
     wave = Math.sin(phase - 0.9);
   shoe(c, 1, -swing, f === 0 ? 0 : Math.max(0, -Math.cos(phase)));
   shoe(c, -1, swing, f === 0 ? 0 : Math.max(0, Math.cos(phase)));
   c.translate(0, -Math.abs(swing) * 1.3);
-  scarf(c, swing, wave);
+  scarf(c, swing - follow * 0.48, wave + wind * 0.6);
   // Far arm. The shoulder turns in opposition to the advancing foot.
-  const rightX = 21 + swing * 5,
-    rightY = -4 - swing * 5;
+  const rightX = 21 + swing * 5 + wind * 10 - reach * 9,
+    rightY = -4 - swing * 5 - wind * 11 + follow * 3;
   inkLine(
     c,
     [
@@ -452,7 +455,7 @@ function drawEnzo(c: Ctx, f: number) {
   // The head and the hat have separate follow-through.
   c.save();
   c.translate(1 + swing * 0.65, -28.5);
-  c.rotate(-0.08 + wave * 0.035);
+  c.rotate(-0.08 + wave * 0.035 + wind * 0.09 - lift * 0.11);
   shape(
     c,
     (p) =>
@@ -560,8 +563,8 @@ function drawEnzo(c: Ctx, f: number) {
   c.restore();
 
   // Rolled cuff and front fist. Draw last so the hand reads against the apron.
-  const handX = -16 - swing * 6,
-    handY = -1 + swing * 4;
+  const handX = -16 - swing * 6 - wind * 17 + reach * 33,
+    handY = -1 + swing * 4 - wind * 16 - reach * 7 - lift * 6;
   shape(c, (p) => ellipsePath(p, -14, -8, 7.45, 8.45, 0.28), { fill: WHITE, shadow: WHITE_SH, ink: 2.25, shadowOffset: [-2.2, -2.4] });
   shape(c, (p) => ellipsePath(p, -15, -5, 7.7, 3.35, 0.13 + swing * 0.3), {
     fill: WHITE,
@@ -573,6 +576,7 @@ function drawEnzo(c: Ctx, f: number) {
     c,
     [
       [-15, -4],
+      [-16 - wind * 6 + reach * 13, -2 - wind * 4 - reach * 4],
       [handX, handY],
     ],
     6.8,
@@ -580,9 +584,19 @@ function drawEnzo(c: Ctx, f: number) {
     true,
     1.5,
   );
-  fist(c, handX, handY, 0.22 - swing * 0.68);
+  if (wind) {
+    // The hand holds the same beechwood prop that flies out on release.
+    c.save();
+    c.translate(handX, handY);
+    c.rotate(-1.92 + wind * 0.42);
+    c.translate(15.7, 0);
+    rollingPin(c, 40, { ink: 1.8, gold: pose.evolved });
+    c.restore();
+  }
+  fist(c, handX, handY, 0.22 - swing * 0.68 + reach * 1.34);
 }
 
 const bounds = { w: 86, h: 111, ax: 47, ay: 84 };
 defineSprite({ id: 'chef.enzo', ...bounds, res: 3, frames: 8, flash: true, draw: drawEnzo });
+registerGesture('enzo', drawEnzo);
 defineSprite({ id: 'portrait.enzo', ...bounds, res: 5, draw: (ctx) => drawEnzo(ctx, 0) });

@@ -10,6 +10,7 @@ import { reportSheet } from './results';
 import { BATCHES } from '../game/batches';
 import { kitchenPage } from './kitchen';
 import { crimePage } from './dossier';
+import { chefPortrait } from './brigata';
 import { ENCOUNTERS } from '../game/bosses/encounters';
 import { dishPainting, glyph, portrait, wordmark } from './art';
 import { SFX_CREDITS } from '../audio/sfxsamples';
@@ -572,7 +573,7 @@ export class UI {
       return;
     }
     if (!this.isCharUnlocked(this.selectedChar)) this.selectedChar = 'enzo';
-    const detail = h('div', { class: 'char-detail' });
+    const detail = h('div', { class: 'char-detail', 'aria-live': 'polite', 'aria-atomic': 'true' });
     const grid = h('div', { class: 'char-grid' });
     const nextBtn = this.btn('Avanti', 'big green', () => {
       if (!this.isCharUnlocked(this.selectedChar)) {
@@ -588,8 +589,7 @@ export class UI {
       // Always show the cook's personality. A lock and a single, specific
       // unlock requirement replace the old silhouette and duplicate warning.
       detail.replaceChildren(
-        h('div', { class: 'chef-spot' },
-          img(hasSprite(c.portrait) ? spriteURL(c.portrait) : icon(c.sprite), 'port', c.name)),
+        h('div', { class: 'chef-spot' }, chefPortrait(c)),
         h('div', { class: 'chef-bio' },
           h('div', { class: 'chef-name' }, h('h3', {}, c.name), h('span', {}, c.title)),
           h('p', { class: 'bio' }, c.bio),

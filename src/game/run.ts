@@ -70,6 +70,9 @@ export class Player {
   hurtT = 0;
   anim = 0;
   moving = false;
+  /** Display only. The first projectile chooses the direction of the throw. */
+  attackAt = -1;
+  attackFace = 1;
   slowT = 0;
   slowAmt = 0;
   /** the strongest slow that acted on the chef since his last step (puddles, clouds, auras) */
@@ -1250,7 +1253,15 @@ export class Run {
       w.cd -= dt;
       if (w.cd <= 0) {
         const s = w.stats(this);
+        const start = this.projectiles.length;
         w.def.fire(this, w);
+        if (w.slot === 0) {
+          const first = this.projectiles[start];
+          const dx = first?.kind === 'sweep' ? first.dir : first?.kind === 'lob' ? first.tx - first.ox : first?.vx;
+          const aimed = first && (first.kind === 'sweep' || first.kind === 'boomerang' || first.kind === 'lob');
+          this.player.attackAt = this.time;
+          this.player.attackFace = aimed && dx ? Math.sign(dx) : this.player.face;
+        }
         w.cd += s.cooldown;
         if (w.cd < 0) w.cd = s.cooldown * 0.5;
       }

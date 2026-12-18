@@ -20,6 +20,9 @@ import {
   line, inkLine, shade, eye, brow, mouth, speckle, glint, rgba,
 } from '../painter';
 import { toque } from './hero';
+import { doughDisc, flame, margherita, slipper34, trident, basilLeaf } from './items_objects';
+import { sparkle } from './items_kit';
+import { registerGesture, REST, type Gesture } from './gestures';
 
 const TAU = Math.PI * 2;
 const WHITE = '#fbf6ea';
@@ -31,7 +34,8 @@ const CHEEK = '#ef6c5a';
 // Shared helpers
 // ---------------------------------------------------------------------------
 
-function register(id: string, draw: (ctx: Ctx, f: number) => void) {
+function register(id: string, draw: (ctx: Ctx, f: number, pose?: Gesture) => void) {
+  registerGesture(id, draw);
   const box = { w: 76, h: 94, ax: 38, ay: 64 };
   defineSprite({ id: `chef.${id}`, ...box, frames: 8, res: 3, flash: true, draw });
   defineSprite({ id: `portrait.${id}`, ...box, res: 5, draw: (ctx) => draw(ctx, 0) });
@@ -222,10 +226,10 @@ function slipper(ctx: Ctx, x: number, y: number, rot: number) {
     c.bezierCurveTo(4.6, -10, 14.6, -10.8, 18, -2.4);
     c.closePath();
   };
-  shape(ctx, upper, { fill: '#d63c42', ink: 1.4, shadow: '#972031', shadowOffset: [-1.3, -1.3], gloss: [{ x: 9.8, y: -7.6, rx: 3, ry: 1.1, rot: -0.15, alpha: 0.38 }] });
+  shape(ctx, upper, { fill: '#4a68bd', ink: 1.4, shadow: '#2d4689', shadowOffset: [-1.3, -1.3], gloss: [{ x: 9.8, y: -7.6, rx: 3, ry: 1.1, rot: -0.15, alpha: 0.38 }] });
   clipped(ctx, upper, () => {
-    for (let i = 0; i < 6; i++) line(ctx, [[3.2 + i * 2.9, 0], [5.6 + i * 2.9, -11.5]], 1, '#264537', false, 0.7);
-    for (let j = 0; j < 3; j++) line(ctx, [[2, -3.6 - j * 2.5], [19, -3.6 - j * 2.5]], 0.55, '#f6cf5c', false, 0.85);
+    for (let i = 0; i < 6; i++) line(ctx, [[3.2 + i * 2.9, 0], [5.6 + i * 2.9, -11.5]], 1, '#c6ddff', false, 0.7);
+    for (let j = 0; j < 3; j++) line(ctx, [[2, -3.6 - j * 2.5], [19, -3.6 - j * 2.5]], 0.7, '#ff695c', false, 0.85);
   });
   line(ctx, [[4.6, -2.2], [5.6, -7.4]], 3, INK);
   line(ctx, [[4.6, -2.2], [5.6, -7.4]], 1.8, '#f6ead2');
@@ -233,7 +237,7 @@ function slipper(ctx: Ctx, x: number, y: number, rot: number) {
   ctx.restore();
 }
 
-function drawNonna(ctx: Ctx, f: number) {
+function drawNonna(ctx: Ctx, f: number, pose = REST) {
   const ph = (f / 8) * TAU;
   const sw = Math.sin(ph);
   const hx = 1.5, hy = -21;
@@ -347,8 +351,9 @@ function drawNonna(ctx: Ctx, f: number) {
 
   // --- near arm (raised, threatening slipper)
   const shake = Math.sin(ph + 0.6);
-  const hxr = 14.8 + shake * 1.25, hyr = -23.4 - Math.abs(shake) * 2.4;
-  inkLine(ctx, [[10.5, -8.5], [16.4 + shake * 0.3, -13.5], [hxr, hyr + 1.4]], 4.4, N_DRESS, true, 1.4);
+  const hxr = 14.8 + shake * 1.25 - pose.wind * 2 + pose.reach * 12,
+    hyr = -23.4 - Math.abs(shake) * 2.4 - pose.wind * 4 + pose.reach * 5 + pose.follow * 10;
+  inkLine(ctx, [[10.5, -8.5], [16.4 + shake * 0.3 + pose.reach * 3, -13.5 + pose.follow * 5], [hxr, hyr + 1.4]], 4.4, N_DRESS, true, 1.4);
 
   // --- knitted shawl with fringe + cameo brooch
   const shawlL: Pt = [-13.2, -2], shawlTip: Pt = [1.4, 0.8], shawlR: Pt = [13, -2.6];
@@ -444,7 +449,16 @@ function drawNonna(ctx: Ctx, f: number) {
   line(ctx, [[hx + 7.9, hy + 4.7], [hx + 7.2, hy + 6.8]], 0.6, N_SKIN_SH, true, 0.9);
 
   // --- raised hand + slipper
-  slipper(ctx, hxr - 0.4, hyr + 0.8, -1.3 + shake * 0.22);
+  const toe = -1.3 + shake * 0.22 - pose.wind * 0.61;
+  if (pose.evolved) {
+    ctx.save();
+    ctx.translate(hxr, hyr);
+    ctx.rotate(toe);
+    ctx.translate(9, 0);
+    slipper34(ctx, 22, { ink: 1.3, gold: true });
+    sparkle(ctx, 9.5, -4, 4);
+    ctx.restore();
+  } else if (pose.reach < 0.4) slipper(ctx, hxr - 0.4, hyr + 0.8, toe);
   ball(ctx, hxr, hyr, 2.8, N_SKIN, N_SKIN_SH);
 }
 
@@ -480,14 +494,14 @@ function popeyeArm(ctx: Ctx, s: Pt, e: Pt, w: Pt, flour: boolean) {
   line(ctx, [[w[0] - 1.8, w[1] - 0.2], [w[0] + 1.4, w[1] - 0.7]], 0.6, P_SKIN_SH, true, 0.9);
 }
 
-function drawPeppe(ctx: Ctx, f: number) {
+function drawPeppe(ctx: Ctx, f: number, pose = REST) {
   const ph = (f / 8) * TAU;
   const sw = Math.sin(ph);
   const hx = 1, hy = -27.5;
 
   // --- pizza peel strapped on his back (blade pokes out above-left)
   inkLine(ctx, [[-10, -33], [8, -6]], 3, P_WOOD, false, 1.3);
-  const bx = -13.5 - sw * 1.7, by = -38.5 + Math.sin(ph * 2) * 1.2;
+  const bx = -13.5 - sw * 1.7 - pose.follow * 3.2, by = -38.5 + Math.sin(ph * 2) * 1.2 + pose.lift * 2;
   shape(ctx, (c) => ellipsePath(c, bx, by, 12.4, 11.4, -0.5), {
     fill: P_WOOD, shadow: P_WOOD_SH, shadowOffset: [-2.4, -2.4],
     gloss: [{ x: bx - 4, y: by - 5, rx: 4, ry: 1.6, rot: -0.6, alpha: 0.4 }],
@@ -656,7 +670,19 @@ function drawPeppe(ctx: Ctx, f: number) {
   ctx.restore();
 
   // --- near arm
-  popeyeArm(ctx, [14.5, -11], [18.8 + sw * 0.8, -2.5], [18.6 + sw * 3.2, 3.8 + sw * 3], true);
+  // Scoop the dough underneath, then open the elbow and toss it high.
+  const armX = 18.6 + sw * 3.2 + pose.wind * 8 + pose.reach * 6;
+  const armY = 3.8 + sw * 3 - pose.reach * 20 - pose.lift * 10;
+  popeyeArm(ctx, [14.5, -11], [18.8 + sw * 0.8 + pose.reach * 4, -2.5 - pose.reach * 10], [armX, armY], true);
+  if (pose.wind) {
+    ctx.save();
+    ctx.translate(armX + 1, armY - 7);
+    ctx.rotate(-0.2 + pose.wind * 0.4);
+    ctx.scale(1, 0.48);
+    if (pose.evolved) margherita(ctx, 16, { ink: 2, seed: 33 });
+    else doughDisc(ctx, 14.4, { ink: 1.7, seed: 33 });
+    ctx.restore();
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -693,7 +719,7 @@ function fork(ctx: Ctx, x: number, y: number, rot: number) {
   ctx.restore();
 }
 
-function drawSofia(ctx: Ctx, f: number) {
+function drawSofia(ctx: Ctx, f: number, pose = REST) {
   const ph = (f / 8) * TAU;
   const sw = Math.sin(ph);
   const cw = Math.cos(ph);
@@ -829,9 +855,19 @@ function drawSofia(ctx: Ctx, f: number) {
   line(ctx, [[hx + 0.2, hy + 7.4], [hx + 3.4, hy + 8], [hx + 7, hy + 5.6]], 1, INK, true);
 
   // --- near arm + fork
-  const hxr = 14.8 + sw * 3.1, hyr = 1.6 - Math.abs(sw) * 2;
-  fork(ctx, hxr + 0.4, hyr - 2, 0.14 + sw * 0.13);
-  inkLine(ctx, [[10, -9.5], [14.4 + sw * 0.8, -4], [hxr, hyr]], 4.6, S_JACKET, true, 1.4);
+  const hxr = 14.8 + sw * 3.1 + pose.wind * 9 + pose.reach * 6,
+    hyr = 1.6 - Math.abs(sw) * 2 - pose.wind * 10 - pose.reach * 10 - pose.lift * 11;
+  const tines = 0.14 + sw * 0.13 - pose.wind * 0.22 + pose.reach * 0.62 + pose.follow * 0.58;
+  if (pose.evolved) {
+    ctx.save();
+    ctx.translate(hxr, hyr);
+    ctx.rotate(tines + 0.4 - Math.PI / 2);
+    ctx.translate(9, 0);
+    trident(ctx, 34, { ink: 1.2 });
+    sparkle(ctx, 16, -1, 4.2);
+    ctx.restore();
+  } else fork(ctx, hxr + 0.4, hyr - 2, tines);
+  inkLine(ctx, [[10, -9.5], [14.4 + sw * 0.8 + pose.wind * 3, -4 - pose.lift * 6], [hxr, hyr]], 4.6, S_JACKET, true, 1.4);
   line(ctx, [[hxr - 2, hyr - 1.2], [hxr + 2, hyr - 1.6]], 1, WHITE, false, 0.9);
   ball(ctx, hxr, hyr + 1, 2.7, S_SKIN, S_SKIN_SH);
 }
@@ -887,7 +923,7 @@ function cheeseWedge(ctx: Ctx, x: number, y: number, rot: number) {
   ctx.restore();
 }
 
-function drawTommaso(ctx: Ctx, f: number) {
+function drawTommaso(ctx: Ctx, f: number, pose = REST) {
   const ph = (f / 8) * TAU;
   const sw = Math.sin(ph);
   const hx = 1, hy = -25.4;
@@ -1011,7 +1047,12 @@ function drawTommaso(ctx: Ctx, f: number) {
   brow(ctx, hx + 7.6, hy - 7.2, 5.4, 0.18, 2.2, T_BEARD);
   line(ctx, [[hx - 4.2, hy - 7.6], [hx + 0.8, hy - 8.4]], 0.5, T_BEARD_SH);
 
-  // --- near sleeve + Parmigiano wedge
+  // --- near sleeve + Parmigiano wedge. Brace and roll from the shoulder.
+  ctx.save();
+  ctx.translate(10, -10);
+  ctx.rotate(-0.56 * pose.wind - pose.lift * 0.78 + pose.follow * 0.27);
+  ctx.scale(1 + pose.reach * 0.16, 1 + pose.reach * 0.22);
+  ctx.translate(-10, 10);
   const hxr = 13.6 + sw * 1.55, hyr = -0.4 + sw * 1.3;
   shape(ctx, (c) => {
     c.moveTo(10.4, -12.4);
@@ -1021,7 +1062,12 @@ function drawTommaso(ctx: Ctx, f: number) {
     c.closePath();
   }, { fill: T_HABIT, shadow: T_HABIT_SH, shadowOffset: [-1.8, -1.6], rim: T_HABIT_RIM });
   cheeseWedge(ctx, hxr - 6.4, hyr - 1.6, -0.12);
+  if (pose.evolved) {
+    sparkle(ctx, hxr + 6, hyr - 8, 5);
+    sparkle(ctx, hxr - 3.4, hyr - 3, 2.6);
+  }
   ball(ctx, hxr + 1.6, hyr + 0.6, 2.8, T_SKIN, T_SKIN_SH);
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------------------
@@ -1079,7 +1125,7 @@ function bigChilli(ctx: Ctx, x: number, y: number, len: number, rot: number, w: 
   ctx.restore();
 }
 
-function drawConcetta(ctx: Ctx, f: number) {
+function drawConcetta(ctx: Ctx, f: number, pose = REST) {
   const ph = (f / 8) * TAU;
   const sw = Math.sin(ph);
   const hx = 1.5, hy = -25;
@@ -1229,8 +1275,9 @@ function drawConcetta(ctx: Ctx, f: number) {
   ctx.fill();
 
   // --- near arm brandishing a big chilli
-  const hxr = 16.4 + sw * 2.3, hyr = -2.4 - Math.abs(sw) * 2.8;
-  inkLine(ctx, [[11.4, -10.4], [15.6 + sw * 0.6, -6], [hxr, hyr]], 3.8, C_SKIN, true, 1.4);
+  const hxr = 16.4 + sw * 2.3 + pose.wind * 5.4 + pose.reach * 7.2,
+    hyr = -2.4 - Math.abs(sw) * 2.8 - pose.wind * 14 - pose.lift * 17 - pose.reach * 3.8;
+  inkLine(ctx, [[11.4, -10.4], [15.6 + sw * 0.6 + pose.reach * 4.4, -6 - pose.lift * 9], [hxr, hyr]], 3.8, C_SKIN, true, 1.4);
   shape(ctx, (c) => ellipsePath(c, 11.8, -10.6, 3.6, 2.8, 0.3), { fill: C_DRESS, ink: 1.4, shadow: C_DRESS_SH, shadowOffset: [-1, -1] });
   clipped(ctx, (c) => ellipsePath(c, 11.8, -10.6, 3.6, 2.8, 0.3), () => {
     ctx.fillStyle = '#fff4ea';
@@ -1239,7 +1286,8 @@ function drawConcetta(ctx: Ctx, f: number) {
     circlePath(ctx, 13.6, -9.6, 0.9);
     ctx.fill();
   });
-  bigChilli(ctx, hxr - 0.4, hyr + 3.6, 15.5, Math.PI + 0.22 + sw * 0.18, 4.6);
+  if (pose.evolved) flame(ctx, hxr + 5.2, hyr - 3.5, 9.5, 18, { ink: 1.2, lean: 0.12, seed: f + 1 });
+  if (pose.reach < 0.45) bigChilli(ctx, hxr - 0.4, hyr + 3.6, 15.5, Math.PI + 0.22 + sw * 0.18 - pose.wind * 0.21, 4.6);
   ball(ctx, hxr, hyr, 2.6, C_SKIN, C_SKIN_SH);
   // hand on hip (drawn over the dress)
   ball(ctx, -13.4, 1.4, 2.6, C_SKIN, C_SKIN_SH);
@@ -1251,14 +1299,14 @@ function drawConcetta(ctx: Ctx, f: number) {
 const M_FUR = '#f39a3d', M_FUR_SH = '#cc6a26', M_STRIPE = '#c25a1c';
 const M_CREAM = '#fbe8c8', M_CREAM_SH = '#e2c49a';
 
-function drawMicio(ctx: Ctx, f: number) {
+function drawMicio(ctx: Ctx, f: number, pose = REST) {
   const ph = (f / 8) * TAU;
   const sw = Math.sin(ph);
   const cw = Math.cos(ph);
   const hx = 1.5, hy = -13;
 
   // --- tail (swishes with the walk)
-  const tw = sw * 4.2, tw2 = cw * 3.5;
+  const tw = sw * 4.2 - pose.reach * 8.5, tw2 = cw * 3.5 - pose.wind * 8;
   const tail: Pt[] = [[-5, 5], [-12, 4.4], [-16.6, -0.6], [-17.4 + tw * 0.5, -7.4], [-15 + tw, -13 + tw2 * 0.4], [-11.4 + tw * 1.1, -14.4 + tw2 * 0.6]];
   const tailPath = (c: Ctx) => smoothPath(c, ribbon(tail, [5, 5, 4.8, 4.6, 4.2, 2.8]), true);
   shape(ctx, tailPath, { fill: M_FUR, shadow: M_FUR_SH, shadowOffset: [-1.4, -1.4] });
@@ -1303,7 +1351,8 @@ function drawMicio(ctx: Ctx, f: number) {
   }, { fill: RED, ink: 1.4, shadowOffset: [-1.1, -1.1], gloss: [{ x: -1, y: -5, rx: 1.8, ry: 0.7, alpha: 0.45 }] });
 
   // --- near paw holding a basil sprig out to the side
-  const pxr = 11.4 + sw * 2.1, pyr = 4.4 - Math.abs(sw) * 1.75;
+  const pxr = 11.4 + sw * 2.1 + pose.wind * 7.6 + pose.reach * 5.8,
+    pyr = 4.4 - Math.abs(sw) * 1.75 - 10 * pose.wind - pose.reach * 5.8 - pose.lift * 7.8;
   inkLine(ctx, [[pxr - 0.8, pyr + 1.4], [pxr + 3.4, pyr - 2.8], [pxr + 5.8, pyr - 6.6]], 0.9, '#3c7a2e', true, 0.7);
   for (const [lx2, ly2, rot, sz] of [[pxr + 5.8, pyr - 6.6, -1, 1.15], [pxr + 3.2, pyr - 3, -2.5, 1], [pxr + 3.6, pyr - 2.4, 0.3, 1], [pxr + 5.6, pyr - 6.4, 0.2, 0.8]] as [number, number, number, number][]) {
     shape(ctx, (c) => {
@@ -1318,7 +1367,15 @@ function drawMicio(ctx: Ctx, f: number) {
       c.restore();
     }, { fill: '#52b34c', ink: 0.9, shadow: '#2f7d33', shadowOffset: [-0.5, -0.6] });
   }
-  inkLine(ctx, [[5, -3.4], [9 + sw, -0.4], [pxr, pyr]], 3.8, M_FUR, true, 1.3);
+  if (pose.evolved) {
+    ctx.save();
+    ctx.translate(pxr + 6, pyr - 7);
+    ctx.rotate(-0.88);
+    basilLeaf(ctx, 16, { ink: 1.1, gold: true });
+    sparkle(ctx, 6, -3, 3.3);
+    ctx.restore();
+  }
+  inkLine(ctx, [[5, -3.4], [9 + sw + pose.reach * 2.1, -0.4 - pose.lift * 5], [pxr, pyr]], 3.8, M_FUR, true, 1.3);
   ball(ctx, pxr, pyr + 0.6, 2.4, M_CREAM, M_CREAM_SH, 1.3);
 
   // --- head: ears, fluffy cheeks

@@ -46,7 +46,14 @@ const res = await page.evaluate(async () => {
   for (const w of Object.values(WEAPONS)) need.add(w.icon);
   for (const p of Object.values(PASSIVES)) need.add(p.icon);
   for (const p of POWERUPS) need.add(p.icon);
-  for (const c of CHARACTERS) { need.add(c.sprite); need.add(c.portrait); }
+  for (const c of CHARACTERS) {
+    need.add(c.sprite);
+    need.add(c.portrait);
+    need.add(c.sprite + '.attack');
+    need.add(c.sprite + '.charge');
+    if (S.getSprite(c.sprite + '.attack').frames.length !== 6 || S.getSprite(c.sprite + '.charge').frames.length !== 2)
+      problems.push(c.id + ': incomplete chef gesture');
+  }
   for (const m of MEDALS) need.add(m.icon);
   for (const id of BOSS_PROJECTILES) need.add(id);
   // Il Menù: ingredients, dishes, intruders, hazards

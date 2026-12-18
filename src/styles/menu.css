@@ -167,7 +167,7 @@
   mask-image: radial-gradient(ellipse at center,black 20%,transparent 74%);
 }
 .chef-spot::after { inset: auto auto 7% 26%; width: 48%; height: 8%; background: #03151c78; border-radius: 50%; }
-.chef-spot img { position: absolute; width: 86%; height: 88%; object-fit: contain; bottom: 8%; filter: drop-shadow(0 3px 1px #1a080931); animation: chef-in .32s cubic-bezier(.16,.88,.36,1.2); }
+.chef-spot .port { position: absolute; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; bottom: 0; filter: drop-shadow(0 3px 1px #1a080931); animation: chef-in .32s cubic-bezier(.16,.88,.36,1.2); }
 @keyframes chef-in { from { opacity: .6; transform: translateY(12%) rotate(-7deg); } }
 .chef-bio { padding: 18px 24px 18px 0; min-width: 0; }
 .chef-name { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -226,7 +226,7 @@
   .chef-skills > div { font-size: 14px; gap: 6px; }
   .chef-skills small { font-size: 10px; }
   .chef-skills > div:first-child { border-right: none; padding: 0; }
-  .chef-spot img { top: 8%; height: 84%; width: 96%; }
+  .chef-spot .port { top: 0; object-position: center; }
   .chef-spot::after, .crew-count::before { display: none; }
   .chef-bio .lock-note { font-size: 14px; }
   .crew-count { font-size: 15px; }
@@ -282,8 +282,59 @@
   .char-card .nm { display: none; }
   .chef-skills { flex-direction: row; }
 }
+/* Put the unlock condition before the biography on short screens.
+   The player should know why Next is disabled without scrolling. */
+@media (max-height: 700px), (max-width: 364px) {
+  .chef-bio { display: flex; flex-direction: column; }
+  .chef-bio .lock-note { order: -1; margin: 0 0 2px; }
+  .chef-bio .chef-name { order: -2; }
+}
+@media (max-width: 364px), (max-width: 440px) and (max-height: 735px) {
+  .chefs-panel .panel-head .sub { display: none; }
+  .chefs-panel .panel-head { gap: 5px; }
+  .chefs-panel .panel-foot { flex-wrap: nowrap; gap: 8px; }
+  .chefs-panel .panel-foot .btn { padding: 5px 12px; font-size: 17px; }
+  .chefs-panel .panel-foot .btn > div { display: block; margin-left: 0; }
+  .chefs-panel .panel-body { padding-inline: 8px; padding-bottom: 5px; }
+  .chefs-panel .chef-skills img { width: 30px; height: 30px; }
+  .chefs-panel .char-grid { gap: 7px; }
+  .chefs-panel .char-card .nm { height: 29px; padding: 2px 0; font-size: 12px; }
+  .char-detail { grid-template-columns: 26% minmax(0, 1fr); }
+  .chef-spot .port { width: 124%; }
+  .chef-name h3 { font-size: 22px; }
+  .chef-bio { padding-block: 6px; }
+  .chef-bio .bio { line-height: 1.24; margin: 3px 0 6px; }
+}
+@media (max-width: 340px) and (max-height: 590px) {
+  .chefs-panel .checker-strip { height: 7px; }
+  .chefs-panel .chef-name > span { display: none; }
+  .chefs-panel .chef-bio .bio { font-size: 13px; }
+  .chefs-panel .chef-bio .lock-note { font-size: 13px; }
+  .chefs-panel .chef-skills > div { font-size: 13px; }
+  .chefs-panel .chef-skills img { width: 25px; height: 25px; }
+}
+@media (min-width: 485px) and (max-height: 420px) {
+  .char-grid { grid-template-columns: repeat(7,minmax(0,1fr)); max-width: min(100%,151vh); margin: 0 auto; }
+  .char-card .nm { display: none; }
+  .chef-skills { flex-direction: row; }
+  .chefs-panel .panel-body { padding-bottom: 5px; }
+  .chef-bio { padding-block: 6px; }
+  .chef-bio .bio { line-height: 1.22; margin: 2px 0 5px; }
+  .chef-skills img { width: 26px; height: 26px; }
+  .chef-spot { min-height: 86px; }
+}
+@media (min-width: 485px) and (max-height: 359px) {
+  .char-grid { max-width: 134vh; gap: 6px; }
+  .chef-name > span { display: none; }
+  .chef-bio { display: flex; flex-flow: row wrap; gap: 3px 8px; align-items: center; }
+  .chef-bio .bio { flex-basis: 100%; font-size: 13px; margin: 0 0 2px; }
+  .chef-bio .lock-note { margin: 0; }
+  .chef-skills small { display: inline; margin-right: 5px; }
+  .chef-name h3 { font-size: 21px; }
+  .chef-spot .port { width: 116%; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .chef-spot img { animation: none; }
+  .chef-spot .port { animation: none; }
 }
 .progress-panel { width: min(485px,100%); text-align: center; }
 .progress-stats, .progress-transfer { display: flex; gap: 8px; align-items: stretch; }
