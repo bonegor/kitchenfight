@@ -43,7 +43,7 @@ function info(id: MusicId, sampled: boolean) {
 /** Encode the unattenuated stereo score. No combat effects or changes to playback.
  * Loops get a short, smooth ending. One-shots already have their natural tails.
  * Work in small blocks even if the AudioBuffer is several minutes long. */
-export async function encodeRecording(id: MusicId, recording: Recording): Promise<Blob> {
+export async function encodeRecording(id: MusicId, recording: Recording, slice = new Slicer(8)): Promise<Blob> {
   const { left, right, rate, frames, loop, sampled } = recording;
   if (frames < 1 || frames > left.length || frames > right.length) throw Error('Invalid recording length');
   const meta = info(id, sampled);
@@ -70,7 +70,6 @@ export async function encodeRecording(id: MusicId, recording: Recording): Promis
 
   const parts: BlobPart[] = [start];
   const fade = loop ? Math.min(frames, Math.round(2.5 * rate)) : 0;
-  const slice = new Slicer(8);
   // Deterministic triangular dither at one 16-bit step. No audible tones
   // on the fade or reverb tails, and no effect on the game's random sequence.
   let seed = 0x79a664d1;
