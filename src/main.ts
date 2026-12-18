@@ -21,7 +21,7 @@ import './gfx/art/index';
 // the audio engine registers itself (optional at dev time)
 import.meta.glob('./audio/index.ts', { eager: true });
 import { audio } from './audio/audio';
-import { battleScore } from './audio/songs';
+import { battleScore } from './audio/musiccredits';
 import { prerenderAll, warmInMenu } from './gfx/sprites';
 import { floorPrefix, variantSprites } from './gfx/envvariants';
 import { Input } from './core/input';
@@ -263,7 +263,7 @@ class App {
         onChest: (rewards, gold) => this.ui.showChest(run, rewards, gold),
         onBoss: (e: Enemy, final: boolean) => {
           const lead = run.leadBoss ?? e;
-          audio.playMusic(battleScore(lead.def.id, lead.isFinal), { fade: 0.6 });
+          audio.playMusic(battleScore(lead.def.id), { fade: 0.6 });
           this.ui.bossBanner(run, e, final);
         },
         onBossDefeated: (e: Enemy, final: boolean) => {
@@ -271,7 +271,7 @@ class App {
           if (!final) {
             movement = Math.min(movement + 1, st.score.length - 1);
             const lead = run.leadBoss;
-            if (lead) audio.playMusic(battleScore(lead.def.id, lead.isFinal), { fade: 0.6 });
+            if (lead) audio.playMusic(battleScore(lead.def.id), { fade: 0.6 });
             else if (!run.finalBossDefeated) audio.playMusic(st.score[movement], { fade: 1.2 });
           } else {
             this.ui.victoryBanner(run);
@@ -305,7 +305,7 @@ class App {
         if (this.run !== run) return;
         const final = i === st.bosses.length - 1;
         const after = final ? (run.tourFinale ? 'tavola' : 'victory') : st.score[i + 1];
-        void audio.preload(['gameover', battleScore(id, final), after]);
+        void audio.preload(['gameover', battleScore(id), after]);
       }));
       // Use game time so a paused kitchen never starts talking in a menu.
       run.schedule(0.4, () => {

@@ -1,4 +1,5 @@
 import { h } from './dom';
+import type { PieceCredit } from '../audio/musiccredits';
 import supper from '../artwork/tavola.webp';
 
 /** In-menu paintings are atlases. Crop inside each cell to keep neighbouring paint
@@ -46,12 +47,10 @@ export function rivalPainting(id: string, name: string, conducting = false) {
 }
 
 /** One jacket for each track, shared with the cookbook and cast. */
-export function recordPainting(track: { id: string; dish?: string; where: string }) {
+export function recordPainting(track: PieceCredit) {
   if (track.id === 'tavola') return h('span', { class: 'painting tavola-sleeve', role: 'img', 'aria-label': 'Lights on the Bay of Naples' },
     h('i', { style: { backgroundImage: 'url("' + supper + '")' } }));
-  if (track.id.startsWith('b_')) return rivalPainting(track.id, track.where, true);
-  if (track.id === 'boss') return rivalPainting('b_scatolone', track.where);
-  if (track.id === 'finalboss') return rivalPainting('b_fusione', track.where);
+  if (track.rival) return rivalPainting(track.rival, track.where, true);
   if (track.dish) return dishPainting(track.dish, track.where);
   const scene = scenes.indexOf(track.id);
   if (scene >= 0) return panel('canzoni', scene, 3, 3, track.where);

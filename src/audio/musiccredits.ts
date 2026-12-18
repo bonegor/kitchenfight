@@ -5,6 +5,7 @@
  */
 
 import type { MusicId } from './audio';
+import type { RivalMusicId } from './songs/rivali';
 
 export interface PieceCredit {
   id: MusicId;
@@ -17,6 +18,12 @@ export interface PieceCredit {
   note?: string;
   /** The recipe this music was written for, also painted on the sleeve. */
   dish?: string;
+  /** The actor who brings this track into the kitchen. */
+  rival?: string;
+}
+
+function rival(id: RivalMusicId, where: string, piece: string, note: string): PieceCredit {
+  return { id, where, piece, composer: 'Kitchen Fight', year: 2026, note, rival: id };
 }
 
 export const MUSIC_PIECES: readonly PieceCredit[] = [
@@ -41,28 +48,33 @@ export const MUSIC_PIECES: readonly PieceCredit[] = [
   { id: 'trattoria', where: 'La Trattoria', piece: "Brindisi “Libiamo ne' lieti calici” (La traviata)", composer: 'Giuseppe Verdi', year: 1853 },
   { id: 'streets', where: 'I Vicoli di Napoli', piece: 'La Danza, with the traditional Tarantella Napoletana', composer: 'Gioachino Rossini', year: 1835 },
   { id: 'foodcourt', where: 'La Food Court', piece: 'Torna a Surriento', composer: 'Ernesto De Curtis', year: 1902 },
-  { id: 'boss', where: 'Lo Scatolone', piece: 'Galop from the William Tell Overture', composer: 'Gioachino Rossini', year: 1829 },
-  { id: 'b_microonde', where: 'Il Microonde Maledetto', piece: 'Sette secondi', composer: 'Kitchen Fight', year: 2026, note: 'Clockwork scherzo' },
-  { id: 'b_ketchup', where: 'Il Barone del Ketchup', piece: 'La marcia del Barone', composer: 'Kitchen Fight', year: 2026, note: 'Brass march' },
-  { id: 'b_influencer', where: 'L\'Influencer della Padella Unica', piece: 'Ancora un like', composer: 'Kitchen Fight', year: 2026, note: 'Disco funk' },
-  { id: 'b_alfredo', where: 'Il Barattolo Alfredo', piece: 'Sua Maestà il barattolo', composer: 'Kitchen Fight', year: 2026, note: 'French overture' },
-  { id: 'b_panna', where: 'Il Colosso di Panna', piece: 'Una nuvola in fuga', composer: 'Kitchen Fight', year: 2026, note: 'Alpine waltz' },
-  { id: 'b_aglio', where: 'Il Re dell\'Aglio', piece: 'Lo scettro e lo spicchio', composer: 'Kitchen Fight', year: 2026, note: 'Saltarello' },
-  { id: 'b_burro', where: 'Il Panetto Supremo', piece: 'La pista di burro', composer: 'Kitchen Fight', year: 2026, note: 'Skating polka' },
-  { id: 'b_deepdish', where: 'Il Pizzone Abissale', piece: 'Fuori misura', composer: 'Kitchen Fight', year: 2026, note: 'Big band stomp' },
-  { id: 'b_ananas', where: 'Il Re Ananas', piece: 'Con i guantoni', composer: 'Kitchen Fight', year: 2026, note: 'Rumba' },
-  { id: 'b_campanile', where: 'Il Campanile del Cappuccino', piece: 'Rintocchi al vento', composer: 'Kitchen Fight', year: 2026, note: 'Bell canon' },
-  { id: 'b_grattugiato', where: 'Il Sacco del Grattugiato', piece: 'La neve sul mare', composer: 'Kitchen Fight', year: 2026, note: 'Winter storm' },
-  { id: 'b_pepperoni', where: 'Il Salamone Americano', piece: 'Rondò piccante', composer: 'Kitchen Fight', year: 2026, note: 'Dance in 9/8' },
-  { id: 'b_bolognese', where: 'Lo Spaghettone alla Bolognese', piece: 'Il fantasma di Bologna', composer: 'Kitchen Fight', year: 2026, note: 'Midnight swing' },
-  { id: 'b_frullatore', where: 'Il Frullatore Rovente', piece: 'A tutta lama', composer: 'Kitchen Fight', year: 2026, note: 'Motor toccata' },
-  { id: 'b_cannolo', where: 'Il Cannolone Tarocco', piece: 'Ricotta a pressione', composer: 'Kitchen Fight', year: 2026, note: 'Carnival parade' },
-  { id: 'b_panettone', where: 'Il Panettone Industriale', piece: 'Sottosopra', composer: 'Kitchen Fight', year: 2026, note: 'Toy ballet' },
-  { id: 'b_inzuppone', where: 'Il Conte Inzuppone', piece: 'La notte del Conte', composer: 'Kitchen Fight', year: 2026, note: 'Grand waltz' },
-  { id: 'finalboss', where: 'Il Mostro della Fusione', piece: 'Dies irae (Messa da Requiem)', composer: 'Giuseppe Verdi', year: 1874 },
+  { id: 'boss', rival: 'b_scatolone', where: 'Lo Scatolone', piece: 'Galop from the William Tell Overture', composer: 'Gioachino Rossini', year: 1829 },
+  rival('b_microonde', 'Il Microonde Maledetto', 'Sette secondi', 'Clockwork scherzo'),
+  rival('b_ketchup', 'Il Barone del Ketchup', 'La marcia del Barone', 'Brass march'),
+  rival('b_influencer', 'L\'Influencer della Padella Unica', 'Ancora un like', 'Disco funk'),
+  rival('b_alfredo', 'Il Barattolo Alfredo', 'Sua Maestà il barattolo', 'French overture'),
+  rival('b_panna', 'Il Colosso di Panna', 'Una nuvola in fuga', 'Alpine waltz'),
+  rival('b_aglio', 'Il Re dell\'Aglio', 'Lo scettro e lo spicchio', 'Saltarello'),
+  rival('b_burro', 'Il Panetto Supremo', 'La pista di burro', 'Skating polka'),
+  rival('b_deepdish', 'Il Pizzone Abissale', 'Fuori misura', 'Big band stomp'),
+  rival('b_ananas', 'Il Re Ananas', 'Con i guantoni', 'Rumba'),
+  rival('b_campanile', 'Il Campanile del Cappuccino', 'Rintocchi al vento', 'Bell canon'),
+  rival('b_grattugiato', 'Il Sacco del Grattugiato', 'La neve sul mare', 'Winter storm'),
+  rival('b_pepperoni', 'Il Salamone Americano', 'Rondò piccante', 'Dance in 9/8'),
+  rival('b_bolognese', 'Lo Spaghettone alla Bolognese', 'Il fantasma di Bologna', 'Midnight swing'),
+  rival('b_frullatore', 'Il Frullatore Rovente', 'A tutta lama', 'Motor toccata'),
+  rival('b_cannolo', 'Il Cannolone Tarocco', 'Ricotta a pressione', 'Carnival parade'),
+  rival('b_panettone', 'Il Panettone Industriale', 'Sottosopra', 'Toy ballet'),
+  rival('b_inzuppone', 'Il Conte Inzuppone', 'La notte del Conte', 'Grand waltz'),
+  { id: 'finalboss', rival: 'b_fusione', where: 'Il Mostro della Fusione', piece: 'Dies irae (Messa da Requiem)', composer: 'Giuseppe Verdi', year: 1874 },
   { id: 'victory', where: 'Victory', piece: 'Triumphal March (Aida)', composer: 'Giuseppe Verdi', year: 1871 },
   { id: 'gameover', where: 'Game over', piece: '“Vesti la giubba” (Pagliacci)', composer: 'Ruggero Leoncavallo', year: 1892 },
 ];
+
+/** The same character plays the same score on every stage and in the book. */
+export function battleScore(enemy: string): MusicId {
+  return MUSIC_PIECES.find(p => p.rival === enemy)?.id ?? 'boss';
+}
 
 /** Attribution for the recorded instruments (required by CC BY-SA 3.0 and CC Sampling Plus 1.0). */
 export const INSTRUMENT_CREDITS: readonly string[] = [

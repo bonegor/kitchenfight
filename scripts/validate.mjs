@@ -31,8 +31,8 @@ const res = await page.evaluate(async () => {
   const { KITCHEN_FOLEY } = await import('/src/audio/foley.ts');
   const { renderSfx } = await import('/src/audio/sfx.ts');
   const { audio } = await import('/src/audio/audio.ts');
-  const { SONGS, battleScore } = await import('/src/audio/songs/index.ts');
-  const { MUSIC_PIECES } = await import('/src/audio/musiccredits.ts');
+  const { SONGS } = await import('/src/audio/songs/index.ts');
+  const { MUSIC_PIECES, battleScore } = await import('/src/audio/musiccredits.ts');
   const { compileSong } = await import('/src/audio/sequencer.ts');
   const { INSTRUMENTS } = await import('/src/audio/instruments.ts');
   const { BOSS_PROJECTILES } = await import('/src/game/bosses/index.ts');
@@ -150,7 +150,14 @@ const res = await page.evaluate(async () => {
   }
   for (const p of MUSIC_PIECES) {
     if (!SONGS[p.id]) problems.push(`Missing track ${p.id}`);
+    if (p.rival && (!ENEMIES[p.rival]?.boss || p.where !== ENEMIES[p.rival].name))
+      problems.push('Wrong rival on the sleeve of ' + p.id);
     if (p.dish && !DISHES.some(dish => dish.id === p.dish)) problems.push('Missing sleeve for ' + p.id);
+  }
+  for (const foe of Object.values(ENEMIES).filter(e => e.boss)) {
+    const pieces = MUSIC_PIECES.filter(p => p.rival === foe.id);
+    if (pieces.length !== 1 || pieces[0].id !== battleScore(foe.id) || SONGS[pieces[0].id]?.loopFrom == null)
+      problems.push('Missing, duplicate or unlooped battle theme for ' + foe.id);
   }
   // Keep the new drop local when the room fills up. Collecting something
   // else in the same update can leave a dead pickup in the array until sweep.
@@ -447,7 +454,7 @@ const res = await page.evaluate(async () => {
     r.muted = true;
     const slots = r.stage.bosses;
     const check = (boss, name) => {
-      if (r.leadBoss !== boss || battleScore(r.leadBoss.def.id,r.leadBoss.isFinal)!==name)
+      if (r.leadBoss !== boss || battleScore(r.leadBoss.def.id) !== name)
         problems.push('Overlapping duels lost ' + name);
     };
     r.director.spawnBoss(slots[0].id);
