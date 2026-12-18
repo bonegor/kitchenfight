@@ -4,7 +4,7 @@
 import type { Run } from './run';
 import type { Enemy, Projectile, Pickup, Area } from './entities';
 import type { PropInst } from './world';
-import { getSprite, drawSprite, getTinted, getTintedSparingGreen, hasSprite, drawSpriteCanvas, setFastBase, clearFastBase } from '../gfx/sprites';
+import { getSprite, spriteSpec, drawSprite, getTinted, drawBossOutline, hasSprite, drawSpriteCanvas, setFastBase, clearFastBase } from '../gfx/sprites';
 import { TAU, clamp } from '../core/math';
 import { rgba, roundRectPath } from '../gfx/painter';
 import { lightMap, paintLight } from '../gfx/daylight';
@@ -18,8 +18,6 @@ export const FONT = "'Lilita One', 'Trebuchet MS', system-ui, sans-serif";
 
 /** The red flicker on an enemy that is winding up an attack. */
 const TELL_RED = '#ff2a1a';
-/** Bosses whose own wind-up cue is green: the red tell is not laid over those green pixels. */
-const SPARE_GREEN = new Set(['b_aglio']);
 
 /**
  * What the DOM HUD covers, in CSS px from the top left of the screen. `top`: where its fixed top band ends (XP
@@ -454,12 +452,14 @@ export class Renderer {
     if (hud.toastBottom > hud.toastTop) busy.push([v.x0 + hud.toastLeft / this.zoom, v.y0 + hud.toastTop / this.zoom, v.x0 + hud.toastRight / this.zoom, v.y0 + hud.toastBottom / this.zoom]);
     this.drawIndicators(run, band, below, below ? undefined : busy[0]);
     if (hud.bannerBottom > hud.bannerTop) busy.push([v.x0, v.y0 + hud.bannerTop / this.zoom, v.x1, v.y0 + hud.bannerBottom / this.zoom]);
-    // A leaping boss can reach the HUD. If the speech bubble no longer
-    // fits above the speaker, give it room either side of the face.
+    // A broken lid can fly much higher than the collision circle. Leave
+    // room for the current costume, including during jumps or a charge.
     if (run.fx.bubbles.length) for (const e of run.bosses) {
-      if (!e.alive || e.state !== 50) continue;
+      if (!e.alive) continue;
       const y = e.y - e.z;
-      busy.push([e.x - e.r * 1.24, y - e.r * 2.4, e.x + e.r * 1.24, y + e.r * .75]);
+      const spec = spriteSpec(e.def.sprite + (e.bossPhase ? '.rage' : ''));
+      const above = Math.max(e.r * 2.15, (spec?.ay ?? 0) * e.scale);
+      busy.push([e.x - e.r * 1.5, y - above, e.x + e.r * 1.5, y + e.r]);
     }
     run.fx.drawBubbles(ctx, FONT, { x0: v.x0, y0: v.y0 + band, x1: v.x1, y1: v.y1 }, busy, pl, this.zoom);
 
@@ -780,23 +780,26 @@ export class Renderer {
       drawSpriteCanvas(ctx, s, getTinted(sid, '#ffc83a', frame % s.frames.length), x, y - 2, scx * 1.14, scy * 1.12, tilt);
       ctx.globalCompositeOperation = 'source-over';
     }
-    if (alpha !== 1 || e.elite) ctx.globalAlpha = alpha;
-    drawSpriteCanvas(ctx, s, s.frames[frame % s.frames.length], x, y, scx, scy, tilt);
-    // tints
     const frozen = (run.freezeT > 0 && !e.boss) || e.freeze > 0;
+    const warning = e.telegraph > 0 && !throwing && !frozen && (e.boss || e.stun <= 0);
+    if (e.boss && warning) {
+      ctx.globalAlpha = alpha * (run.fx.flashesEnabled ? .81 + .18 * Math.sin(this.t * 14) : .93);
+      drawBossOutline(ctx, s, frame % s.frames.length, x, y, scx, scy, tilt);
+      ctx.globalAlpha = alpha;
+    } else if (alpha !== 1 || e.elite) ctx.globalAlpha = alpha;
+    drawSpriteCanvas(ctx, s, s.frames[frame % s.frames.length], x, y, scx, scy, tilt);
+    // Keep the face and held objects legible during a boss windup.
     let tint: string | null = null;
     let ta = 0;
-    if (e.telegraph > 0 && !throwing && !frozen && (e.boss || e.stun <= 0)) { tint = TELL_RED; ta = run.fx.flashesEnabled ? 0.35 + 0.25 * Math.sin(this.t * 16) : 0.38; }
-    else if (e.flash > 0 && run.fx.flashesEnabled) { tint = '#ffffff'; ta = Math.min(0.65, e.flash / 0.09); }
+    if (warning && !e.boss) { tint = TELL_RED; ta = run.fx.flashesEnabled ? 0.35 + 0.25 * Math.sin(this.t * 16) : 0.38; }
+    else if (e.flash > 0 && run.fx.flashesEnabled) { tint = '#ffffff'; ta = Math.min(warning ? .22 : .65, e.flash / .09); }
     else if (frozen) { tint = '#8fd4ff'; ta = 0.55; }
     else if (e.burn > 0) { tint = '#ff7a1a'; ta = 0.18 + 0.12 * Math.sin(this.t * 20 + e.id); }
     else if (e.buff > 0) { tint = '#b5f05a'; ta = 0.22; }
     else if (e.slow > 0 && e.slowAmt > 0.2) { tint = '#7de38a'; ta = 0.2; }
     if (tint) {
       ctx.globalAlpha = ta * alpha;
-      // the Garlic King's wind-up glows green (sceptre, stink-filled cheeks): the red tell leaves that green alone
-      const f = frame % s.frames.length;
-      const img = tint === TELL_RED && SPARE_GREEN.has(def.id) ? getTintedSparingGreen(sid, tint, f) : getTinted(sid, tint, f);
+      const img = getTinted(sid, tint, frame % s.frames.length);
       drawSpriteCanvas(ctx, s, img, x, y, scx, scy, tilt);
     }
     if (tint || alpha !== 1) ctx.globalAlpha = 1;

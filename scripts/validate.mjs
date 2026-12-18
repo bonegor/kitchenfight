@@ -680,6 +680,19 @@ const res = await page.evaluate(async () => {
     portraits++;
   }
   {
+    for (const id of S.spriteIds('boss.').filter(id => id.endsWith('.attack'))) {
+      const actor = S.getSprite(id);
+      const outline = S.bossOutline(actor, 0), w = outline.width, h = outline.height;
+      const pixels = outline.getContext('2d').getImageData(0,0,w,h).data;
+      let red = 0, amber = 0, clipped = false;
+      for (let i=0; i<w*h; i++) if (pixels[i*4+3]>100) {
+        clipped ||= i<w || i>=w*(h-1) || i%w===0 || i%w===w-1;
+        if (pixels[i*4+1] < 90) red++;
+        if (pixels[i*4+1] > 170) amber++;
+      }
+      if (red < 100 || amber < 100 || clipped || outline !== S.bossOutline(actor,0))
+        problems.push(id + ': missing, uncached or clipped warning light');
+    }
     const keep = 'boss.ketchup', drop = 'boss.deepdish', color = '#ff00df';
     const baron = S.getSprite(keep), pan = S.getSprite(drop);
     const keepTint = S.getTinted(keep,color), dropTint = S.getTinted(drop,color);

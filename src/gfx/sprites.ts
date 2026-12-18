@@ -179,34 +179,51 @@ export function getTinted(id: string, color: string, frame = 0): HTMLCanvasEleme
   return c;
 }
 
-/**
- * Like getTinted, but strongly green pixels (a glow or a stink cloud painted into the sprite) are left
- * out of the silhouette, so a tint laid over the sprite does not turn them another colour. Cached.
- */
-export function getTintedSparingGreen(id: string, color: string, frame = 0): HTMLCanvasElement {
-  const key = id + '|' + color + '|' + frame + '|g';
-  let c = tintCache.get(key);
-  if (!c) {
-    const s = getSprite(id);
-    const src = s.frames[frame % s.frames.length];
-    c = silhouette(src, color);
-    const sctx = src.getContext('2d');
-    const cctx = c.getContext('2d');
-    if (sctx && cctx && c.width && c.height) {
-      const px = sctx.getImageData(0, 0, src.width, src.height).data;
-      const out = cctx.getImageData(0, 0, c.width, c.height);
-      const o = out.data;
-      for (let i = 0; i < px.length; i += 4) {
-        const g = px[i + 1];
-        // how far green leads the stronger of red and blue: 0 = not green, toward 1 = pure glow green
-        const lead = (g - Math.max(px[i], px[i + 2])) / Math.max(1, g);
-        if (g > 70 && lead > 0.05) o[i + 3] = Math.round(o[i + 3] * Math.max(0, 1 - (lead - 0.05) / 0.12));
-      }
-      cctx.putImageData(out, 0, 0);
+/** Telegraph a boss attack with an amber edge and a hot red silhouette
+ * behind the original artwork. Raise opacity to a power before expanding
+ * the mask so soft glows and steam don't turn into featureless red discs. */
+const ALERT_PAD = 8;
+export function bossOutline(s: Sprite, frame: number): HTMLCanvasElement {
+  const key = s.id + '|signal|' + frame;
+  const old = tintCache.get(key);
+  if (old) return old;
+  const src = s.frames[frame];
+  // Only the halo is at 1×. Preserve the 2× picture in front of it.
+  const pad = ALERT_PAD;
+  const edge = makeCanvas(s.w + 2 * pad, s.h + 2 * pad);
+  const c = edge.getContext('2d')!;
+  const mask = makeCanvas(s.w, s.h);
+  const m = mask.getContext('2d')!;
+  m.drawImage(src, 0, 0, s.w, s.h);
+  m.globalCompositeOperation = 'destination-in';
+  // Squaring alpha three times rejects the soft aura around ghosts.
+  for (let i = 0; i < 3; i++) m.drawImage(mask, 0, 0);
+  m.globalCompositeOperation = 'source-in';
+  m.fillStyle = '#ec2723';
+  m.fillRect(0, 0, mask.width, mask.height);
+  const ring = (radius: number, steps: number) => {
+    for (let i = 0; i < steps; i++) {
+      const t = i * 2 * Math.PI / steps;
+      c.drawImage(mask, pad + Math.round(Math.cos(t) * radius), pad + Math.round(Math.sin(t) * radius));
     }
-    tintCache.set(key, c);
-  }
-  return c;
+  };
+  ring(5.5, 16);
+  m.globalCompositeOperation = 'source-in';
+  m.fillStyle = '#ffed91';
+  m.fillRect(0, 0, mask.width, mask.height);
+  ring(2.6, 8);
+  tintCache.set(key, edge);
+  return edge;
+}
+
+export function drawBossOutline(ctx: Ctx, s: Sprite, frame: number, x: number, y: number, sx: number, sy: number, tilt: number) {
+  const edge = bossOutline(s, frame);
+  ctx.save();
+  ctx.translate(x, y);
+  if (tilt) ctx.rotate(tilt);
+  ctx.scale(sx, sy);
+  ctx.drawImage(edge, -s.ax - ALERT_PAD, -s.ay - ALERT_PAD, s.w + 2 * ALERT_PAD, s.h + 2 * ALERT_PAD);
+  ctx.restore();
 }
 
 function frameCanvas(id: string, frame: number): HTMLCanvasElement {

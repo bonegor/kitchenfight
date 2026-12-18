@@ -416,7 +416,11 @@ export class FX {
    */
   drawBubbles(ctx: CanvasRenderingContext2D, font: string, free?: { x0: number; y0: number; x1: number; y1: number }, busy: [number, number, number, number][] = [], chef?: { x: number; y: number }, zoom = 1) {
     if (!this.bubblesEnabled) return;
-    for (const b of this.bubbles) {
+    // The chef's bubble has a fixed position. Reserve its space before
+    // placing mobile taunts and remarks from any overlapping rivals.
+    const speakers = this.bubbles.length > 1 && chef && this.bubbles[0].target !== chef && this.bubbles.some(b => b.target === chef)
+      ? this.bubbles.slice().sort((a,b) => Number(b.target === chef) - Number(a.target === chef)) : this.bubbles;
+    for (const b of speakers) {
       const age = b.max - b.life;
       const appear = Math.min(1, age / 0.18);
       const vanish = Math.min(1, b.life / 0.25);
@@ -475,6 +479,7 @@ export class FX {
         x = cx;
         y = cy;
       }
+      if (speakers.length > 1) busy.push([x - w/2, y - r, x + w/2, y + r + 8]);
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(s, s);
