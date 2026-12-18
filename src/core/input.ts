@@ -4,7 +4,7 @@
  * - Edge-triggered UI actions consumed once per frame.
  */
 
-export type Action = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'pause' | 'reroll' | 'skip' | 'banish';
+export type Action = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'pause' | 'reroll' | 'skip' | 'banish' | 'pick1' | 'pick2' | 'pick3' | 'pick4';
 export type Device = 'keyboard' | 'gamepad' | 'touch' | 'mouse';
 
 const KEYMAP: Record<string, Action[]> = {
@@ -15,6 +15,8 @@ const KEYMAP: Record<string, Action[]> = {
   Enter: ['confirm'], Space: ['confirm'], NumpadEnter: ['confirm'],
   Escape: ['back', 'pause'], Backspace: ['back'], KeyP: ['pause'],
   KeyR: ['reroll'], KeyX: ['skip'], KeyB: ['banish'],
+  Digit1: ['pick1'], Digit2: ['pick2'], Digit3: ['pick3'], Digit4: ['pick4'],
+  Numpad1: ['pick1'], Numpad2: ['pick2'], Numpad3: ['pick3'], Numpad4: ['pick4'],
 };
 
 const MOVE_KEYS = {

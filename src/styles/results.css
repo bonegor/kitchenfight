@@ -1,0 +1,169 @@
+/* A restaurant's end-of-service check. Keep its header, tabs and actions
+   on the page even when several new recipes and medals arrive together. */
+.screen.results {
+  background: radial-gradient(ellipse at 50% 30%, #5b281069, #240f0ee6);
+  padding: max(14px,var(--safe-top)) max(12px,env(safe-area-inset-right)) max(17px,var(--safe-bottom)) max(12px,env(safe-area-inset-left));
+}
+.results.victory { background: radial-gradient(ellipse at 50% 30%, #f9b3364a, #12302be6 95%); }
+.report-sheet {
+  width: min(876px,100%); max-height: 100%; min-height: 0;
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 22px;
+}
+.report-head {
+  display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 24px 16px; border-bottom: 3px solid var(--ink);
+  color: #ffefd2; background: radial-gradient(ellipse at 15% 50%, #903329, #591d1c);
+}
+.victory .report-head { background: radial-gradient(ellipse at 15% 50%, #137554, #073e33); }
+.res-title {
+  color: #fff2d6; font: 50px/1.04 var(--font-title); margin-bottom: 6px;
+  text-shadow: 0 4px var(--ink); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill;
+}
+.victory .res-title { color: #ffd057; }
+.report-status { font-size: 16px; line-height: 1.15; }
+.report-tabs { display: flex; flex: none; border: 2px solid var(--ink); border-radius: 30px; background: #28171497; }
+.report-tabs button {
+  font: 17px var(--font-ui); color: #ffeacf; border: 0; border-radius: 30px;
+  padding: 11px 16px; background: transparent; cursor: pointer;
+}
+.report-tabs button[aria-pressed=true] { color: var(--ink); background: linear-gradient(#fff4d8,#ffce6b); }
+.report-tabs button.focus, :where(body:not(.keys-nav)) .report-tabs button:hover { box-shadow: 0 0 0 3px #ffd243; }
+.report-body {
+  padding: 18px 22px; flex: auto; min-height: 0; scrollbar-color: #b3834e transparent; scrollbar-width: thin;
+}
+.report-body.focus, .report-body:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--gold); }
+.report-dish { display: flex; gap: 20px; align-items: stretch; }
+.report-dish .plate { flex: 0 0 30%; border: 2px solid var(--ink); border-radius: 12px; min-height: 140px; box-shadow: 0 4px var(--ink); }
+.report-dish .plate i { background-size: cover; }
+.report-recipe { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; }
+.report-kicker { text-transform: uppercase; letter-spacing: .095em; display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--green-d); }
+.report-kicker .glyph { width: 18px; height: 18px; }
+.report-recipe h3 { font: 34px/1.08 var(--font-title); color: #a12316; margin: 3px 0 8px; }
+.report-ings { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.report-ings > span {
+  position: relative; border-radius: 50%; display: grid; place-items: center;
+  width: 35px; height: 35px; background: #ebddc2; border: 2px solid #aa8d64;
+}
+.report-ings img { filter: grayscale(1); opacity: .58; width: 85%; }
+.report-ings .got { border-color: var(--ink); background: #ffdc72; }
+.report-ings .got img { filter: none; opacity: 1; }
+.report-ings .glyph {
+  position: absolute; width: 15px; height: 15px; right: -5px; bottom: -3px;
+  color: #fff; background: #168446; border-radius: 50%; stroke-width: 3.4px;
+}
+.report-advice { margin-top: 9px; font-size: 16px; color: #624232; text-wrap: pretty; }
+.report-advice b { color: #0c703e; font-weight: normal; }
+.report-totals {
+  display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); margin: 18px 0 6px;
+  padding: 8px 0; background: #fffbec9c; border-block: 2px dashed #482e2347;
+}
+.report-totals div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.report-totals div + div { border-left: 1px solid #6f43282e; }
+.report-totals span { font-size: 14px; color: var(--muted); }
+.report-totals strong { font: 27px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+.report-totals .earnings strong { color: var(--green-d); }
+.report-totals .record strong { color: #af2f17; }
+.report-coins { display: flex; align-items: center; justify-content: end; gap: 15px; font-size: 15px; color: var(--muted); }
+.report-coins b { font-weight: normal; color: #402115; }
+.report-coins img { width: 23px; }
+.report-unlocks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 13px; }
+.report-unlock, .report-lesson {
+  display: flex; align-items: center; gap: 10px; background: linear-gradient(155deg,#fff1ad,#ffda79);
+  border: 2px solid #7d4924; border-radius: 12px; padding: 4px 10px;
+  animation: cardIn .32s ease-out backwards; font-size: 16px; line-height: 1.15;
+}
+.report-unlock:nth-child(2) { animation-delay: .06s; }
+.report-unlock:nth-child(3) { animation-delay: .12s; }
+.report-unlock:only-child { grid-column: 1 / -1; }
+.report-lesson { background: #fff3da; margin-top: 12px; padding: 8px 12px; }
+.report-lesson b { display: block; color: var(--red-d); font-weight: normal; margin-bottom: 4px; }
+.report-unlock img, .report-lesson img { width: 42px; height: 42px; object-fit: contain; flex: none; }
+.res-actions {
+  flex: none; display: flex; align-items: stretch; justify-content: center; gap: 12px;
+  background: #f2dfbe; border-top: 2px solid #5b32243b; padding: 11px 13px 17px;
+}
+.res-actions .btn { flex: 0 1 159px; font-size: 20px; padding: 8px 10px; min-width: 0; }
+.report-performance { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; color: #78321c; margin-bottom: 14px; }
+.report-performance > span { display: flex; align-items: center; gap: 7px; }
+.report-performance > span:first-child { color: var(--ink); font-size: 22px; margin-right: auto; }
+.report-performance .brigata { width: 50px; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--ink); }
+.report-performance .glyph { color: var(--red-d); width: 20px; height: 20px; }
+.report-table { width: 100%; text-align: right; border-collapse: collapse; font-size: 17px; }
+.report-table th { font-weight: normal; font-size: 14px; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid #47241936; }
+.report-table td, .report-table th { padding: 5px 8px; }
+.report-table td { border-bottom: 1px dashed #47241940; }
+.report-table td:first-child, .report-table th:first-child { text-align: left; }
+.report-table td:nth-child(3) { width: 29%; }
+.report-weapon { display: flex; align-items: center; gap: 7px; }
+.report-weapon img { width: 34px; height: 34px; object-fit: contain; }
+.report-damage { padding-bottom: 6px; position: relative; }
+.report-damage i { position: absolute; bottom: 0; right: 0; height: 4px; border-radius: 5px; background: var(--green); }
+.report-legend { color: var(--muted); font-size: 14px; margin-top: 10px; text-align: right; }
+@media (max-width: 675px) {
+  .screen.results { padding-inline: 8px; }
+  .report-head { padding: 10px 12px; gap: 8px; }
+  .res-title { font-size: 35px; }
+  .report-status { font-size: 14px; }
+  .report-tabs button { font-size: 14px; padding: 9px; }
+  .report-body { padding: 12px 10px; }
+  .report-dish { display: grid; grid-template-columns: 32% minmax(0,1fr); align-items: center; gap: 6px 10px; }
+  .report-recipe { display: contents; }
+  .report-dish .plate { width: 100%; align-self: stretch; min-height: 82px; grid-row: 1/4; }
+  .report-kicker { font-size: 12px; letter-spacing: .04em; }
+  .report-kicker .glyph { width: 14px; height: 14px; }
+  .report-recipe h3 { font-size: clamp(20px,5.9vw,28px); margin: 0; line-height: 1.05; }
+  .report-ings { gap: 4px; }
+  .report-ings > span { width: clamp(20px,6.6vw,32px); height: clamp(20px,6.6vw,32px); border-width: 1.5px; }
+  .report-ings .glyph { width: 12px; height: 12px; }
+  .report-advice { grid-column: 1/-1; margin-top: 6px; font-size: 14px; }
+  .report-totals { margin-top: 10px; }
+  .report-totals strong { font-size: clamp(15px,4.7vw,22px); }
+  .report-totals span { font-size: clamp(10px,2.95vw,13px); text-align: center; }
+  .report-coins { font-size: 13px; gap: 9px; }
+  .report-coins img { width: 19px; }
+  .report-unlocks { grid-template-columns: 1fr; gap: 5px; }
+  .report-unlock, .report-lesson { font-size: 14px; gap: 8px; padding: 6px; }
+  .report-unlock img, .report-lesson img { width: 31px; height: 31px; }
+  .res-actions { gap: 6px; padding-inline: 7px; }
+  .res-actions .btn { font-size: clamp(14px,4.4vw,20px); letter-spacing: 0; padding-inline: 1px; border-width: 2px; border-radius: 10px; }
+  .res-actions .btn > div { font-size: 11px !important; }
+  .report-performance { margin-bottom: 11px; font-size: 13px; gap: 5px 12px; }
+  .report-performance > span:first-child { flex-basis: 100%; font-size: 18px; }
+  .report-performance .brigata { width: 36px; }
+  .report-table { font-size: 13px; }
+  .report-table td, .report-table th { padding: 6px 3px; }
+  .report-table th { font-size: 11px; }
+  .report-table td:nth-child(3) { width: 23%; }
+  .report-weapon { gap: 4px; }
+  .report-weapon img { width: 24px; height: 24px; }
+}
+@media (max-width: 480px) {
+  .report-tabs { flex-direction: column; border-radius: 12px; }
+  .report-tabs button { padding: 8px 11px; border-radius: 9px; }
+}
+@media (max-height: 520px) {
+  .screen.results { padding-block: max(5px,var(--safe-top)) max(10px,var(--safe-bottom)); }
+  .report-head { padding: 6px 13px; }
+  .res-title { font-size: 27px; margin-bottom: 2px; text-shadow: 0 2px var(--ink); }
+  .report-status { font-size: 13px; }
+  .report-tabs button { font-size: 14px; padding: 8px 11px; }
+  .report-body { padding: 8px 14px; }
+  .report-dish { display: flex; align-items: center; gap: 12px; }
+  .report-dish .plate { width: 23%; flex-basis: 23%; min-height: 85px; aspect-ratio: auto; }
+  .report-recipe { display: flex; flex-wrap: wrap; flex-direction: row; justify-content: flex-start; align-items: center; gap: 4px 10px; }
+  .report-recipe h3 { order: -1; font-size: 23px; margin: 0; }
+  .report-kicker { font-size: 12px; }
+  .report-ings > span { width: 24px; height: 24px; }
+  .report-ings .glyph { width: 11px; height: 11px; }
+  .report-advice { margin-top: 0; font-size: 14px; }
+  .report-totals { padding-block: 5px; margin-top: 9px; }
+  .report-totals span, .report-coins { font-size: 12px; }
+  .report-coins img { width: 18px; }
+  .report-totals strong { font-size: 19px; }
+  .report-unlocks { grid-template-columns: 1fr 1fr; }
+  .report-unlock, .report-lesson { font-size: 14px; }
+  .res-actions { padding: 7px 10px 12px; }
+  .res-actions .btn { padding-block: 4px; font-size: 16px; }
+  .report-table td { padding-block: 3px; font-size: 14px; }
+  .report-weapon img { width: 27px; height: 27px; }
+}

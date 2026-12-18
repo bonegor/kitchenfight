@@ -12,7 +12,7 @@ import { PASSIVES, POWERUPS } from './passives';
 import { ENEMIES, EnemyDef, ELITE_DMG, SPEED_JITTER } from './enemies';
 import { updateEnemy, onEnemyDeath } from './ai';
 import { Director } from './director';
-import { buffFactor, paceFactor, waveSpeed, type StageDef } from './stages';
+import { buffFactor, paceFactor, waveSpeed, SERVICE_TIPS, type StageDef } from './stages';
 import { STAGE_ENVS } from '../gfx/stageenv';
 import { envForStage } from '../gfx/envvariants';
 import { Service } from './service';
@@ -109,6 +109,8 @@ export class Run {
   pendingLevels = 0;
   kills = 0;
   coins = 0;
+  tips = 0;
+  firstWinBonus = 0;
   killsBy: Record<string, number> = {};
   weapons: WeaponInstance[] = [];
   passives: { id: string; level: number }[] = [];
@@ -681,6 +683,7 @@ export class Run {
   }
 
   dmgBy: Record<string, number> = {};
+  lastDamageSource = '';
   /** silent run (title-screen demo / headless sims): no sfx, voices or music changes */
   muted = false;
   /** whether the last hitEnemy() call was a critical hit */
@@ -698,6 +701,7 @@ export class Run {
     p.hp -= d;
     this.damageTaken += d;
     this.dmgBy[src] = (this.dmgBy[src] ?? 0) + d;
+    this.lastDamageSource = src;
     if (!tick) p.iframes = 0.5;
     p.hurtT = 0.3;
     // a tick tints the screen a little and never shakes it: it comes every 0.6 s while he stands in the hazard
@@ -1838,6 +1842,14 @@ export class Run {
     }
   }
 
+  /** Cumulative, fixed-rate tips. Start at the second step so immediately
+   * restarting a service for the introductory pickup cannot earn coins. */
+  tipAt(count: number) {
+    const n = this.recipeGot.length;
+    if (count < 2 || n < 2) return 0;
+    return Math.floor(SERVICE_TIPS[this.stage.tier] * (Math.min(count, n) - 1) / (n - 1));
+  }
+
   /** A real ingredient: buff for the rest of the run; all of them = RICETTA COMPLETA. */
   collectIngredient(index: number) {
     const r = this.recipe;
@@ -1848,6 +1860,10 @@ export class Run {
     this.recomputeStats();
     const pl = this.player;
     const n = this.ingredientsGot(), m = r.ingredients.length;
+    const nextTips = this.tipAt(n);
+    this.coins += nextTips - this.tips;
+    this.tips = nextTips;
+    if (n < m) this.heal(this.stats.maxHp * 0.12);
     // Each new ingredient climbs the same pentatonic scale. The full dish has its own cadence.
     if (n !== m) this.sfx('ingredient', { pitch: 2 ** ([0, 2, 4, 7, 9, 12, 14][Math.min(n - 1, 6)] / 12) });
     // (the "<ingredient> ✓ n/m" + buff banner comes from hooks.onIngredient, not world text)
@@ -1948,6 +1964,10 @@ export class Run {
   /** Persist results into the save. Returns coins earned. */
   commitResults(victory: boolean): number {
     const s = this.save;
+    if (victory && !s.records[this.stage.id]?.wins) {
+      this.firstWinBonus = SERVICE_TIPS[this.stage.tier];
+      this.coins += this.firstWinBonus;
+    }
     s.coins += this.coins;
     s.totalCoins += this.coins;
     s.totalKills += this.kills;

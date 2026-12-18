@@ -1,7 +1,7 @@
 /**
  * Environment VARIANTS for Il Menù: each dish plays in one of the four base environments
  * (kitchen / trattoria / streets / foodcourt) with its own light and a little extra decor
- * made of existing props. A variant is a wrapper StageEnv registered as '<env>:<dishId>':
+ * and a bespoke cooking station. A variant is a wrapper StageEnv registered as '<env>:<dishId>':
  * same tiles and props, overridden `ambient`, plus a few decor props per chunk (no
  * colliders, so the spawn area and paths stay exactly as in the base environment).
  */
@@ -52,7 +52,45 @@ function pick(list: Decor[], r: number): Decor {
 /** A variant borrows props from other environments. Cache those before the first frame too. */
 export function variantSprites(st: StageDef): string[] {
   const key = st.variant?.decor;
-  return key ? DECOR[key].map(([sprite]) => sprite) : [];
+  return key ? ['prop.dish.' + st.id, ...DECOR[key].map(([sprite]) => sprite)] : [];
+}
+
+// Stations occupy a single clear patch in the starting view. Further out they
+// turn up every few rooms, never in the middle of a base counter or wall.
+const STATION_FX: Record<string, PropPlacement['fx']> = {
+  pomodoro: { kind: 'steam', ox: -14, oy: -81 },
+  ragu: { kind: 'steam', ox: -10, oy: -96, rate: 1.5 },
+  tiramisu: { kind: 'steam', ox: -45, oy: -125, rate: 0.62 },
+  pesto: { kind: 'leaves', ox: -23, oy: -98, rate: 0.45 },
+  vongole: { kind: 'drip', ox: 41, oy: -24, rate: 0.65 },
+};
+
+function placeStation(out: PropPlacement[], id: string, cx: number, cy: number, cs: number, rnd: () => number) {
+  const start = cx === 0 && cy === 0;
+  if (!start && ((cx === 0 || cx === -1) && (cy === 0 || cy === -1) || rnd() > 0.4)) return;
+  const sprite = 'prop.dish.' + id;
+  const spec = spriteSpec(sprite);
+  if (!spec) return;
+  const clear = (x: number, y: number) => !out.some(p => {
+    if (p.layer === 'floor' || p.layer === 'overhead') return false;
+    if (p.collider && Math.abs(p.x) < 200 && Math.abs(p.y) < 200) return false;
+    const s = spriteSpec(p.sprite);
+    if (!s) return false;
+    const left = p.x - (p.flip ? s.w - (s.ax ?? s.w / 2) : s.ax ?? s.w / 2);
+    const top = p.y - (s.ay ?? s.h / 2);
+    return left < x + 53 && left + s.w > x - 53 && top < y + 6 && top + s.h > y - 116;
+  });
+  const candidates = start ? [[198, 180], [150, 152], [245, 142], [147, 226], [310, 190], [390, 169], [317, 108]] : [];
+  for (let i = 0; i < 10; i++) candidates.push([(cx + 0.14 + 0.72*rnd())*cs, (cy + 0.2 + 0.67*rnd())*cs]);
+  for (const [x, y] of candidates) {
+    if (!clear(x, y)) continue;
+    const p: PropPlacement = { x, y, sprite, fx: STATION_FX[id] };
+    if (id === 'panettone' || id === 'margherita' || id === 'cannoli') {
+      p.light = { r: 138, color: '#ffc467', oy: -84, intensity: 0.6, flicker: 0.08 };
+    }
+    out.push(p);
+    return;
+  }
 }
 
 /**
@@ -113,6 +151,7 @@ function makeVariant(base: StageEnv, st: StageDef): StageEnv {
         if (DECOR_LIGHT[d[0]]) p.light = { ...DECOR_LIGHT[d[0]] };
         out.push(p);
       }
+      placeStation(out, st.id, cx, cy, cs, rnd);
       return out;
     },
     ambient: {

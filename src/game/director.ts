@@ -127,11 +127,14 @@ export class Director {
     for (const e of run.enemies) if (e.alive && !e.boss) alive++;
 
     // continuous spawning
-    const bossCalm = this.bossActive ? 0.55 : 1;
+    // Let the crowd thin out around a boss. A rate reduction alone used
+    // to leave a full room blocking the attack tells on tougher dishes.
+    const bossCalm = this.bossActive ? 0.48 : 1;
+    const crowdLimit = this.bossActive ? Math.ceil(w.max * 0.65) : w.max;
     const cappuccinoOk = t >= 660;
     let rate = w.rate * run.stats.curse * bossCalm;
-    if (alive < w.max * 0.3 && t > 20) rate *= 1.8; // keep the pressure up
-    if (alive < w.max) this.acc += rate * dt;
+    if (alive < crowdLimit * 0.3 && t > 20) rate *= 1.8; // keep the pressure up
+    if (alive < crowdLimit) this.acc += rate * dt;
     let guard = 0;
     while (this.acc >= 1 && guard++ < 20) {
       this.acc -= 1;

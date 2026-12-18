@@ -24,6 +24,7 @@ import './recipes_dishes';
 import './recipes_enemies_c';
 import './recipes_bosses_c';
 import './treviso';
+import './stations';
 // MUST stay last: stand-ins for every Il Menù sprite no module above has defined yet
 import './placeholders';
 

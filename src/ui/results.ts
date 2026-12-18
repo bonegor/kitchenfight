@@ -1,0 +1,128 @@
+import type { Run } from '../game/run';
+import { ENEMIES } from '../game/enemies';
+import { intruderIn } from '../game/recipes';
+import { sightingReason } from '../game/sightings';
+import { formatTime } from '../core/math';
+import { spriteURL, spriteIconURL } from '../gfx/sprites';
+import { dishPainting, glyph, portrait } from './art';
+import { h, img } from './dom';
+import { audio } from '../audio/audio';
+
+type Unlock = { icon: string; text: string };
+
+function ending(run: Run, victory: boolean, retired: boolean) {
+  if (retired) return 'You left the kitchen. Your coins are safe.';
+  if (victory) return run.recipeComplete ? 'A complete dish and the final boss defeated!' : 'Final boss defeated! Find every ingredient for a star.';
+  const damage = run.lastDamageSource;
+  const [type, source] = damage.split(':');
+  if (type === 'area') return 'A spill caught you. Move out of the puddles to stop taking damage.';
+  if (type === 'shot') return 'Hit by a flying ingredient. A full plate clears nearby shots.';
+  if (type === 'danger') return 'Caught in a marked area. Dodge before the circle fills.';
+  const foe = ENEMIES[source ?? type];
+  return foe ? 'Stopped by ' + foe.name + '.' : 'The intruders took over the kitchen.';
+}
+
+function recipeRecap(run: Run) {
+  const recipe = run.recipe!;
+  const remaining = recipe.ingredients.find((_,i) => !run.recipeGot[i]);
+  return h('div', { class: 'report-dish' },
+    dishPainting(recipe.id, recipe.it),
+    h('div', { class: 'report-recipe' },
+      h('div', { class: 'report-kicker' }, run.recipeComplete ? glyph('star') : glyph('book'),
+        run.recipeComplete ? 'Ricetta completa!' : run.ingredientsGot() + '/' + recipe.ingredients.length + ' ingredients'),
+      h('h3', {}, recipe.it),
+      h('div', { class: 'report-ings' }, recipe.ingredients.map((ing,i) => {
+        const got = run.recipeGot[i];
+        const label = ing.it + (got ? ' collected' : ' missed');
+        return h('span', { class: got ? 'got' : '', title: label }, img(spriteURL(ing.sprite), '', label), got && glyph('check'));
+      })),
+      h('div', { class: 'report-advice' }, remaining
+        ? h('span', {}, h('b', {}, 'Next · ' + remaining.it + ' '), remaining.step) : recipe.mission)),
+  );
+}
+
+function totals(run: Run, high: boolean) {
+  const item = (name: string, value: string, cls = '') => h('div', { class: cls }, h('strong', {}, value), h('span', {}, name));
+  return h('div', { class: 'report-totals' },
+    item(high ? 'New record!' : 'Time', formatTime(run.time), high ? 'record' : ''),
+    item('Level', String(run.level)), item('Defeated', run.kills.toLocaleString()),
+    item('Servizio!', String(run.service.count)), item('Coins', '+' + run.coins.toLocaleString(), 'earnings'));
+}
+
+function coinLine(r: Run) {
+  const part = (label: string, value: number) => h('span', {}, label, ' ', h('b', {}, '+' + value.toLocaleString()));
+  return h('div', { class: 'report-coins' }, img(spriteURL('icon.coin')),
+    part('In play', r.coins - r.tips - r.firstWinBonus),
+    r.tips > 0 && part('Tips', r.tips),
+    r.firstWinBonus > 0 && part('First win', r.firstWinBonus));
+}
+
+function recap(run: Run, unlocks: Unlock[], high: boolean) {
+  const id = run.lastDamageSource.split(':').pop()!;
+  const fault = intruderIn(run.recipe, id);
+  return [
+    recipeRecap(run),
+    totals(run, high),
+    coinLine(run),
+    run.state === 'dead' && run.lastDamageSource && fault && run.recipe?.id !== 'foodcourt'
+      ? h('div', { class: 'report-lesson' }, img(spriteIconURL(ENEMIES[id].sprite)),
+        h('div', {}, h('b', {}, ENEMIES[id].name), h('span', {}, sightingReason(run.recipe!, fault)))) : null,
+    unlocks.length ? h('div', { class: 'report-unlocks' }, unlocks.map(u =>
+      h('div', { class: 'report-unlock' }, img(spriteIconURL(u.icon)), h('span', {}, u.text)))) : null,
+  ];
+}
+
+function analysis(run: Run) {
+  const rows = run.weapons.map(w => ({
+    icon: w.def.icon, name: w.def.name, level: w.def.evolution ? '★' : String(w.level),
+    damage: w.damageDealt, kills: w.kills, start: w.acquired,
+  }));
+  const s = run.service;
+  if (s.count && run.recipe) rows.push({
+    icon: run.recipe.sprite, name: 'Servizio!', level: '—', damage: s.damage, kills: s.kills, start: s.first,
+  });
+  rows.sort((a,b) => b.damage - a.damage);
+  const max = Math.max(1, rows[0]?.damage ?? 0);
+  return [
+    h('div', { class: 'report-performance' },
+      h('span', {}, portrait(run.char.id, run.char.name), run.char.name + ' · Lv ' + run.level),
+      h('span', {}, glyph('heart'), Math.round(run.damageTaken).toLocaleString() + ' taken'),
+      h('span', {}, glyph('cup'), run.evolutionsDone.length + (run.evolutionsDone.length === 1 ? ' evolution' : ' evolutions'))),
+    h('table', { class: 'report-table' },
+      h('thead', {}, h('tr', {}, ['Weapon', 'Lv', 'Damage', 'Kills', 'DPS'].map(t => h('th', {}, t)))),
+      h('tbody', {}, rows.map(w => h('tr', {},
+        h('td', {}, h('div', { class: 'report-weapon' }, img(spriteURL(w.icon)), h('span', {}, w.name))),
+        h('td', {}, w.level),
+        h('td', {}, h('div', { class: 'report-damage' }, Math.round(w.damage).toLocaleString(),
+          h('i', { style: { width: w.damage * 100 / max + '%' } }))),
+        h('td', {}, w.kills.toLocaleString()), h('td', {}, (w.damage / Math.max(1, run.time - w.start)).toFixed(1)))))),
+    h('div', { class: 'report-legend' }, 'DPS measures damage per second since you acquired each weapon.'),
+  ];
+}
+
+/** Results use the frozen combat numbers, so visiting the pantry from here
+ * never commits a second time or changes what the player earned. */
+export function reportSheet(run: Run, victory: boolean, retired: boolean, unlocks: Unlock[], high: boolean, actions: HTMLElement) {
+  const body = h('div', { class: 'report-body scroll', 'data-nav-scroll': '', 'data-nav': '', role:'region', tabindex: '0' });
+  const button = (id: string, text: string) => h('button', { type:'button', 'data-nav':'', 'data-report':id }, text);
+  const summary = button('summary','Summary');
+  const stats = button('stats','Damage');
+  const select = (detail: boolean) => {
+    summary.setAttribute('aria-pressed',String(!detail));
+    stats.setAttribute('aria-pressed',String(detail));
+    body.setAttribute('aria-label',detail ? 'Weapon statistics' : 'Service summary');
+    body.replaceChildren(...(detail ? analysis(run) : recap(run, unlocks, high)).filter(e => e != null));
+    body.scrollTop = 0;
+  };
+  summary.addEventListener('click', () => { audio.sfx('ui_click'); select(false); });
+  stats.addEventListener('click', () => { audio.sfx('ui_click'); select(true); });
+  select(false);
+  return h('div', { class: 'screen dim results' + (victory ? ' victory' : '') },
+    h('div', { class: 'paper report-sheet' },
+      h('div', { class: 'report-head' },
+        h('div', {}, h('h2', { class:'res-title' }, victory ? 'Vittoria!' : retired ? 'Fine servizio' : 'Mamma mia!'),
+          h('div', { class: 'report-status' }, ending(run,victory,retired))),
+        h('div', { class: 'report-tabs' }, summary,stats)),
+      body, actions),
+  );
+}

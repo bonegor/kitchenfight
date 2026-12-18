@@ -11,6 +11,8 @@ import './styles/menu.css';
 import './styles/book.css';
 import './styles/hud.css';
 import './styles/pause.css';
+import './styles/rewards.css';
+import './styles/results.css';
 import './styles/jukebox.css';
 import './gfx/art/index';
 // the audio engine registers itself (optional at dev time)
@@ -328,29 +330,30 @@ class App {
 
   quitRun() {
     if (!this.run) return;
-    this.finishRun(false);
+    this.finishRun(false, true);
   }
 
-  finishRun(victory: boolean) {
+  finishRun(victory: boolean, retired = false) {
     const run = this.run;
     if (!run) return;
     run.state = victory ? 'victory' : 'dead';
+    if (retired) run.lastDamageSource = '';
     const prev = this.save.records[run.stage.id];
     const newRecord = !prev || run.time > prev.bestTime + 0.5;
     const wasPerfect = !!prev?.perfect; // commitResults sets perfect on this same record
     run.commitResults(victory);
     const unlocks: { icon: string; text: string }[] = [];
     // the results screen shows the recipe either way; the first ★ of a dish is also an unlock
-    if (run.recipeComplete && !wasPerfect) unlocks.push({ icon: run.recipe?.sprite ?? 'icon.star', text: `First ★ on the menu: ${run.stage.name}, ricetta completa!` });
+    if (run.recipeComplete && !wasPerfect) unlocks.push({ icon: run.recipe?.sprite ?? 'icon.star', text: `First star · ${run.stage.name}` });
     const fresh = refreshUnlocks(this.save);
-    for (const s of fresh) unlocks.push({ icon: recipeById(s.recipe)?.sprite ?? 'icon.star', text: `New dish on the menu: ${s.name}!` });
+    for (const s of fresh) unlocks.push({ icon: recipeById(s.recipe)?.sprite ?? 'icon.star', text: `New dish · ${s.name}` });
     if (fresh.length) {
       // the menu opens on the new dish (and warms its music) next time
       this.save.lastStage = fresh[0].id;
       this.ui.selectedStage = fresh[0].id;
     }
-    for (const c of refreshChefs(this.save)) unlocks.push({ icon: c.sprite, text: `New chef unlocked: ${c.name}, ${c.title}!` });
-    for (const m of awardMedals(this.save, run, victory)) unlocks.push({ icon: m.icon, text: `Medal: ${m.name} — ${m.desc}` });
+    for (const c of refreshChefs(this.save)) unlocks.push({ icon: c.sprite, text: `New chef · ${c.name}, ${c.title}` });
+    for (const m of awardMedals(this.save, run, victory)) unlocks.push({ icon: m.icon, text: `${m.name} · ${m.desc}` });
     this.persist();
     audio.setMusicMuffled(false);
     audio.playMusic(victory ? 'victory' : 'gameover', { fade: 0.3, restart: true });
@@ -358,7 +361,7 @@ class App {
     // are on screen, so 'back to the title' does not wait (and the title is not silent after a game over)
     // (with a new dish unlocked the results lead to Il Menù first: its music too)
     audio.preload(fresh.length ? ['menu', 'title'] : ['title']).catch(() => undefined);
-    this.ui.showResults(run, victory, unlocks, newRecord && run.time > 30, fresh[0]);
+    this.ui.showResults(run, victory, unlocks, newRecord && run.time > 30, fresh[0], retired);
     this.mode = 'menu';
     this.run = null;
     this.letSleep();

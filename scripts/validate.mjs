@@ -18,10 +18,11 @@ const res = await page.evaluate(async () => {
   const { PASSIVES, POWERUPS, CHARACTERS } = await import('/src/game/passives.ts');
   const { MEDALS } = await import('/src/game/medals.ts');
   const { STAGE_ENVS } = await import('/src/gfx/stageenv.ts');
-  const { STAGES, stageRuleProblems } = await import('/src/game/stages.ts');
+  const { STAGES, DISHES, stageRuleProblems } = await import('/src/game/stages.ts');
   const { RECIPES, INGREDIENTS } = await import('/src/game/recipes.ts');
+  const { BATCHES } = await import('/src/game/batches.ts');
   const { BOSS_PROJECTILES } = await import('/src/game/bosses/index.ts');
-  const { envForStage } = await import('/src/gfx/envvariants.ts');
+  const { envForStage, variantSprites } = await import('/src/gfx/envvariants.ts');
   const { PLACEHOLDER_IDS } = await import('/src/gfx/art/placeholders.ts');
   const need = new Set();
   const problems = [];
@@ -51,10 +52,29 @@ const res = await page.evaluate(async () => {
     for (const x of r.extras) if (!ENEMIES[x]) problems.push(`${r.id}: extra ${x} unknown`);
   }
   for (const st of STAGES) {
+    variantSprites(st).forEach(id => need.add(id));
     for (const w of st.waves) for (const [id] of w.pool) if (!ENEMIES[id]) problems.push(`${st.id}: wave enemy ${id} unknown`);
     for (const b of st.bosses) if (!ENEMIES[b.id]?.boss) problems.push(`${st.id}: boss ${b.id} unknown`);
     for (const ev of st.events) if (ev.enemy && !ENEMIES[ev.enemy]) problems.push(`${st.id}: event enemy ${ev.enemy} unknown`);
     if (!envForStage(st)) problems.push(`${st.id}: env ${st.env} missing`);
+  }
+  for (const dish of DISHES) {
+    const r = RECIPES.find(r => r.id === dish.recipe);
+    const batch = BATCHES[dish.recipe];
+    if (!r || !batch?.makes || !batch.sources?.length) {
+      problems.push(dish.id + ': missing recipe, yield or reference');
+      continue;
+    }
+    const drops = dish.events.filter(e => e.kind === 'ingredient');
+    if (drops.length !== r.ingredients.length || drops.some((d, i) => d.index !== i || d.at >= 900 || d.at <= (drops[i-1]?.at || 0))) {
+      problems.push(dish.id + ': ingredients out of sequence');
+    }
+    const amounts = Object.keys(batch.amount);
+    if (amounts.length !== r.ingredients.length) problems.push(dish.id + ': wrong number of quantities');
+    for (const ing of r.ingredients) {
+      if (!ing.step?.trim() || !batch.amount[ing.id]?.trim()) problems.push(dish.id + ': missing instruction or amount for ' + ing.id);
+    }
+    need.add('prop.dish.' + dish.id);
   }
   problems.push(...stageRuleProblems());
   ['fx.butter_puddle', 'fx.seedoil_puddle', 'fx.floret_patch'].forEach((i) => need.add(i));
@@ -75,4 +95,4 @@ const res = await page.evaluate(async () => {
 console.log(JSON.stringify(res, null, 1));
 console.log(logs.join('\n'));
 await browser.close();
-if (res.missing.length || res.problems.length || logs.length) process.exitCode = 1;
+if (res.missing.length || res.problems.length || res.placeholders.length || logs.length) process.exitCode = 1;

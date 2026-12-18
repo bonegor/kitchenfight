@@ -11,6 +11,9 @@ import { intruderIn } from './recipes';
 export class Service {
   charge = 0;
   count = 0;
+  first = 0;
+  damage = 0;
+  kills = 0;
   private servings = 0;
   private next = 0;
   private serving = false;
@@ -37,6 +40,7 @@ export class Service {
     const r = run.recipe;
     if (!r || run.finalBossDefeated) return;
     this.serving = true;
+    if (!this.count) this.first = run.time;
     const { x, y } = run.player;
     const collected = r.ingredients.filter((_, i) => run.recipeGot[i]);
     this.servings = collected.length;
@@ -49,7 +53,9 @@ export class Service {
       const e = run.enemies[i];
       if (!e.alive || e.spawnT > 0.25 || (e.x - x) ** 2 + ((e.y - y) / 0.85) ** 2 > (radius + e.r) ** 2) continue;
       const target = e.boss || r.id === 'foodcourt' || !!intruderIn(r, e.def.id);
-      run.hitEnemy(e, strength * (target ? 1 : 0.35), null, e.x - x, e.y - y, { knock: 1.8, silent: true });
+      const hp = e.hp;
+      if (run.hitEnemy(e, strength * (target ? 1 : 0.35), null, e.x - x, e.y - y, { knock: 1.8, silent: true })) this.kills++;
+      this.damage += Math.max(0, hp - Math.max(0, e.hp));
     }
     for (const s of run.shots) {
       if (!s.alive || (s.x - x) ** 2 + ((s.y - y) / 0.85) ** 2 > radius ** 2) continue;

@@ -5,6 +5,9 @@
 import { h, img, Nav } from './dom';
 import { jukebox } from './jukebox';
 import { pauseBook } from './pause';
+import { basketCards, choiceCard } from './rewards';
+import { reportSheet } from './results';
+import { BATCHES } from '../game/batches';
 import { dishPainting, glyph, portrait, wordmark } from './art';
 import { SFX_CREDITS } from '../audio/sfxsamples';
 import { INSTRUMENT_CREDITS, MUSIC_PIECES } from '../audio/musiccredits';
@@ -172,7 +175,7 @@ export class UI {
     const move = (dx: number, dy: number) => {
       if (dx && this.nav.adjust(dx)) return;
       const cur = this.nav.cur;
-      if (dy && cur?.classList.contains('pause-page') && this.canScroll(cur, dy)) {
+      if (dy && cur?.matches('.pause-page, .report-body') && this.canScroll(cur, dy)) {
         this.scrollBox(cur, dy);
         return;
       }
@@ -191,6 +194,13 @@ export class UI {
       }
     }
     if (this.current === 'levelup') {
+      const keys = ['pick1', 'pick2', 'pick3', 'pick4'] as const;
+      for (let i = 0; i < keys.length; i++) {
+        if (inp.consume(keys[i])) {
+          this.overlay?.querySelector<HTMLElement>('[data-choice="' + (i + 1) + '"]')?.click();
+          return;
+        }
+      }
       if (inp.consume('reroll')) (this.overlay?.querySelector('[data-act=reroll]') as HTMLElement | null)?.click();
       if (inp.consume('skip')) (this.overlay?.querySelector('[data-act=skip]') as HTMLElement | null)?.click();
       if (inp.consume('banish')) (this.overlay?.querySelector('[data-act=banish]') as HTMLElement | null)?.click();
@@ -1141,11 +1151,15 @@ export class UI {
   ingredientBanner(run: Run, ing: RecipeIngredient, complete: boolean) {
     const recipe = run.recipe!;
     const label = complete ? 'Ricetta completa!' : ing.it;
-    const progress = run.ingredientsGot() + '/' + recipe.ingredients.length;
+    const n = run.ingredientsGot();
+    const tip = run.tipAt(n) - run.tipAt(n - 1);
+    const progress = n + '/' + recipe.ingredients.length;
     const make = () => h('div', { class: 'big-banner ingredient-banner' + (complete ? ' complete' : ''), role: 'status' },
       complete ? dishPainting(recipe.id, recipe.it) : img(icon(ing.sprite), 'ingr-icon', ing.it),
       h('div', { class: 'db-txt' },
-        h('div', { class: 'db-lbl' }, progress + ' · ' + (complete ? RECIPE_COMPLETE.text : ing.buff)),
+        h('div', { class: 'db-lbl' }, progress + ' · ' + (complete
+          ? 'Full heal, +10% Might, +' + (RECIPE_COMPLETE.coins + tip) + ' coins'
+          : ing.buff + (tip ? ' · +' + tip + ' coins' : ''))),
         h('div', { class: 'db-name' }, label),
         h('div', { class: 'db-lesson' }, complete ? h('b', {}, ing.it + ' · ') : null, ing.step),
       ),
@@ -1200,12 +1214,11 @@ export class UI {
   private renderLevelUp(run: Run, choices: Choice[]) {
     this.levelBanish = false;
     this.levelShownAt = performance.now();
-    const wrap = h('div', { class: 'choices' });
+    const wrap = h('div', { class: 'choices', 'data-count': choices.length });
     choices.forEach((c, i) => {
-      const card = this.choiceCard(run, c);
-      if (i === 0) card.setAttribute('data-nav-default', '');
+      const card = choiceCard(run, c, i);
       card.addEventListener('click', () => {
-        if (performance.now() - this.levelShownAt < 320) return; // cards are still flying in
+        if (!card.isConnected || performance.now() - this.levelShownAt < 220) return; // guard against a held pointer
         if (this.levelBanish && c.type !== 'coins' && c.type !== 'heal') {
           run.banished.add(c.id);
           run.banishes--;
@@ -1220,81 +1233,37 @@ export class UI {
       });
       wrap.appendChild(card);
     });
+    const help = h('div', { class: 'level-help', 'aria-live': 'polite' }, 'Choose one upgrade');
     const actions = h('div', { class: 'lvl-actions' });
-    const reroll = this.btn(h('span', {}, '🎲 Rimescola', h('span', { class: 'badge' }, String(run.rerolls))), 'cream small', () => {
+    const action = (act: string, label: string, count: number, key: string, go: () => void) =>
+      this.btn(h('span', {}, img(icon('icon.' + act)), label, h('kbd', {}, key), h('b', {}, count)),
+        'cream small', go, undefined, { 'data-act': act, 'aria-keyshortcuts': key, 'disabled': count < 1 });
+    const reroll = action('reroll', 'Reroll', run.rerolls, 'R', () => {
       run.rerolls--;
       this.renderLevelUp(run, run.rollChoices(choices.length));
-    }, 'Reroll (R)', { 'data-act': 'reroll' });
-    if (run.rerolls <= 0) reroll.setAttribute('disabled', '');
-    const skip = this.btn(h('span', {}, '⏭ Salta', h('span', { class: 'badge' }, String(run.skips))), 'cream small', () => {
+    });
+    const skip = action('skip', 'Skip', run.skips, 'X', () => {
       run.skips--;
-      run.gainXp(0);
       this.afterLevelChoice(run);
-    }, 'Skip (X)', { 'data-act': 'skip' });
-    if (run.skips <= 0) skip.setAttribute('disabled', '');
-    const banish = this.btn(h('span', {}, '🚫 Via!', h('span', { class: 'badge' }, String(run.banishes))), 'cream small', () => {
+    });
+    const banishable = choices.some(c => c.type === 'weapon' || c.type === 'passive');
+    const banish = action('banish', 'Banish', run.banishes, 'B', () => {
       this.levelBanish = !this.levelBanish;
-      wrap.querySelectorAll('.choice').forEach((c) => c.classList.toggle('banish-mode', this.levelBanish));
-    }, 'Banish (B)', { 'data-act': 'banish' });
-    if (run.banishes <= 0) banish.setAttribute('disabled', '');
+      wrap.classList.toggle('banish-mode', this.levelBanish);
+      banish.setAttribute('aria-pressed', String(this.levelBanish));
+      help.textContent = this.levelBanish ? 'Remove one item for this run' : 'Choose one upgrade';
+      if (this.levelBanish) this.nav.focus(wrap.firstElementChild as HTMLElement, false);
+    });
+    banish.setAttribute('aria-pressed', 'false');
+    banish.disabled ||= !banishable;
     actions.append(reroll, skip, banish);
-    const el = h('div', { class: 'screen dim levelup' },
-      h('div', { class: 'lvl-title' }, 'Livello ' + run.level + '!'),
+    const el = h('div', { class: 'screen dim levelup', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Level up' },
+      h('div', { class: 'level-head' }, h('h2', { class: 'lvl-title' }, 'Livello ' + run.level + '!'), help),
       wrap,
-      actions,
+      (run.rerolls || run.skips || run.banishes) && banishable ? actions : null,
+      banishable && h('div', { class: 'level-foot' }, img(icon('pickup.chest')), 'Max a weapon and pair it with its passive. A basket will evolve it.'),
     );
-    this.showOverlay(el, 'levelup', null);
-  }
-
-  private choiceCard(run: Run, c: Choice): HTMLElement {
-    let name = '', desc = '', ico = '', lvText = '', evoHint: HTMLElement | null = null, maxLv = 1;
-    if (c.type === 'weapon') {
-      const d = WEAPONS[c.id];
-      name = d.name;
-      ico = d.icon;
-      maxLv = d.maxLevel;
-      desc = c.isNew ? d.desc : d.levels[c.level - 2]?.text ?? d.desc;
-      lvText = c.isNew ? 'Weapon' : `Level ${c.level}`;
-      if (d.evolve) {
-        const p = PASSIVES[d.evolve.passive];
-        const evo = WEAPONS[d.evolve.into];
-        evoHint = h('div', { class: 'evo-hint' }, h('span', {}, '✨ Max level + ', img(icon(p.icon)), ' ', p.name), h('b', {}, '→ ' + evo.name));
-      }
-    } else if (c.type === 'passive') {
-      const d = PASSIVES[c.id];
-      name = d.name;
-      ico = d.icon;
-      maxLv = d.maxLevel;
-      desc = c.isNew ? `${d.desc} (${d.short})` : d.short + ' more.';
-      lvText = c.isNew ? 'Passive' : `Level ${c.level}`;
-      const evolves = Object.values(WEAPONS).filter((w) => w.evolve?.passive === c.id);
-      if (evolves.length) {
-        const w = evolves[0];
-        evoHint = h('div', { class: 'evo-hint' }, h('span', {}, '✨ Evolves ', img(icon(w.icon)), ' ', w.name), h('b', {}, '→ ' + WEAPONS[w.evolve!.into].name));
-      }
-    } else if (c.type === 'coins') {
-      name = 'Mancia';
-      ico = 'icon.coin';
-      desc = `A generous tip: +${run.coinsFor(25)} coins.`;
-      lvText = 'Tip';
-    } else {
-      name = 'Pranzo della Nonna';
-      ico = 'pickup.lasagna';
-      desc = "Nonna's lunch: recover 30 HP.";
-      lvText = 'Heal';
-    }
-    const pips = h('div', { class: 'pips' });
-    if (maxLv > 1) for (let i = 1; i <= maxLv; i++) pips.appendChild(h('i', { class: i <= c.level ? 'on' : '' }));
-    return h('div', { class: 'paper choice', 'data-nav': '' },
-      h('div', { class: 'checker checker-strip' }),
-      c.isNew ? h('div', { class: 'new' }, 'NUOVO!') : null,
-      h('div', { class: 'ico' }, img(icon(ico))),
-      h('div', { class: 'nm' }, name),
-      h('div', { class: 'lv' }, lvText),
-      maxLv > 1 ? pips : null,
-      h('div', { class: 'desc' }, desc),
-      evoHint,
-    );
+    this.showOverlay(el, 'levelup', () => { if (this.levelBanish) banish.click(); });
   }
 
   private afterLevelChoice(run: Run) {
@@ -1313,62 +1282,45 @@ export class UI {
 
   showChest(run: Run, rewards: ChestReward[], gold: boolean) {
     audio.setMusicMuffled(true);
+    const title = gold ? 'Cesta d’Oro!' : 'Cesta da Picnic!';
     const rays = h('div', { class: 'chest-rays' });
-    const basket = img(hasSprite('ui.chest') ? spriteURL('ui.chest', 0) : icon('pickup.chest'), 'chest-img shake');
-    const items = h('div', { class: 'chest-items' });
-    const title = h('div', { class: 'chest-title' }, gold ? 'Cesta d’Oro!' : 'Cesta da Picnic!');
-    const cont = this.btn('Continua ▶', 'green', () => {
-      if (cont.style.visibility === 'hidden') return;
+    const basket = img(spriteURL('ui.chest', 0), 'chest-img');
+    const cards = basketCards(rewards);
+    const items = h('div', { class: 'chest-items', 'aria-live': 'polite' });
+    const panel = h('div', { class: 'chest-stage' + (gold ? ' gold' : '') },
+      h('h2', { class: 'chest-title' }, title),
+      h('div', { class: 'chest-picture' }, rays, basket),
+      items,
+    );
+    const el = h('div', { class: 'screen dim basket', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, panel);
+    const open = this.btn('Apri', 'gold open-basket', () => reveal(), 'Open basket', { 'data-nav-default': '' });
+    panel.append(open);
+    const cont = this.btn('Continua', 'green', () => {
+      if (!cont.isConnected) return;
       this.closeOverlay();
       audio.setMusicMuffled(false);
       run.state = 'playing';
     }, 'Continue');
-    // not navigable until the rewards are shown (confirm first reveals the basket)
-    cont.removeAttribute('data-nav');
-    cont.style.visibility = 'hidden';
-    const stage = h('div', { class: 'chest-stage', 'data-nav': '', 'data-nav-default': '' }, rays, title, basket, items, cont);
-    const el = h('div', { class: 'screen dim' }, stage);
-    this.showOverlay(el, 'chest', null);
-    audio.sfx('chest_open');
-    let skipped = false;
     const reveal = () => {
-      if (skipped || this.overlay !== el) return;
-      skipped = true;
-      basket.classList.remove('shake');
-      if (hasSprite('ui.chest')) basket.src = spriteURL('ui.chest', 1);
-      rays.classList.add('on');
-      rewards.forEach((r, i) => {
+      if (!open.isConnected || this.overlay !== el) return;
+      basket.src = spriteURL('ui.chest', 1);
+      panel.classList.add('revealed');
+      cards.forEach(({ card, evo }, i) => {
+        card.style.setProperty('--delay', i * 75 + 'ms');
+        items.appendChild(card);
         setTimeout(() => {
           if (this.overlay !== el) return;
-          items.appendChild(this.rewardCard(r));
-          audio.sfx(r.kind === 'evolution' ? 'evolution' : 'chest_reward', { pitch: 1 + i * 0.08 });
-          if (i === rewards.length - 1) {
-            cont.style.visibility = 'visible';
-            cont.setAttribute('data-nav', '');
-            stage.removeAttribute('data-nav');
-            this.nav.refresh();
-            this.nav.focus(cont, false);
-          }
-        }, 350 + i * 420);
+          if (evo || !cards[0].evo) audio.sfx(evo ? 'evolution' : 'chest_reward', { pitch: 1 + i * 0.08 });
+        }, 85 * i);
       });
+      open.replaceWith(cont);
+      this.nav.refresh();
+      this.nav.focus(cont, false);
     };
-    stage.addEventListener('click', (e) => {
-      if (e.target === cont || cont.contains(e.target as Node)) return;
-      reveal();
-    });
-    setTimeout(reveal, 1100);
-  }
-
-  private rewardCard(r: ChestReward): HTMLElement {
-    if (r.kind === 'coins') return h('div', { class: 'paper chest-item' }, img(icon('icon.coin')), h('div', { class: 'nm' }, '+' + r.amount + ' coins'));
-    if (r.kind === 'evolution') {
-      const w = WEAPONS[r.id];
-      return h('div', { class: 'paper chest-item evo' }, h('div', { class: 'sub' }, 'EVOLUZIONE!'), img(icon(w.icon)), h('div', { class: 'nm' }, w.name), h('div', { class: 'sub' }, w.desc));
-    }
-    const w = WEAPONS[r.id];
-    if (w) return h('div', { class: 'paper chest-item' }, img(icon(w.icon)), h('div', { class: 'nm' }, w.name), h('div', { class: 'sub' }, 'Level ' + r.level));
-    const p = PASSIVES[r.id];
-    return h('div', { class: 'paper chest-item' }, img(icon(p.icon)), h('div', { class: 'nm' }, p.name), h('div', { class: 'sub' }, 'Level ' + r.level));
+    this.showOverlay(el, 'chest', null);
+    audio.sfx('chest_open');
+    el.addEventListener('click', reveal);
+    setTimeout(reveal, 880);
   }
 
   // ------------------------------------------------------------------ pause
@@ -1415,85 +1367,35 @@ export class UI {
   // ------------------------------------------------------------------ results
 
   /** @param newDish a dish this service unlocked: the results then lead straight to it on Il Menù */
-  showResults(run: Run, victory: boolean, unlocks: { icon: string; text: string }[], newRecord = false, newDish?: StageDef) {
+  showResults(run: Run, victory: boolean, unlocks: { icon: string; text: string }[], newRecord = false, newDish?: StageDef, retired = false) {
     this.removeHud();
     this.overlay?.remove();
     this.overlay = null;
-    const rows = run.weapons
-      .slice()
-      .sort((a, b) => b.damageDealt - a.damageDealt)
-      .map((w) => {
-        const alive = Math.max(1, run.time - w.acquired);
-        return h('tr', {},
-          h('td', {}, img(icon(w.def.icon)), ' ', w.def.name),
-          h('td', { class: 'num' }, w.def.evolution ? '★' : String(w.level)),
-          h('td', { class: 'num' }, Math.round(w.damageDealt).toLocaleString()),
-          h('td', { class: 'num' }, String(w.kills)),
-          h('td', { class: 'num' }, (w.damageDealt / alive).toFixed(1)),
-        );
-      });
-    const lines = victory
-      ? ['Tradition is safe — for tonight.', 'Nonna would be proud.', run.recipe && run.recipe.id !== 'foodcourt' ? `The ${run.recipe.it} stays pure.` : 'Italian cooking stays pure.', 'Bravissimo, Chef!']
-      : ['The crimes got into the kitchen…', 'Somebody put cream in it. Again.', 'Even Nonna is speechless.', 'Next time, al dente.'];
-    // the dish: which real ingredients made it into the pot
-    const r = run.recipe;
-    const got = run.ingredientsGot(), m = run.recipeGot.length;
-    const dishRow = r
-      ? h('div', { class: 'res-dish' + (run.recipeComplete ? ' complete' : '') },
-          img(icon(r.sprite), 'res-dish-art', r.it),
-          h('div', { class: 'res-dish-info' },
-            h('div', { class: 'nm' }, r.it),
-            h('div', { class: 'res-ings' }, r.ingredients.map((ing, i) => {
-              const s = h('span', { class: 'ri' + (run.recipeGot[i] ? ' got' : '') }, img(icon(ing.sprite), '', ing.it), h('b', { class: 'ck' }, '✓'));
-              s.title = ing.it + (run.recipeGot[i] ? ' ✓' : ' (missed)');
-              return s;
-            })),
-            run.recipeComplete
-              ? h('div', { class: 'cnt done' }, '★ Ricetta completa')
-              : h('div', { class: 'cnt' }, `${got}/${m} ingredienti veri`, h('span', { class: 'sub' }, got ? ' · find them all for ★' : ' · follow the green arrow')),
-          ),
-        )
-      : null;
-    const el = h('div', { class: 'screen dim results' },
-      h('div', { class: 'res-title ' + (victory ? 'win' : 'lose') }, victory ? 'Vittoria!' : 'Mamma Mia!'),
-      h('div', { class: 'res-sub' }, lines[Math.floor(Math.random() * lines.length)]),
-      h('div', { class: 'paper panel' },
-        h('div', { class: 'checker checker-strip' }),
-        h('div', { class: 'panel-body', 'data-nav-scroll': '' },
-          dishRow,
-          h('div', { class: 'stats-row' },
-            h('div', { class: 'stat-box' + (newRecord ? ' record' : '') }, h('div', { class: 'v' }, formatTime(run.time)), h('div', { class: 'k' }, newRecord ? '★ New record!' : 'Survived')),
-            h('div', { class: 'stat-box' }, h('div', { class: 'v' }, String(run.level)), h('div', { class: 'k' }, 'Level')),
-            h('div', { class: 'stat-box' }, h('div', { class: 'v' }, run.kills.toLocaleString()), h('div', { class: 'k' }, 'Crimes stopped')),
-            h('div', { class: 'stat-box' }, h('div', { class: 'v' }, '+' + run.coins), h('div', { class: 'k' }, 'Coins')),
-          ),
-          // what this service earned comes before the weapon table (the body scrolls, the buttons stay)
-          unlocks.length ? h('div', { class: 'unlock-list' }, unlocks.map((u) => h('div', { class: 'unlock' }, img(icon(u.icon), u.icon.startsWith('dish.') ? 'dish' : ''), h('b', {}, u.text)))) : null,
-          h('table', { class: 'dmg' },
-            h('thead', {}, h('tr', {}, h('th', {}, 'Weapon'), h('th', { class: 'num' }, 'Lv'), h('th', { class: 'num' }, 'Damage'), h('th', { class: 'num' }, 'Kills'), h('th', { class: 'num' }, 'DPS'))),
-            h('tbody', {}, rows),
-          ),
-        ),
-        h('div', { class: 'panel-foot' + (newDish ? ' three' : '') },
-          // a new dish on the menu: the way to it is the default (Il Menù opens on it, same chef)
-          newDish ? this.btn('Il Menù ▶', 'green', () => {
-            this.selectedChar = run.char.id;
-            this.selectedStage = newDish.id;
-            audio.playMusic('menu');
-            this.showStageSelect();
-          }, 'Next dish', { 'data-nav-default': '' }) : null,
-          this.btn('↻ Ancora', newDish ? 'cream' : 'green', () => this.app.startRun(run.char.id, run.stage.id), 'Play again', newDish ? {} : { 'data-nav-default': '' }),
-          this.btn('Titolo', 'cream', () => this.app.toTitle(), 'Title screen'),
-        ),
-      ),
+    const mainMenu = () => this.app.toTitle();
+    const results = () => this.show(el, 'results', mainMenu);
+    const pantry = () => this.showShop(results);
+    const next = () => {
+      this.selectedChar = run.char.id;
+      this.selectedStage = newDish?.id ?? run.stage.id;
+      audio.playMusic('menu');
+      this.showStageSelect(this.selectedStage);
+    };
+    const again = () => this.app.startRun(run.char.id, run.stage.id);
+    const actions = h('div', { class: 'res-actions' },
+      newDish ? this.btn('Il Menù', 'green', next, 'Next dish', { 'data-nav-default': '' })
+        : this.btn('Ancora', 'green', again, 'Play again', { 'data-nav-default': '' }),
+      newDish ? this.btn('Ancora', 'cream', again, 'Replay') : this.btn('Il Menù', 'cream', next, 'Dishes'),
+      this.btn('Dispensa', 'cream', pantry, 'Power-ups'),
+      this.btn('Titolo', 'dark', mainMenu, 'Title'),
     );
-    this.show(el, 'results', () => this.app.toTitle());
-    if (unlocks.length) setTimeout(() => audio.sfx('ui_unlock'), 600);
+    const el = reportSheet(run, victory, retired, unlocks, newRecord, actions);
+    results();
+    if (unlocks.length) setTimeout(() => { if (this.screen === el) audio.sfx('ui_unlock'); }, 600);
   }
 
   // ------------------------------------------------------------------ shop
 
-  showShop() {
+  showShop(back: () => void = () => this.showTitle()) {
     const s = this.app.save;
     const grid = h('div', { class: 'shop-grid' });
     const totalBought = () => Object.values(s.powerups).reduce((a, b) => a + b, 0);
@@ -1506,12 +1408,12 @@ export class UI {
         s.powerups = {};
         this.app.persist();
         audio.sfx('ui_buy');
-        this.showShop();
+        this.showShop(back);
       }, () => {
         this.overlay?.remove();
         this.overlay = null;
         this.current = 'shop';
-        this.nav.setRoot(this.screen, () => this.showTitle(), false);
+        this.nav.setRoot(this.screen, back, false);
         this.nav.focus(refund, false);
       });
     }, 'Refund all');
@@ -1562,10 +1464,10 @@ export class UI {
         h('div', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'La Dispensa'),
           h('div', { class: 'sub' }, 'Permanent upgrades for every chef. Each rank adds the bonus shown.')), pill),
         h('div', { class: 'panel-body' }, grid),
-        h('div', { class: 'panel-foot' }, this.btn('Indietro', 'cream', () => this.showTitle(), 'Back'), refund),
+        h('div', { class: 'panel-foot' }, this.btn('Indietro', 'cream', back, 'Back'), refund),
       ),
     );
-    this.show(el, 'shop', () => this.showTitle());
+    this.show(el, 'shop', back);
     audio.playMusic('menu');
   }
 
@@ -1851,6 +1753,7 @@ export class UI {
   private renderRecipe(detail: HTMLElement, r: RecipeDef, refresh = true) {
     const st = STAGES.find((x) => x.id === r.id);
     const rec = this.app.save.records[r.id];
+    const batch = BATCHES[r.id];
     const link = (src: { url: string; name: string }, text = src.name, nav = false) =>
       h('a', { href: src.url, target: '_blank', rel: 'noopener noreferrer', title: src.name, ...(nav ? { 'data-nav': '' } : {}) }, text);
     // the Italian chefs and creators behind the sources (recipe + intruder sources), one row each
@@ -1899,18 +1802,24 @@ export class UI {
         h('div', {}, h('b', {}, 'Origine '), r.origin),
         h('div', {}, h('b', {}, r.course === 'Le Pizze' ? 'Impasto ' : r.course === 'I Dolci' || r.id === 'tiramisu' ? 'Forma ' : r.id === 'foodcourt' ? 'Dispensa ' : 'Pasta '), r.shape),
       ),
-      sec(r.id === 'foodcourt' ? 'La dispensa' : 'Gli ingredienti', r.id === 'foodcourt' ? 'Bonus pickups' : 'Ingredients in cooking order'),
+      sec(r.id === 'foodcourt' ? 'La dispensa' : 'Gli ingredienti', batch ? 'House recipe · ' + batch.makes : 'Bonus pickups'),
+      batch && h('p', { class: 'rc-pantry', 'data-nav': '' }, batch.pantry),
       h('div', { class: 'rc-ings', 'data-nav': '' }, r.ingredients.map((i, index) => {
         const ie = enLine(i.it, i.en);
         return h('div', { class: 'rc-ing' },
           h('span', { class: 'badge' }, img(icon(i.sprite), '', i.it)),
-          h('div', {}, h('b', {}, String(index + 1) + '. ' + i.it), ie ? h('span', { class: 'en' }, ie) : null,
+          h('div', {}, h('b', {}, String(index + 1) + '. ' + i.it, batch && h('small', { class: 'rc-amount' }, batch.amount[i.id])),
+            ie ? h('span', { class: 'en' }, ie) : null,
             h('div', { class: 'rc-step' }, i.step), i.note ? h('div', { class: 'note' }, i.note) : null),
         );
       })),
       sec('Il metodo', 'Method'),
       h('p', { class: 'rc-method', 'data-nav': '' }, r.method),
-      sec('Gli intrusi', 'What does not belong, and why'),
+      batch && h('div', { class: 'rc-kitchen', 'data-nav': '' },
+        h('h5', {}, 'In the kitchen'),
+        batch.notes.map(note => h('p', {}, note)),
+        h('div', { class: 'rc-guides' }, batch.sources.map(src => link(src, src.name + ' ↗', true)))),
+      sec('Gli intrusi', 'Why they’re here'),
       r.intruders.map((i) => this.intruderRow(i, r)),
       this.extrasRow(r),
       quote,

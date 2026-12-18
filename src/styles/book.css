@@ -39,6 +39,17 @@
 .rc-lock { font-size: 14px; margin-top: 6px; color: #884223; }
 .rc-step { font: 15px/1.35 var(--font-serif); color: var(--ink); margin: 3px 0; }
 .rc-ing .note { color: #764324; }
+.rc-amount {
+  display: inline-block; vertical-align: middle; margin: 0 0 2px 6px;
+  white-space: nowrap; border-radius: 6px; background: #d7edbc; color: #0e5934;
+  font: 14px/1.1 var(--font-ui); padding: 3px 6px;
+}
+.rc-pantry { margin: 8px 0; color: #69402a; font-size: 15px; line-height: 1.27; }
+.rc-kitchen { background: #fff8e4a6; border-left: 4px solid #228053; padding: 9px 13px 10px; margin: 8px 0; }
+.rc-kitchen h5 { margin: 0; font: 17px/1.2 var(--font-ui); color: #175c40; }
+.rc-kitchen p { font: 16px/1.4 var(--font-serif); margin: 6px 0 9px; }
+.rc-guides { display: flex; flex-wrap: wrap; gap: 7px 14px; }
+.rc-guides a { font: 14px/1.28 var(--font-ui); color: #8d2917; text-underline-offset: .16em; }
 .rc-ings { gap: 14px; padding: 5px 0; }
 .rc-ings .badge { position: static; }
 .rc-ing > div, .rc-intr > .body { min-width: 0; }
