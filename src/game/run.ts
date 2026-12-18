@@ -606,7 +606,7 @@ export class Run {
       e.ky += (ky / l) * 210 * knock;
     }
     this.lastCrit = crit;
-    if (!o.noNumber) this.fx.number(e.x, e.y - e.r - 6, dmg, crit);
+    if (!o.noNumber) this.fx.number(e.x, e.y - e.r - 6, dmg, crit, e.id);
     if (!o.silent) this.sfx(crit ? 'hit_crit' : 'hit', { volume: 0.55 }, e.x);
     // onion layer peel
     if (e.layers > 0 && e.hp < e.maxHp * (e.layers / ((e.def.layers ?? 1) + 1))) {
@@ -703,7 +703,7 @@ export class Run {
     p.hp = Math.min(this.stats.maxHp, p.hp + amount);
     this.healed += p.hp - before;
     if (p.hp - before >= 5) {
-      this.fx.text(p.x, p.y - 50, '+' + Math.round(p.hp - before), '#7dff8a', 15);
+      this.fx.text(p.x, p.y - 66, '+' + Math.round(p.hp - before), '#7dff8a', 15);
       this.fx.burst(p.x, p.y - 20, 8, { sprite: 'fx.heart', speed: 70, size: 1, life: 0.9, up: 0, drag: 1 });
     }
   }
@@ -736,7 +736,7 @@ export class Run {
     // a tick tints the screen a little and never shakes it: it comes every 0.6 s while he stands in the hazard
     this.fx.hurt = Math.min(1, this.fx.hurt + (tick ? 0.12 : 0.35 + d / 40));
     if (!tick) this.fx.shake(0.18 + Math.min(0.3, d / 60));
-    this.fx.number(p.x, p.y - 40, d, false, '#ff5a4f');
+    this.fx.number(p.x + 39, p.y - 24, d, false, 0);
     this.sfx('player_hurt', { volume: tick ? 0.45 : 0.8 });
     if (p.hp < this.stats.maxHp * 0.3 && this.rng.next() < 0.3) this.say(['Aiuto!', 'Mannaggia!', 'Ahia!', 'Porca miseria!'], false, '#ffd0c8');
     else if (this.rng.next() < 0.06) this.say(['Che schifo!', 'Vergogna!', 'Ma che fai?!', 'Non si fa!'], false, '#ffd0c8');

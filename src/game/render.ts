@@ -39,7 +39,7 @@ type Box = [number, number, number, number];
 
 interface DrawItem {
   y: number;
-  k: 0 | 1 | 2 | 3; // prop, enemy, player, projectile
+  k: 0 | 1 | 2; // prop, enemy, projectile
   ref: any;
 }
 
@@ -68,6 +68,35 @@ function contactShadow() {
   ramp.addColorStop(1, 'rgba(54, 25, 30, 0)');
   g.fillStyle = ramp;
   g.fillRect(0, 0, 192, 192);
+  return c;
+}
+
+/** A split jade and ivory rim stays visible either side of the boots.
+ * Unlike a red warning or the gold ingredient badge it has an open front. */
+function footlight() {
+  const c = document.createElement('canvas');
+  c.width = 186;
+  c.height = 72;
+  const g = c.getContext('2d')!;
+  g.scale(3, 3);
+  g.translate(31, 12);
+  for (const flip of [-1, 1]) {
+    g.save();
+    g.scale(flip, 1);
+    g.beginPath();
+    g.moveTo(6, -8);
+    g.bezierCurveTo(32, -8, 39, 8, 6, 9.5);
+    g.bezierCurveTo(30, 5, 29, -4, 6, -8);
+    g.fillStyle = '#b2ffbb';
+    g.strokeStyle = '#135442';
+    g.lineWidth = 2.2;
+    g.stroke();
+    g.fill();
+    g.strokeStyle = '#fff8d7';
+    g.lineWidth = 0.9;
+    g.stroke();
+    g.restore();
+  }
   return c;
 }
 
@@ -115,6 +144,7 @@ const CONFETTI = ['rgba(255,90,140,', 'rgba(255,214,60,', 'rgba(80,200,255,', 'r
 
 export class Renderer {
   private readonly groundShadow = contactShadow();
+  private readonly chefMark = footlight();
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   dpr = 1;
@@ -278,7 +308,7 @@ export class Renderer {
     run.fx.drawDecals(ctx, x0, y0, x1, y1);
     if (run.service.wave) this.drawService(run);
     // areas
-    for (const a of run.areas) if (a.alive) this.drawArea(a);
+    for (const a of run.areas) if (a.alive && !(a.enemy && a.kind === 'warning')) this.drawArea(a);
     // aura weapons
     this.drawAuras(run);
     // pickups
@@ -325,7 +355,9 @@ export class Renderer {
     }
     ctx.drawImage(this.groundShadow, pl.x - 25, pl.y + 9.5, 53, 19);
 
-    // Ground warnings sit over the shadows and under the combatants.
+    // Ground warnings sit over floor effects, flames, and shadows. Always
+    // show the exact footprint, even during a service wave or a fire trail.
+    for (const a of run.areas) if (a.alive && a.enemy && a.kind === 'warning') this.drawArea(a);
     for (const e of run.enemies) {
       if (!e.alive || e.state !== 1 || e.telegraph <= 0) continue;
       const paused = (run.freezeT > 0 && !e.boss) || e.freeze > 0 || e.stun > 0;
@@ -351,14 +383,12 @@ export class Renderer {
         this.protect(e.x, y, e.r * 1.15, e.r * 1.9, e.r, depth);
       }
     }
-    items.push({ y: pl.y + 18, k: 2, ref: pl });
-    for (const p of run.projectiles) if (p.alive && p.layer === 0) items.push({ y: p.y + p.r * 0.9, k: 3, ref: p });
+    for (const p of run.projectiles) if (p.alive && p.layer === 0) items.push({ y: p.y + p.r * 0.9, k: 2, ref: p });
     items.sort((a, b) => a.y - b.y);
     this.mark('shadows+sort');
     for (const it of items) {
       if (it.k === 0) this.drawProp(it.ref, false, run);
       else if (it.k === 1) this.drawEnemy(run, it.ref);
-      else if (it.k === 2) this.drawPlayer(run);
       else this.drawProjectile(run, it.ref);
     }
 
@@ -367,6 +397,9 @@ export class Renderer {
     for (const p of run.projectiles) if (p.alive && p.layer === 1) this.drawProjectile(run, p);
     run.fx.drawParticles(ctx, 1, x0, y0, x1, y1);
     for (const p of vis) if (p.layer === 'overhead') this.drawProp(p, true, run);
+    // Let the chef's silhouette mask outgoing attacks and debris. A returning
+    // pizza cutter used to cover the chef's face for several frames.
+    this.drawPlayer(run);
     // real ingredients float above every prop: a shelf, a tree or an awning never hides the one thing to find
     for (const p of this.pickups) if (p.kind === 'ingredient') this.drawIngredient(p);
     if (dt > 0) this.emitPropFx(run, vis, dt);
@@ -388,9 +421,7 @@ export class Renderer {
     // texts & bubbles (world space, above lighting)
     ctx.setTransform(z, 0, 0, z, ox, oy);
     setFastBase(z, ox, oy);
-    // Hostile shots must stay legible in a lamp shadow or under a canopy.
-    this.drawShots(run);
-    run.fx.drawTexts(ctx, FONT);
+    run.fx.drawTexts(ctx, FONT, pl);
     // the HUD's cover in world units. An arrow stops at the fixed top band, above toasts at the bottom edge (short
     // screens) and under toasts at the top that leave it no room below the band. A boss's taunt keeps out of the
     // band and finds a place clear of the toasts and the banner.
@@ -405,6 +436,8 @@ export class Renderer {
     if (hud.bannerBottom > hud.bannerTop) busy.push([v.x0, v.y0 + hud.bannerTop / this.zoom, v.x1, v.y0 + hud.bannerBottom / this.zoom]);
     run.fx.drawBubbles(ctx, FONT, { x0: v.x0, y0: v.y0 + band, x1: v.x1, y1: v.y1 }, busy, pl, this.zoom);
 
+    // Incoming shots get the last word, including during a taunt or crit.
+    this.drawShots(run);
     this.mark('texts');
     // ------------------------------------------------ screen space post
     clearFastBase();
@@ -742,6 +775,7 @@ export class Renderer {
       drawSpriteCanvas(ctx, s, s.frames[0], p.x, p.y + k * 6, p.face * (1 + k * 0.2), 1 - k * 0.45, p.face * k * 1.4);
       return;
     }
+    ctx.drawImage(this.chefMark, p.x - 31, p.y + 3, 62, 24);
     ctx.globalAlpha = alpha;
     drawSpriteCanvas(ctx, s, s.frames[frame % s.frames.length], p.x, p.y + bob, face, 1 + breathe, tilt);
     if (p.hurtT > 0 && run.fx.flashesEnabled) {

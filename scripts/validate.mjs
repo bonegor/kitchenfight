@@ -220,6 +220,25 @@ const res = await page.evaluate(async () => {
       }
     }
   }
+  // Multi-hit totals stay with a particular spawn, even in a tight crowd.
+  {
+    const { FX } = await import('/src/game/fx.ts');
+    const fx = new FX();
+    fx.number(44, 44, 5.2, false, 11);
+    fx.number(44, 44, 6, false, 12);
+    fx.number(44, 44, 18, false, 0);
+    fx.update(0.1);
+    fx.number(44, 44, 8.4, true, 11);
+    if (fx.texts.map(t => t.text).join() !== '14,6,−18' || fx.texts[0].size !== 17)
+      problems.push('Damage labels mixed two targets or lost a crit');
+    fx.update(0.1);
+    fx.number(44, 44, 5, false, 11);
+    if (fx.texts.length !== 4) problems.push('Damage total did not expire');
+    fx.reduced = true;
+    for (let i = 13; i < 50; i++) fx.number(44, 44, 5, false, i);
+    fx.number(44, 44, 4, false, 0);
+    if (fx.texts.at(-1).text !== '−4') problems.push('Personal damage lost in a crowd');
+  }
   // A shot or an area can outlive its owner, and both are pooled.
   // Check real impact, ignored hits, and a clean slot on reuse.
   {

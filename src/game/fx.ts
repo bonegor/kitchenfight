@@ -30,7 +30,9 @@ export interface Decal {
 export interface FloatText {
   x: number; y: number; vy: number; vx: number;
   text: string; color: string; stroke: string; size: number;
-  life: number; max: number; pop: number; digits?: boolean;
+  life: number; max: number; pop: number;
+  /** A positive spawn id groups rapid hits. Zero identifies the chef. */
+  target?: number; damage?: number;
 }
 
 export interface Bubble {
@@ -179,8 +181,29 @@ export class FX {
     this.decals.push({ x, y, sprite, frame, rot: this.rng.next() * TAU, scale, alpha, life, max: life });
   }
 
-  number(x: number, y: number, value: number, crit: boolean, color?: string) {
-    if (!this.numbersEnabled || (this.reduced && !crit && this.texts.length >= 24)) return;
+  number(x: number, y: number, value: number, crit: boolean, target: number) {
+    if (!this.numbersEnabled) return;
+    // Many weapons can land on the same actor within a few frames. Add
+    // those hits once, leaving the age of the label alone so even constant
+    // damage produces a readable succession of short totals.
+    if (target) {
+      for (let i = this.texts.length - 1; i >= 0; --i) {
+        const t = this.texts[i];
+        if (t.max - t.life > 0.19) break;
+        if (t.target !== target || t.damage === undefined) continue;
+        if (Math.abs(t.x - x) > 40 || Math.abs(t.y - y) > 46) break;
+        t.damage += value;
+        t.text = String(Math.round(t.damage));
+        if (crit) {
+          t.color = '#ffd23f';
+          t.stroke = '#7a1d00';
+          t.pop = 1.8;
+          t.size = 17;
+        } else if (t.damage >= 100) t.size = Math.max(14, t.size);
+        return;
+      }
+      if (this.reduced && !crit && this.texts.length >= 24) return;
+    }
     if (this.texts.length >= MAX_TEXTS) this.texts.shift();
     const v = Math.round(value);
     this.texts.push({
@@ -188,10 +211,10 @@ export class FX {
       y: y - 6,
       vx: (this.rng.next() - 0.5) * 30,
       vy: -70 - this.rng.next() * 20,
-      text: String(v), digits: true,
-      color: color ?? (crit ? '#ffd23f' : '#ffffff'),
+      text: target ? String(v) : '−' + v, damage: value, target,
+      color: !target ? '#ff6150' : crit ? '#ffd23f' : '#ffffff',
       stroke: crit ? '#7a1d00' : '#2b1712',
-      size: crit ? 17 : v >= 100 ? 14 : 12,
+      size: !target ? 16 : crit ? 17 : v >= 100 ? 14 : 12,
       life: crit ? 0.95 : 0.7,
       max: crit ? 0.95 : 0.7,
       pop: crit ? 1.8 : 1.35,
@@ -345,7 +368,7 @@ export class FX {
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  drawTexts(ctx: CanvasRenderingContext2D, font: string) {
+  drawTexts(ctx: CanvasRenderingContext2D, font: string, chef: { x: number; y: number }) {
     if (!this.texts.length) return;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -356,7 +379,14 @@ export class FX {
       const age = 1 - k;
       const pop = age < 0.12 ? 1 + (t.pop - 1) * (age / 0.12) : 1 + (t.pop - 1) * Math.max(0, 1 - (age - 0.12) / 0.18);
       ctx.globalAlpha = Math.min(1, k * 3);
-      if (t.digits) {
+      if (t.target !== undefined) {
+        // Fade enemy numbers as they drift across the chef. Keep personal
+        // damage intact so it is still possible to read the cost of a hit.
+        if (t.target) {
+          const clearance = Math.max(Math.abs(t.x - chef.x) - 25, Math.abs(t.y - chef.y + 20) - 41);
+          if (clearance <= 0) continue;
+          if (clearance < 18) ctx.globalAlpha *= clearance / 18;
+        }
         this.damageNumbers ??= new DamageNumbers(font);
         this.damageNumbers.draw(ctx, t.text, t.color, t.stroke, t.x, t.y, t.size * pop);
         continue;
