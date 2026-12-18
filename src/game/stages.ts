@@ -1215,10 +1215,15 @@ export function stageRuleProblems(): string[] {
       for (const ev of st.events) if (ev.enemy && ev.kind !== 'toast') spawned.add(ev.enemy);
       // an enemy that splits when it dies brings its pieces too (the mushy pasta's pasta-rinsers)
       for (const id of [...spawned]) { const into = ENEMIES[id]?.split?.into; if (into) spawned.add(into); }
+      for (const id of REGULAR_ENEMY_IDS) {
+        if (!spawned.has(id)) out.push(st.id + ': missing regular enemy ' + id);
+        if (!intruderIn(r, id) && !r.extras.includes(id)) out.push(st.id + ': no cooking advice for ' + id);
+      }
       for (const i of r.intruders) if (![i.enemy, ...(i.alias ?? [])].some((id) => spawned.has(id))) out.push(`${st.id}: listed intruder ${i.enemy} never spawns`);
       for (const id of r.extras) if (!spawned.has(id)) out.push(`${st.id}: listed extra ${id} never spawns`);
       continue;
     }
+    if (!r.featured || !ENEMIES[r.featured] || !intruderIn(r, r.featured)) out.push(st.id + ': briefing needs a matching intruder');
     st.waves.forEach((w, m) => {
       let tot = 0, intr = 0, heads = 0, intrHeads = 0;
       for (const [id, wt] of w.pool) {

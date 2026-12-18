@@ -643,6 +643,39 @@ const res = await page.evaluate(async () => {
     }
   }
   problems.push(...stageRuleProblems());
+
+  // A real first frame streams no scenery in advance. Verify the briefing
+  // against the first bodies on both phone orientations and desktop.
+  let openings = 0;
+  {
+    const saved = Math.random;
+    try {
+      Math.random = seededRandom(90344);
+      const data = structuredClone(window.__kf.save);
+      for (const stage of STAGES) for (const [width, height] of [[1280,720],[320,568],[568,320]]) {
+        const z = Math.max(.62, Math.sqrt(width * height / (1100 * 620)));
+        const hw = width / (2*z), hh = height / (2*z);
+        for (let i=0; i<6; i++) {
+          const r = new Run(stage, CHARACTERS[0], data, {onToast(){}});
+          r.muted = true;
+          r.view = {x0:-hw, y0:-hh-14, x1:hw, y1:hh-14};
+          r.director.update(1/60);
+          const prefix = stage.id + ' ' + width + '×' + height + ' opening ' + i;
+          if (!r.world.visible.length || r.world.covered(-72,-80,72,32,-Infinity))
+            problems.push(prefix + ': scenery in the chef’s way');
+          if (r.enemies.length !== 4 || (r.recipe.featured && r.enemies[0]?.def.id !== r.recipe.featured))
+            problems.push(prefix + ': missing opening intruder');
+          for (const e of r.enemies) {
+            if (!intruderIn(r.recipe,e.def.id) || !r.world.free(e.x,e.y,e.r) ||
+                r.world.covered(e.x-e.r,e.y-2*e.r,e.x+e.r,e.y+e.r,e.y) ||
+                Math.hypot(e.x,e.y)<185 || Math.abs(e.x)+e.r>=hw || Math.abs(e.y)>hh*.5)
+              problems.push(prefix + ': hidden, misplaced or unrelated ' + e.def.id);
+          }
+          openings++;
+        }
+      }
+    } finally { Math.random = saved; }
+  }
   ['fx.servizio', 'fx.butter_puddle', 'fx.seedoil_puddle', 'fx.floret_patch'].forEach((i) => need.add(i));
   ['pickup.xp1','pickup.xp2','pickup.xp3','pickup.xp4','pickup.coin','pickup.coinbag','pickup.cannolo','pickup.lasagna','pickup.bell','pickup.spumante','pickup.gelato','pickup.chest','pickup.chest_gold','ui.chest','ui.emblem','icon.coin','icon.kill','icon.star','fx.puff','fx.steam','fx.spark','fx.heart','fx.confetti','fx.feather','fx.espresso','fx.cacio','fx.lava_crater','fx.fire_patch','fx.oil_slick','fx.pesto','fx.cream_puddle','fx.ketchup_puddle','proj.e_cream','proj.e_seed','proj.e_pepperoni','proj.e_generic','proj.e_ketchup','proj.mattarello','proj.mattarello_nonna','proj.ciabatta','proj.ciabatta_oro','proj.coltello','proj.coltello_mille','proj.olive','proj.olive_oro','proj.forchetta','proj.tridente','proj.pizza','proj.pizza_celeste','proj.rotella','proj.rotella_oro','proj.peperoncino','proj.moka','proj.moka_turbo','proj.vesuvio','proj.meteor','proj.forma','proj.forma_oro','proj.basilico','fx.pigeon_fly'].forEach((i) => need.add(i));
   // stage env props (base envs + every dish's variant with its decor)
@@ -771,7 +804,7 @@ const res = await page.evaluate(async () => {
       else delete window.requestIdleCallback;
     }
   }
-  return { poses, costumes, portraits, effects, films, weapons: Object.keys(WEAPONS).length, duels, helpers, signals, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
+  return { poses, costumes, portraits, effects, films, openings, weapons: Object.keys(WEAPONS).length, duels, helpers, signals, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
     enemies: Object.values(ENEMIES).filter(e => !e.boss).length, bosses: Object.values(ENEMIES).filter(e => e.boss).length,
     ingredients: Object.keys(INGREDIENTS).length, medals: MEDALS.length, checked: need.size, missing, problems, placeholders: PLACEHOLDER_IDS, envs: Object.keys(STAGE_ENVS), total: S.spriteIds('').length };
 });

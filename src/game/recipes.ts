@@ -100,6 +100,8 @@ export interface RecipeDef {
   blurb: string;
   /** Short instruction shown as the doors open. */
   mission: string;
+  /** Put the culprit named in the mission on screen as service begins. */
+  featured: string | null;
   /** What to look, smell or listen for when the plate is ready. */
   finished: string;
   method: string;
@@ -243,6 +245,7 @@ const dishes: RecipeDef[] = [
   {
     id: "pomodoro",
     mission: "Stop the ketchup. Crush tomatoes for the sauce.",
+    featured: 'ketchup',
     finished: "Long strands to twirl, bright tomato sauce and the scent of fresh basil.",
     it: "Spaghetti al Pomodoro",
     en: "Spaghetti with tomato sauce",
@@ -306,6 +309,7 @@ const dishes: RecipeDef[] = [
   {
     id: "carbonara",
     mission: "Fend off the cream. Stir in the yolks off the heat.",
+    featured: 'panna',
     finished: "The yolks coat every strand. Listen to the crunch of guanciale.",
     it: "Spaghetti alla Carbonara",
     en: "Spaghetti carbonara",
@@ -454,6 +458,7 @@ const dishes: RecipeDef[] = [
   {
     id: "alfredo",
     mission: "Keep the chicken out. Toss butter and cheese until silky.",
+    featured: 'pollo',
     finished: "Butter and Parmigiano melt into a glossy coat on each ribbon.",
     it: "Fettuccine Alfredo",
     en: "Fettuccine Alfredo (fettuccine al burro)",
@@ -562,6 +567,7 @@ const dishes: RecipeDef[] = [
   {
     id: "amatriciana",
     mission: "Turn away the garlic. Render the guanciale until crisp.",
+    featured: 'aglio',
     finished: "The rendered guanciale gives the tomatoes a deep, savoury finish.",
     it: "Bucatini all'Amatriciana",
     en: "Bucatini all'amatriciana",
@@ -642,6 +648,7 @@ const dishes: RecipeDef[] = [
   {
     id: "cacioepepe",
     mission: "Keep butter away. Bind the cheese with pasta water.",
+    featured: 'burro',
     finished: "There’s black pepper in every bite and not a clump of cheese in sight.",
     it: "Tonnarelli Cacio e Pepe",
     en: "Cacio e pepe",
@@ -716,6 +723,7 @@ const dishes: RecipeDef[] = [
   {
     id: "margherita",
     mission: "Repel the pineapple. Leave a puffy rim on the dough.",
+    featured: 'ananas_pezzo',
     finished: "A light, puffy rim frames little pools of mozzarella and tomato.",
     it: "Pizza Margherita",
     en: "Margherita pizza",
@@ -828,6 +836,7 @@ const dishes: RecipeDef[] = [
   {
     id: "marinara",
     mission: "Guard the garlic and oregano from runaway mozzarella.",
+    featured: 'filante',
     finished: "Garlic and oregano come through as soon as the pizza leaves the oven.",
     it: "Pizza Marinara",
     en: "Marinara pizza",
@@ -911,6 +920,7 @@ const dishes: RecipeDef[] = [
   {
     id: "diavola",
     mission: "Chase off the bell peppers. Slice the spicy salami thin.",
+    featured: 'pepperoni',
     finished: "The spicy salami has curled at the edges and stained the cheese red.",
     it: "Pizza Diavola",
     en: "Spicy salami pizza (Italy's 'pepperoni pizza')",
@@ -1003,6 +1013,7 @@ const dishes: RecipeDef[] = [
   {
     id: "ragu",
     mission: "Send the spaghetti packing. Serve ribbons of egg pasta.",
+    featured: 'fantasma',
     finished: "The sauce has cooked down just enough to cling to the tagliatelle.",
     it: "Tagliatelle al Ragù",
     en: "Tagliatelle with Bolognese meat ragù",
@@ -1085,6 +1096,7 @@ const dishes: RecipeDef[] = [
   {
     id: "pesto",
     mission: "Swap the cashews for pine nuts. Keep the basil cool.",
+    featured: 'anacardo',
     finished: "There’s a little bright green pesto tucked into every twist of trofie.",
     it: "Trofie al Pesto Genovese",
     en: "Trofie with Genoese basil pesto",
@@ -1176,6 +1188,7 @@ const dishes: RecipeDef[] = [
   {
     id: "vongole",
     mission: "Block the cheese. Save every drop of clam juice.",
+    featured: 'parmesan',
     finished: "The last toss brings the clam juices and olive oil together.",
     it: "Spaghetti alle Vongole",
     en: "Spaghetti with clams",
@@ -1254,6 +1267,7 @@ const dishes: RecipeDef[] = [
   {
     id: "cannoli",
     mission: "Hold off the whipped cream. Fill crisp shells with ricotta.",
+    featured: 'panna',
     finished: "The shell snaps at the first bite. The ricotta inside is still cool.",
     it: "Cannoli Siciliani",
     en: "Sicilian cannoli",
@@ -1325,6 +1339,7 @@ const dishes: RecipeDef[] = [
   {
     id: "panettone",
     mission: "Fight the margarine. Give the sourdough time to rise.",
+    featured: 'margarina',
     finished: "Pull a slice apart and the golden crumb comes away in soft strands.",
     it: "Panettone",
     en: "Panettone (Milanese Christmas bread)",
@@ -1408,6 +1423,7 @@ const dishes: RecipeDef[] = [
   {
     id: "tiramisu",
     mission: "Dodge the liqueur. Dip each biscuit briefly in coffee.",
+    featured: 'liquore',
     finished: "Coffee runs through the biscuits. The layers still hold when you slice.",
     it: "Tiramisù di Treviso",
     en: "Treviso-style tiramisù",
@@ -1451,6 +1467,7 @@ export const RECIPES: RecipeDef[] = [
   {
     id: "foodcourt",
     mission: "Rescue the pantry from a little bit of everything.",
+    featured: null,
     finished: "The last order is out. Even the ketchup found its way to the fries.",
     it: "Il Menù degli Orrori",
     en: "The Menu of Horrors",
@@ -1482,8 +1499,20 @@ export const RECIPES: RecipeDef[] = [
       fromDish("vongole", "vongola"),
       fromDish("carbonara", "piselli"),
       fromDish("carbonara", "funghi"),
+      fromDish("carbonara", "prosciutto"),
+      fromDish("alfredo", "broccoli"),
+      fromDish("alfredo", "gamberi"),
+      fromDish("pesto", "anacardo"),
+      fromDish("pesto", "olio"),
+      fromDish("marinara", "filante"),
+      fromDish("margherita", "cheddar"),
+      fromDish("margherita", "bbq"),
       fromDish("diavola", "salame_usa"),
       fromDish("cannoli", "sfoglia"),
+      fromDish("cannoli", "fluo"),
+      fromDish("panettone", "palma"),
+      fromDish("panettone", "lievito"),
+      fromDish("panettone", "conservante"),
       fromDish("panettone", "margarina"),
       fromDish("tiramisu", "albume"),
       fromDish("tiramisu", "liquore"),

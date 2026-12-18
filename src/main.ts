@@ -47,6 +47,7 @@ function stageArt(st: StageDef, chef: string): string[] {
     for (const [member] of ENCOUNTERS[st.recipe]?.[b.id]?.crew ?? []) actors.add(member);
   }
   const recipe = recipeById(st.recipe);
+  if (recipe?.featured) actors.add(recipe.featured);
   return [
     chef, floorPrefix(st), 'prop.' + st.env, 'prop.common', 'proj.', 'pickup.', 'fx.', 'ui.chest',
     ...variantSprites(st),

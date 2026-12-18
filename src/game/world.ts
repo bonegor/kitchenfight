@@ -5,6 +5,7 @@
 import type { StageEnv, PropPlacement } from '../gfx/stageenv';
 import { hash2, seededRandom } from '../core/math';
 import { spriteSpec } from '../gfx/sprites';
+import { crowdsChef, rearrange } from '../gfx/placement';
 
 export interface PropInst extends PropPlacement {
   key: string; // unique & stable: chunk + index
@@ -83,6 +84,9 @@ export class World {
       list = this.env.populate(cx, cy, rnd);
     } catch (e) {
       console.error('populate failed', e);
+    }
+    if ((cx === -1 || cx === 0) && (cy === -1 || cy === 0)) {
+      rearrange(list, list.filter(crowdsChef), cx, cy, this.env.chunkSize);
     }
     const out: PropInst[] = [];
     list.forEach((pl, i) => {

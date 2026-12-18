@@ -1251,8 +1251,10 @@ export class UI {
   dishBanner(run: Run) {
     const r = run.recipe;
     if (!r) return;
+    const featured = r.featured && ENEMIES[r.featured];
     const make = () => h('div', { class: 'big-banner dish-banner', role: 'status' },
       dishPainting(r.id, r.it),
+      featured && h('span', { class: 'mission-foe' }, img(foeIcon(featured.sprite), '', featured.name)),
       h('div', { class: 'db-txt' },
         h('div', { class: 'db-lbl' }, shortOrigin(r), ' · ', r.id === 'foodcourt' ? 'Bonus challenge' : r.ingredients.length + ' ingredients · ' + (run.stage.tasting ? 'Assaggio · 3 min' : '15 min')),
         h('div', { class: 'db-name' }, r.it),

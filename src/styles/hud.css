@@ -161,6 +161,16 @@
 .big-banner.victory-banner .db-name { font-size: clamp(24px, 3.2vw, 40px); color: #fffde0; text-shadow: 0 2px 0 #082f24; }
 .big-banner.dish-banner, .big-banner.ingredient-banner { padding: 9px 19px 10px 10px; }
 .big-banner .plate { width: 120px; border-radius: 12px; align-self: stretch; min-height: 74px; flex: none; border: 2px solid var(--ink); }
+.mission-foe {
+  position: absolute; top: -12px; left: -12px; width: 52px; height: 52px;
+  display: grid; place-items: center; padding: 5px;
+  background: linear-gradient(155deg,#ffe6bc,#f68258); border-radius: 50%;
+  border: 2px solid #401a12; box-shadow: inset 0 0 0 3px #be281b, 0 3px #351511;
+}
+.mission-foe img { width: 100%; height: 100%; object-fit: contain; }
+@media (max-width: 700px), (max-height: 520px) {
+  .mission-foe { top: -8px; left: -6px; width: 38px; height: 38px; padding: 4px; box-shadow: inset 0 0 0 2px #be281b, 0 2px #351511; }
+}
 .big-banner .ingr-icon { width: 64px; height: 64px; padding: 5px; border-radius: 50%; border: 2px solid var(--ink); background: #ffc545; object-fit: contain; }
 .big-banner.complete { border-color: #ffb732; }
 .db-lbl { font-size: 13px; letter-spacing: .8px; text-transform: uppercase; color: var(--green-d); }

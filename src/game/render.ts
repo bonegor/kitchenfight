@@ -397,7 +397,11 @@ export class Renderer {
       if (e.x < x0 - margin || e.x > x1 + margin || y < y0 - margin || y > y1 + margin * 1.8) continue;
       const depth = e.y + e.r * 0.9;
       items.push({ y: depth, k: 1, ref: e });
-      if (e.fade < 0.5 && (e.boss || e.elite || e.telegraph > 0 || e.pouncing || (e.def.behavior === 'charger' && e.state === 2))) {
+      // Keep the opening cast easy to identify through the greeting. Later,
+      // only fade scenery over a nearby threat or a committed attack.
+      const close = Math.abs(e.x - pl.x) < 112 && Math.abs(e.y - pl.y) < 105;
+      if (e.fade < 0.5 && (close || run.time < 3.65 || e.boss || e.elite || e.telegraph > 0 ||
+          e.pouncing || (e.def.behavior === 'charger' && e.state === 2))) {
         this.protect(e.x, y, e.r * 1.15, e.r * 1.9, e.r, depth);
       }
     }

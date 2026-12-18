@@ -7,6 +7,7 @@
  */
 import { STAGE_ENVS, registerStageEnv, type StageEnv, type PropPlacement, type PropLight } from './stageenv';
 import { spriteSpec } from './sprites';
+import { overlaps, rearrange } from './placement';
 import { LOCAL_PAVEMENTS } from './art/pavements';
 import type { StageDef, StageVariant } from '../game/stages';
 
@@ -80,19 +81,9 @@ const STATION_FX: Record<string, PropPlacement['fx']> = {
 // reserve a square around the chef for movement, but may put lamps, baskets
 // and breakables there. Keep those, with their drops, wherever possible.
 const START_POINTS = [
-  [161, 168], [130, 152], [171, 137], [112, 195], [168, 205], [93, 150],
+  [161, 168], [148, 152], [171, 137], [112, 195], [168, 205], [93, 182],
   [143, 226], [98, 229], [62, 207], [207, 165], [20, 200],
 ];
-
-function overlaps(p: PropPlacement, x: number, y: number, w: number, h: number): boolean {
-  if (p.layer === 'floor' || p.layer === 'overhead') return false;
-  const s = spriteSpec(p.sprite);
-  if (!s) return false;
-  const ax = s.ax ?? s.w / 2;
-  const left = p.x - (p.flip ? s.w - ax : ax);
-  const top = p.y - (s.ay ?? s.h / 2);
-  return left < x + w && left + s.w > x - w && top < y + 9 && top + s.h > y - h;
-}
 
 function placeStation(out: PropPlacement[], id: string, cx: number, cy: number, cs: number, rnd: () => number) {
   const start = cx === 0 && cy === 0;
@@ -117,25 +108,7 @@ function placeStation(out: PropPlacement[], id: string, cx: number, cy: number, 
     station.light = { r: 138, color: '#ffc467', oy: -84, intensity: 0.6, flicker: 0.08 };
   }
   out.push(station);
-  // Only for a crowded starting room. Search a small deterministic grid for
-  // a clear spot, never moving a collider or changing another chunk's RNG.
-  for (const p of move) {
-    const s = spriteSpec(p.sprite)!;
-    const hw = Math.max(s.ax ?? 0, s.w - (s.ax ?? s.w / 2));
-    const h = s.ay ?? s.h / 2;
-    const ox = p.x, oy = p.y;
-    let dist = Infinity;
-    for (let tx = hw + 12; tx < cs - hw - 12; tx += 48) {
-      for (let ty = h + 8; ty < cs - 28; ty += 48) {
-        const d = (tx - ox) ** 2 + (ty - oy) ** 2;
-        if (d >= dist || (tx < 140 && ty < 140) || out.some(q => q !== p && overlaps(q, tx, ty, hw, h))) continue;
-        dist = d;
-        p.x = tx;
-        p.y = ty;
-      }
-    }
-    if (!Number.isFinite(dist)) out.splice(out.indexOf(p), 1);
-  }
+  rearrange(out, move, cx, cy, cs);
 }
 
 /**
@@ -206,6 +179,8 @@ function makeVariant(base: StageEnv, st: StageDef): StageEnv {
         }
         const p: PropPlacement = { sprite: d[0], x, y, flip };
         if (d[2] !== 'sorted') p.layer = d[2];
+        // The Christmas lights hang 186 units above their anchors.
+        if (p.layer === 'overhead' && cy === 0 && Math.abs(x) < 312 && y < 228) p.y += 224;
         if (d[3]) p.breakable = { hp: d[3], debris: d[4] ?? 'wood' };
         if (DECOR_LIGHT[d[0]]) p.light = { ...DECOR_LIGHT[d[0]] };
         out.push(p);

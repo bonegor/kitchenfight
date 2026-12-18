@@ -80,26 +80,60 @@ export class Director {
     return { x: this.run.player.x + Math.cos(a) * 700, y: this.run.player.y + Math.sin(a) * 500 };
   }
 
-  /** Introduce the featured intruders from this minute's pool within view.
-   * Their starting distance gives a stationary chef time to react, even on a phone. */
+  /** The briefing names a particular misconception. Let that one meet the
+   * chef first, even when it normally joins a later minute's wave. */
   private openKitchen(wave: WaveMinute) {
-    const run = this.run;
-    const v = run.view;
-    const cx = run.player.x, cy = run.player.y;
-    const rx = Math.min(345, (v.x1 - v.x0) * 0.38);
-    const ry = Math.min(230, (v.y1 - v.y0) * 0.34);
-    const pool = wave.pool.filter(([id]) => !run.recipe?.extras.includes(id));
+    const run = this.run, v = run.view;
+    // On a fresh run the first paint (and therefore the first scenery stream)
+    // is still ahead of us. Test against the actual furniture before spawning.
+    run.world.update(v.x0, v.y0, v.x1, v.y1, 0);
+    const pool = wave.pool.map(([id]) => id).filter(id => !run.recipe?.extras.includes(id));
+    const featured = run.recipe?.featured;
     if (!pool.length) return;
-    for (const [i, angle] of [-0.12, 2.9, 0.94, 3.95].entries()) {
-      const def = ENEMIES[pool[i % pool.length][0]];
-      for (let j = 0; j < 12; j++) {
-        const a = angle + (j ? run.rng.range(-0.49, 0.49) : 0);
-        const x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
-        if ((x-cx) ** 2 + (y-cy) ** 2 < 174 ** 2 || !run.world.free(x, y, def.radius + 3)) continue;
-        if (run.world.covered(x-15, y-32, x+15, y+8, y)) continue;
-        run.spawnEnemy(def, x, y);
+    // Keep the rest of the cast in the opening pool. Give the mission a
+    // single guest appearance if it would otherwise arrive a minute later.
+    const first = featured ? pool.indexOf(featured) : 0;
+    const cx = run.player.x, cy = run.player.y;
+    const rx = Math.min(356, (v.x1 - v.x0) * 0.39);
+    const ry = Math.min(248, (v.y1 - v.y0) * 0.233);
+    for (let i = 0; i < 4; i++) {
+      const def = ENEMIES[i === 0 && featured ? featured : pool[(first + i) % pool.length]];
+      const r = def.radius;
+      let spot: { x: number; y: number } | undefined;
+      // Opposite corners first. If a counter occupies that part of the view,
+      // try the next quadrant. A last pass samples the full ellipse at smaller
+      // spacings, needed on particularly narrow phones.
+      for (let j = 0; j < 84; j++) {
+        const wide = j < 42;
+        let dx: number, dy: number;
+        if (wide) {
+          const corner = (i + Math.floor(j / 14)) % 4;
+          // Coprime strides visit the whole patch without consuming game RNG.
+          const u = ((j * 7 + i * 5 + 9) % 13) / 12;
+          const v = ((j * 5 + i * 3 + 7) % 11) / 10;
+          dx = (corner % 2 ? -rx : rx) * (0.65 + 0.35 * u);
+          dy = (corner === 0 || corner === 3 ? -ry : ry) * (0.42 + 0.58 * v);
+        } else {
+          const angle = j * 0.618034 * TAU;
+          dx = Math.cos(angle) * rx;
+          dy = Math.sin(angle) * ry;
+        }
+        const d = Math.hypot(dx, dy), x = cx + dx, y = cy + dy;
+        if (d < (wide ? 218 : 186) || run.enemies.some(e => (x - e.x) ** 2 + (y - e.y) ** 2 < (wide ? 94 : 67) ** 2)) continue;
+        if (!run.world.free(x, y, r + 4) || run.world.covered(x - r - 6, y - r * 2 - 5, x + r + 6, y + r, y)) continue;
+        spot ??= { x, y };
+        // Prefer a clear approach too. The actor moves before its first
+        // full-opacity frame. Peas can cover a whole tile during the greeting.
+        const nx = x - dx / d * 74, ny = y - dy / d * 74;
+        if (run.world.covered(Math.min(x, nx) - r - 3, Math.min(y, ny) - 2 * r,
+            Math.max(x, nx) + r + 3, Math.max(y, ny) + r, Math.min(y, ny))) continue;
+        spot = { x, y };
         break;
       }
+      if (!spot) continue;
+      const e = run.spawnEnemy(def, spot.x, spot.y);
+      // Avoid simultaneous opening leaps, e.g. chicken and shrimp in Alfredo.
+      if (def.behavior === 'leaper') e.timer = 1.21 + i * 0.39;
     }
   }
 

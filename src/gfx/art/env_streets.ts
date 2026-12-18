@@ -1321,7 +1321,10 @@ function populateStreets(cx: number, cy: number, rnd: () => number): PropPlaceme
   const nl = L.weighted<number>([[0, 1], [1, 2.2], [2, 1]]);
   const used: number[] = [];
   for (let i = 0; i < nl; i++) {
-    const ly = L.Y0 + L.range(60, CHUNK - 140);
+    // The lines hang 166–186 units above their anchors. In the two
+    // opening blocks keep the line and its shadow clear of the chef.
+    const minY = L.Y0 === 0 && (L.X0 === 0 || L.X0 === -CHUNK) ? 228 : 60;
+    const ly = L.Y0 + L.range(minY, CHUNK - 140);
     if (used.some((u) => Math.abs(u - ly) < 180)) continue;
     used.push(ly);
     const lx = L.X0 + L.range(240, CHUNK - 240);
