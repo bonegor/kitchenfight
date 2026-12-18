@@ -19,7 +19,9 @@ import { credits } from './credits';
 import { spriteURL, spriteIconURL, hasSprite } from '../gfx/sprites';
 import { audio } from '../audio/audio';
 import { MUSIC_PIECES } from '../audio/musiccredits';
-import { WEAPONS } from '../game/weapons';
+import { WEAPONS, type WeaponDef } from '../game/weapons';
+import { gearIndexItem, gearPage } from './gear';
+import { PracticeRoom } from './practice';
 import { PASSIVES, POWERUPS, CHARACTERS, NONNA_INTRO, powerupCost, charById } from '../game/passives';
 import { ENEMIES, REGULAR_ENEMY_IDS, BOSS_IDS } from '../game/enemies';
 import { STAGES, DISHES, COURSES, stageById, isDishUnlocked, unlockText, dishesWon, type StageDef } from '../game/stages';
@@ -100,6 +102,7 @@ export class UI {
   hudCover: HudCover = { top: 0, toastTop: 0, toastBottom: 0, toastLeft: 0, toastRight: 0, bannerTop: 0, bannerBottom: 0 };
   current = '';
   private updateRecord?: () => void;
+  practice: PracticeRoom | null = null;
 
   constructor(public app: AppAPI) {
     this.root = document.getElementById('ui')!;
@@ -1642,7 +1645,7 @@ export class UI {
   private bookReturn?: string;
 
   /**
-   * @param focus a dish id (recipes tab) or an enemy id (crimes tab) to open on
+   * @param focus the dish, enemy, weapon or passive to open on
    * @param back where Back / Esc returns to (a crime's dish chip → the recipe → back to the crime)
    */
   showCollection(tab: CollTab = 'recipes', focus?: string, back?: { tab: CollTab; focus?: string }) {
@@ -1778,69 +1781,52 @@ export class UI {
       });
       showE(start);
       body = h('div', { class: 'coll' }, list, detail);
-    } else if (tab === 'weapons') {
-      const ids = Object.keys(WEAPONS);
-      const showW = (id: string) => {
-        const d = WEAPONS[id];
-        const known = seen.has('w:' + id);
-        detail.innerHTML = '';
-        if (!known) {
-          detail.append(h('h3', {}, '???'), h('p', { class: 'why' }, d.evolution ? `An evolution. Hint: max out ${WEAPONS[d.from!].name} and find the right passive.` : 'Not yet discovered.'));
-          return;
-        }
-        const evo = d.evolve ? WEAPONS[d.evolve.into] : null;
-        const from = d.from ? WEAPONS[d.from] : null;
-        detail.append(
-          img(icon(d.icon), 'big'),
-          h('h3', {}, d.name),
-          h('div', { class: 'en' }, d.evolution ? 'Evolution' : 'Weapon · max level ' + d.maxLevel),
-          h('p', { class: 'why' }, d.desc),
-          evo ? h('div', { class: 'kv' }, 'Evolves with ', img(icon(PASSIVES[d.evolve!.passive].icon)), h('b', {}, PASSIVES[d.evolve!.passive].name), ' → ', img(icon(evo.icon)), h('b', {}, evo.name)) : '',
-          from ? h('div', { class: 'kv' }, 'From ', img(icon(from.icon)), h('b', {}, from.name), ' + ', img(icon(PASSIVES[from.evolve!.passive].icon)), h('b', {}, PASSIVES[from.evolve!.passive].name)) : '',
-        );
+    } else if (tab === 'weapons' || tab === 'passives') {
+      const inventory = tab === 'weapons' ? WEAPONS : PASSIVES;
+      const prefix = tab === 'weapons' ? 'w:' : 'p:';
+      const ids = Object.keys(inventory);
+      const start = focus && ids.includes(focus) ? focus : ids.find(id => seen.has(prefix + id)) ?? ids[0];
+      let selected = '';
+      list.classList.add('gear-index');
+      detail.classList.add('gear-detail');
+      const practice = (d: WeaponDef, trigger: HTMLElement) => {
+        if (!this.screen || this.practice) return;
+        const book = this.screen;
+        audio.sfx('ui_confirm');
+        this.clearScreen();
+        this.nav.setRoot(null);
+        this.current = 'practice';
+        this.app.input.releaseTouch();
+        this.practice = new PracticeRoom(d, s.settings, this.app.input, () => {
+          this.practice = null;
+          this.show(book, 'collection', onBack, false);
+          this.nav.focus(trigger, false);
+          audio.playMusic('menu');
+        });
+        this.root.appendChild(this.practice.element);
       };
-      ids.forEach((id, i) => {
-        const d = WEAPONS[id];
-        const known = seen.has('w:' + id);
-        const it = h('button', { type: 'button', class: 'coll-item' + (known ? '' : ' unseen'), 'aria-label': known ? d.name : 'Undiscovered', 'data-nav': '', ...(i === 0 ? { 'data-nav-default': '' } : {}) }, img(icon(d.icon)));
-        const open = () => { mark(it); showW(id); };
+      for (const id of ids) {
+        const known = seen.has(prefix + id);
+        const it = gearIndexItem(tab, inventory[id], known, id === start);
+        const open = () => {
+          if (selected === id) return;
+          selected = id;
+          mark(it);
+          detail.replaceChildren(gearPage(tab, id, known, s.settings, (to, key) => {
+            audio.sfx('ui_click');
+            this.showCollection(to, key, {tab, focus:id});
+          }, practice));
+          detail.scrollTop = 0;
+        };
         onPick(it, open);
-        it.addEventListener('click', () => { open(); revealDetail(); });
+        it.addEventListener('click', e => {
+          open();
+          if (e.isTrusted) revealDetail();
+          stepIn(e, this.detailItems(detail)[0]);
+        });
         list.appendChild(it);
-      });
-      showW(ids[0]);
-      mark(list.firstElementChild);
-      body = h('div', { class: 'coll' }, list, detail);
-    } else if (tab === 'passives') {
-      const ids = Object.keys(PASSIVES);
-      const showP = (id: string) => {
-        const d = PASSIVES[id];
-        const known = seen.has('p:' + id);
-        detail.innerHTML = '';
-        if (!known) {
-          detail.append(h('h3', {}, '???'), h('p', { class: 'why' }, 'Not yet discovered.'));
-          return;
-        }
-        const evo = Object.values(WEAPONS).find((w) => w.evolve?.passive === id);
-        detail.append(
-          img(icon(d.icon), 'big'),
-          h('h3', {}, d.name),
-          h('div', { class: 'en' }, d.short + ' per level · max ' + d.maxLevel),
-          h('p', { class: 'why' }, d.desc),
-          evo ? h('div', { class: 'kv' }, 'Evolves ', img(icon(evo.icon)), h('b', {}, evo.name)) : '',
-        );
-      };
-      ids.forEach((id, i) => {
-        const d = PASSIVES[id];
-        const known = seen.has('p:' + id);
-        const it = h('button', { type: 'button', class: 'coll-item' + (known ? '' : ' unseen'), 'aria-label': known ? d.name : 'Undiscovered', 'data-nav': '', ...(i === 0 ? { 'data-nav-default': '' } : {}) }, img(icon(d.icon)));
-        const open = () => { mark(it); showP(id); };
-        onPick(it, open);
-        it.addEventListener('click', () => { open(); revealDetail(); });
-        list.appendChild(it);
-      });
-      showP(ids[0]);
-      mark(list.firstElementChild);
+        if (id === start) open();
+      }
       body = h('div', { class: 'coll' }, list, detail);
     } else {
       body = h('div', {},

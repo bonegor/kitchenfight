@@ -159,7 +159,7 @@ def({
       p.oy = -6 + Math.floor(i / 2) * 22;
       p.r = 1;
       p.faceVel = false;
-      run.sfx(w.def.sfx, { pitch: 0.95 + Math.random() * 0.1 });
+      run.sfx(w.def.sfx, { pitch: 0.95 + run.rng.next() * 0.1 });
     });
   },
 });
@@ -322,7 +322,7 @@ def({
     const a0 = Math.atan2(run.player.dirY, run.player.dirX);
     const n = Math.max(1, Math.round(s.amount / 2));
     for (let i = 0; i < n; i++) {
-      const a = a0 + (Math.random() - 0.5) * 0.22;
+      const a = a0 + (run.rng.next() - 0.5) * 0.22;
       const p = baseProj(run, w, s, 'proj.coltello_mille');
       p.kind = 'straight';
       const sp = 700 * s.speed;
@@ -362,7 +362,7 @@ def({
   fire(run, w) {
     const s = w.stats(run);
     volley(run, w, s.amount, s.interval, () => {
-      const a = aimAt(run, run.player.x, run.player.y - 10) + (Math.random() - 0.5) * 0.12;
+      const a = aimAt(run, run.player.x, run.player.y - 10) + (run.rng.next() - 0.5) * 0.12;
       const p = baseProj(run, w, s, 'proj.olive');
       p.kind = 'straight';
       const sp = 430 * s.speed;
@@ -399,7 +399,7 @@ def({
       p.glow = '#ffd84a';
       p.life = p.max = 1.6;
       p.onHit = (pp, e) => {
-        if (Math.random() < 0.15) run.addArea('oil', e.x, e.y, 34 * s.area, 2.5, { damage: s.damage * 0.25, tick: 0.4, weapon: w, slow: 0.25 });
+        if (run.rng.next() < 0.15) run.addArea('oil', e.x, e.y, 34 * s.area, 2.5, { damage: s.damage * 0.25, tick: 0.4, weapon: w, slow: 0.25 });
         void pp;
       };
     });
@@ -514,8 +514,8 @@ def({
       const p = baseProj(run, w, s, 'proj.pizza');
       p.kind = 'arc';
       const side = i % 2 === 0 ? run.player.face : -run.player.face;
-      p.vx = side * (50 + Math.random() * 120 + i * 25) * s.speed;
-      p.vy = -(560 + Math.random() * 80) * s.speed;
+      p.vx = side * (50 + run.rng.next() * 120 + i * 25) * s.speed;
+      p.vy = -(560 + run.rng.next() * 80) * s.speed;
       p.data = 1150 * s.speed * s.speed; // gravity
       p.r = 15 * s.area;
       p.scale = s.area;
@@ -543,8 +543,8 @@ def({
     volley(run, w, s.amount, s.interval, () => {
       const e = run.randomEnemyOnScreen();
       const v = run.view;
-      const tx = e ? e.x : v.x0 + Math.random() * (v.x1 - v.x0);
-      const ty = e ? e.y : v.y0 + Math.random() * (v.y1 - v.y0);
+      const tx = e ? e.x : v.x0 + run.rng.next() * (v.x1 - v.x0);
+      const ty = e ? e.y : v.y0 + run.rng.next() * (v.y1 - v.y0);
       const p = baseProj(run, w, s, 'proj.pizza_celeste');
       p.kind = 'rain';
       p.tx = tx;
@@ -587,7 +587,7 @@ def({
   fire(run, w) {
     const s = w.stats(run);
     volley(run, w, s.amount, s.interval, () => {
-      const a = Math.random() * TAU;
+      const a = run.rng.next() * TAU;
       const p = baseProj(run, w, s, 'proj.rotella');
       p.kind = 'bounce';
       const sp = 360 * s.speed;
@@ -617,7 +617,7 @@ def({
   fire(run, w) {
     const s = w.stats(run);
     volley(run, w, s.amount, s.interval, () => {
-      const a = Math.random() * TAU;
+      const a = run.rng.next() * TAU;
       const p = baseProj(run, w, s, 'proj.rotella_oro');
       p.kind = 'bounce';
       const sp = 380 * s.speed;
@@ -632,7 +632,7 @@ def({
       p.life = p.max = s.duration;
       p.crit = s.crit * run.stats.luck;
       p.onHit = (_p, e) => {
-        if (run.lastCrit && Math.random() < 0.15) run.dropPickup('coin', e.x, e.y, 1);
+        if (run.lastCrit && run.rng.next() < 0.15) run.dropPickup('coin', e.x, e.y, 1);
       };
     });
     run.sfx(w.def.sfx);
@@ -662,8 +662,8 @@ def({
     const s = w.stats(run);
     volley(run, w, s.amount, s.interval, () => {
       const e = run.randomEnemyNear(run.player.x, run.player.y, 380);
-      const a = Math.random() * TAU;
-      const d = 80 + Math.random() * 160;
+      const a = run.rng.next() * TAU;
+      const d = 80 + run.rng.next() * 160;
       const tx = e ? e.x : run.player.x + Math.cos(a) * d;
       const ty = e ? e.y : run.player.y + Math.sin(a) * d;
       const p = baseProj(run, w, s, 'proj.peperoncino');
@@ -760,7 +760,7 @@ def({
       p.onExpire = (pp) => {
         run.explode(pp.x, pp.y, 70 * s.area, pp.damage, w, { color: 'coffee', knock: 2.6, sfx: w.def.sfx, shake: 0.18 });
         for (let k = 0; k < 3; k++) {
-          const a = (k / 3) * TAU + Math.random();
+          const a = (k / 3) * TAU + run.rng.next();
           const q = baseProj(run, w, s, 'proj.moka');
           q.x = pp.x;
           q.y = pp.y;
@@ -825,8 +825,8 @@ def({
       const p = baseProj(run, w, s, '');
       p.kind = 'tornado';
       p.life = p.max = 1e9;
-      p.angle = Math.random() * TAU;
-      p.radius = 110 + Math.random() * 60;
+      p.angle = run.rng.next() * TAU;
+      p.radius = 110 + run.rng.next() * 60;
       p.faceVel = false;
       list.push(p);
     }
@@ -883,8 +883,8 @@ def({
     volley(run, w, s.amount, s.interval, () => {
       const e = run.randomEnemyOnScreen();
       const v = run.view;
-      const x = e ? e.x : v.x0 + Math.random() * (v.x1 - v.x0);
-      const y = e ? e.y : v.y0 + Math.random() * (v.y1 - v.y0);
+      const x = e ? e.x : v.x0 + run.rng.next() * (v.x1 - v.x0);
+      const y = e ? e.y : v.y0 + run.rng.next() * (v.y1 - v.y0);
       run.strike(w, x, y, 56 * s.area, s.damage, 'proj.meteor', 0.5, true);
     });
   },
@@ -912,7 +912,7 @@ def({
   fire(run, w) {
     const s = w.stats(run);
     volley(run, w, s.amount, s.interval, (i) => {
-      const a = i === 0 ? Math.atan2(run.player.dirY, run.player.dirX) : Math.random() * TAU;
+      const a = i === 0 ? Math.atan2(run.player.dirY, run.player.dirX) : run.rng.next() * TAU;
       const p = baseProj(run, w, s, 'proj.forma');
       p.kind = 'roller';
       const sp = 250 * s.speed;
@@ -943,7 +943,7 @@ def({
   fire(run, w) {
     const s = w.stats(run);
     volley(run, w, s.amount, s.interval, () => {
-      const a = Math.random() * TAU;
+      const a = run.rng.next() * TAU;
       const p = baseProj(run, w, s, 'proj.forma_oro');
       p.kind = 'roller';
       const sp = 280 * s.speed;
@@ -957,7 +957,7 @@ def({
       p.glow = '#ffd34d';
       p.life = p.max = s.duration;
       p.onHit = (_p, e) => {
-        if (e.hp <= 0 && Math.random() < 0.18) run.dropPickup('coin', e.x, e.y, 1);
+        if (e.hp <= 0 && run.rng.next() < 0.18) run.dropPickup('coin', e.x, e.y, 1);
       };
       run.sfx(w.def.sfx, { volume: .8 });
     });
@@ -995,7 +995,7 @@ def({
       p.turn = 5.5;
       p.r = 7;
       p.life = p.max = 2.4;
-      p.data = Math.random() * TAU; // flutter phase
+      p.data = run.rng.next() * TAU; // flutter phase
     });
     run.sfx(w.def.sfx, { volume: 0.55 });
   },
@@ -1026,7 +1026,7 @@ def({
       p.scale = 1.25;
       p.glow = '#7dff8a';
       p.life = p.max = 2.4;
-      p.data = Math.random() * TAU;
+      p.data = run.rng.next() * TAU;
       p.onHit = (pp, e) => {
         run.addArea('pesto', e.x, e.y, 34 * s.area, 2.2, { damage: s.damage * 0.3, tick: 0.5, weapon: w, slow: 0.45 });
         void pp;

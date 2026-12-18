@@ -52,6 +52,14 @@ export interface StatMod {
   mul?: number;
 }
 
+/** Apply in rank order so multiplicative effects such as Max HP compound. */
+export function applyMod(stats: Stats, mod: StatMod, ranks = 1) {
+  for (let i = 0; i < ranks; ++i) {
+    if (mod.add !== undefined) stats[mod.stat] += mod.add;
+    if (mod.mul !== undefined) stats[mod.stat] *= mod.mul;
+  }
+}
+
 export interface CharacterDef {
   id: string;
   name: string;

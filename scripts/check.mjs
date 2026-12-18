@@ -387,6 +387,51 @@ async function finishTour() {
   console.log('Finale · legacy Giro medal, bonus, full-size postcard and replay passed');
 }
 
+async function tryEquipment() {
+  const { page, screen, close } = await session({ hasTouch: true });
+  const save = () => page.evaluate(() => JSON.stringify(window.__kf.save));
+  const baseline = await save();
+  await page.locator('.cookbook').tap();
+  await page.locator('[data-tab=weapons]').tap();
+  assert.equal(await page.locator('[data-gear]').count(), 28);
+  assert.equal(await page.locator('[data-gear].found').count(), 0);
+  await page.locator('[data-pair=grembiule]').tap();
+  assert.equal(await page.locator('[data-gear]').count(), 14);
+  assert.equal(await page.locator('.gear-chart li b').last().textContent(), '+5');
+  await page.locator('[data-gear=sanmarzano]').tap();
+  assert.equal(await page.locator('.gear-chart li b').last().textContent(), String(Math.round(120 * 1.2**5)));
+  await page.locator('[data-pair=pizza_celeste]').tap();
+  await page.locator('.practice-peek').tap();
+  await screen('practice');
+  await page.waitForFunction(() => window.__kf.ui.practice?.field.run.kills > 0);
+  assert.equal(await page.locator('[data-rank=evolved]').getAttribute('aria-pressed'),'true');
+  await page.keyboard.press('2');
+  await page.waitForFunction(() => window.__kf.ui.practice.field.rank === 'max');
+  assert.ok(await page.evaluate(() => {
+    const k=window.__kf, r=k.ui.practice.field.run, w=r.weapons[0];
+    return !k.run && k.save !== r.save && w.def.id === 'pizza' && w.level === w.def.maxLevel;
+  }));
+  await page.keyboard.down('d');
+  await page.waitForFunction(() => window.__kf.ui.practice.field.run.player.x > 20);
+  await page.keyboard.up('d');
+  await page.locator('.pause-drill').tap();
+  const clock = () => page.evaluate(() => window.__kf.ui.practice.field.run.time);
+  const paused = await clock();
+  await page.setViewportSize({width:568,height:320});
+  await page.waitForTimeout(100);
+  assert.equal(await clock(), paused);
+  await page.locator('.practice-intermission button').tap();
+  await page.locator('[data-rank=first]').tap();
+  await page.waitForFunction(() => window.__kf.ui.practice.field.run.weapons[0].level === 1);
+  await page.keyboard.press('Escape');
+  await screen('collection');
+  await page.locator('.practice-peek.focus').waitFor();
+  assert.equal(await page.locator('.gear-heading h3').textContent(),'Pizza Celeste');
+  assert.equal(await save(),baseline,'Practice must leave discoveries, money and records untouched');
+  await close();
+  console.log('Practice · equipment pairings, compounding, three weapon ranks, pause, controls, return and save isolation passed');
+}
+
 async function touchTasting() {
   const { page, screen, playing, close } = await session({ hasTouch: true, isMobile: engine !== 'firefox', viewport: { width: 390, height: 844 } });
   await page.locator('.cookbook').tap();
@@ -738,6 +783,7 @@ try {
   await playCampaign();
   await finishTour();
   await touchTasting();
+  await tryEquipment();
   await creditsAndMusic();
   await oldSave();
   assert.deepEqual(errors, [], 'Unexpected browser errors');

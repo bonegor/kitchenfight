@@ -9,6 +9,7 @@ import './styles/main.css';
 import './styles/poster.css';
 import './styles/menu.css';
 import './styles/book.css';
+import './styles/gear.css';
 import './styles/hud.css';
 import './styles/pause.css';
 import './styles/rewards.css';
@@ -94,18 +95,22 @@ class App {
     (window as any).__kf = this; // handy for debugging & automated playtests
     this.applySettings();
     document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.ui.practice?.pause();
       if (document.hidden && this.run && this.run.state === 'playing') this.ui.showPause();
       if (!document.hidden) this.keepAwake(); // the browser drops a wake lock when the tab is hidden
     });
     // a controller that runs flat or falls asleep mid-run must not leave the chef standing in the crowd
     window.addEventListener('gamepaddisconnected', () => {
+      if (this.input.device === 'gamepad') this.ui.practice?.pause();
       if (this.run && this.run.state === 'playing' && this.input.device === 'gamepad') this.ui.showPause();
     });
     // Esc in fullscreen belongs to the browser: it leaves fullscreen and no key event arrives. Pause all the same
     document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) this.ui.practice?.pause();
       if (!document.fullscreenElement && this.run && this.run.state === 'playing') this.ui.showPause();
     });
     window.addEventListener('blur', () => {
+      this.ui.practice?.pause();
       if (this.run && this.run.state === 'playing') this.ui.showPause();
     });
     // the canvas swallows touches for the joystick; UI elements sit above it
@@ -497,7 +502,9 @@ class App {
     const inp = this.input;
     inp.update(dt);
     const run = this.run;
-    if (this.mode === 'game' && run) {
+    if (this.ui.practice) {
+      this.ui.practice.tick(dt, this.renderer);
+    } else if (this.mode === 'game' && run) {
       const overlay = !!this.ui.overlay;
       inp.joystickEnabled = !overlay && run.state === 'playing';
       if (overlay) this.ui.handleInput(inp);

@@ -6,7 +6,7 @@ import { Enemy, Projectile, EnemyShot, Pickup, Area, PickupKind, AreaKind, HAZAR
 import { SpatialHash } from '../core/spatial';
 import { FX } from './fx';
 import { World, PropInst } from './world';
-import { Stats, baseStats, StatMod, CharacterDef, WeaponStats, CHEF_SPEED } from './types';
+import { Stats, baseStats, applyMod, StatMod, CharacterDef, WeaponStats, CHEF_SPEED } from './types';
 import { WEAPONS, WeaponInstance, BASE_WEAPON_IDS } from './weapons';
 import { PASSIVES, POWERUPS } from './passives';
 import { ENEMIES, EnemyDef, ELITE_DMG, SPEED_JITTER } from './enemies';
@@ -100,7 +100,6 @@ export class Run {
   readonly char: CharacterDef;
   readonly world: World;
   readonly fx = new FX();
-  readonly rng = new RNG();
   readonly player = new Player();
   readonly director: Director;
   readonly grid = new SpatialHash<Enemy>(72);
@@ -193,7 +192,7 @@ export class Run {
   private areaPool: Area[] = [];
   private timers: Timed[] = [];
 
-  constructor(stage: StageDef, char: CharacterDef, public save: SaveData, public hooks: RunHooks) {
+  constructor(stage: StageDef, char: CharacterDef, public save: SaveData, public hooks: RunHooks, readonly rng = new RNG()) {
     this.stage = stage;
     this.tourFinale = !stage.tasting && DISHES.some(d => d.id === stage.id) &&
       !dishWon(save, stage.id) && dishesWon(save) === DISHES.length - 1;
@@ -233,12 +232,7 @@ export class Run {
 
   recomputeStats() {
     const st = baseStats();
-    const apply = (m: StatMod, times = 1) => {
-      for (let i = 0; i < times; i++) {
-        if (m.add !== undefined) (st as any)[m.stat] += m.add;
-        if (m.mul !== undefined) (st as any)[m.stat] *= m.mul;
-      }
-    };
+    const apply = (m: StatMod, times = 1) => applyMod(st, m, times);
     for (const m of this.char.mods) apply(m);
     for (const p of POWERUPS) {
       const rank = this.save.powerups[p.id] ?? 0;
@@ -1157,30 +1151,7 @@ export class Run {
     }
     if (this.state !== 'playing') return;
 
-    this.time += dt;
-    // timers
-    if (this.timers.length) {
-      for (let i = this.timers.length - 1; i >= 0; i--) {
-        const t = this.timers[i];
-        if (this.time >= t.t) {
-          this.timers.splice(i, 1);
-          t.fn();
-        }
-      }
-    }
-    this.updatePlayer(dt);
-    this.updateWeapons(dt);
-    this.director.update(dt);
-    // grid rebuild
-    this.grid.clear();
-    for (const e of this.enemies) if (e.alive) this.grid.insert(e);
-    this.updateEnemies(dt);
-    this.updateProjectiles(dt);
-    this.service.update(this);
-    this.updateShots(dt);
-    this.updateAreas(dt);
-    this.updatePickups(dt);
-    this.compact();
+    this.updateCombat(dt, this.director);
 
     // first sightings of the dish's intruders + queued toasts (one every few seconds)
     if ((this.sightT -= dt) <= 0) {
@@ -1234,6 +1205,36 @@ export class Run {
         this.hooks.onVictory();
       }
     }
+  }
+
+  /** Practice uses the same volley timers, input, targeting and hit tests.
+   * Its room supplies harmless targets in place of the wave director. */
+  updateCombat(dt: number, director: Director | null) {
+    this.time += dt;
+    // timers
+    if (this.timers.length) {
+      for (let i = this.timers.length - 1; i >= 0; i--) {
+        const t = this.timers[i];
+        if (this.time >= t.t) {
+          this.timers.splice(i, 1);
+          t.fn();
+        }
+      }
+    }
+    this.updatePlayer(dt);
+    this.updateWeapons(dt);
+    director?.update(dt);
+    // grid rebuild
+    this.grid.clear();
+    for (const e of this.enemies) if (e.alive) this.grid.insert(e);
+    this.updateEnemies(dt);
+    this.updateProjectiles(dt);
+    this.service.update(this);
+    this.updateShots(dt);
+    this.updateAreas(dt);
+    if (director) this.updatePickups(dt);
+    else for (const p of this.pickups) p.alive = false; // no drops or incidental power-ups during practice
+    this.compact();
   }
 
   onLevelFx() {

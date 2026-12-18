@@ -189,13 +189,25 @@ export class Renderer {
   camY = 0;
   needsFrame = true;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, picture?: { w: number; h: number }) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false })!;
     this.light = document.createElement('canvas');
     this.lctx = this.light.getContext('2d')!;
-    this.resize();
-    window.addEventListener('resize', () => this.resize());
+    // The equipment pages share a single fixed-size picture renderer. It
+    // has no viewport listener and never resizes the main playfield.
+    if (picture) {
+      this.W = picture.w;
+      this.H = picture.h;
+      this.dpr = 2;
+      canvas.width = this.W * this.dpr;
+      canvas.height = this.H * this.dpr;
+      this.light.width = Math.ceil(this.W / 2);
+      this.light.height = Math.ceil(this.H / 2);
+    } else {
+      this.resize();
+      window.addEventListener('resize', () => this.resize());
+    }
   }
 
   resize() {
