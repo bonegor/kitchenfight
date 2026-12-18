@@ -163,6 +163,32 @@ function glove(ctx: Ctx, x: number, y: number, r: number, ang: number, color = '
   ball(ctx, x, y, r, color, sh, 1.05, 0.55);
 }
 
+function gauntlet(ctx: Ctx, x: number, y: number, side: number, angle: number, scale: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(side * scale, scale);
+  ctx.rotate(angle);
+  // Vermilion wrist guards, a single brass stud and three padded knuckles.
+  shape(ctx, c => roundRectPath(c, -5.3, 1, 10.6, 6.7, 2),
+    { fill: '#e32e24', shadow: '#9e1628', ink: 1.55, shadowOffset: [-1.4,-1.7] });
+  ball(ctx, 1.8, 5.2, 1.25, '#ffd554', '#d48520', .55);
+  shape(ctx, c => {
+    c.moveTo(-5.3, 3.2);
+    c.bezierCurveTo(-8.2, -1.5, -6.5, -8.7, -2.6, -6.9);
+    c.quadraticCurveTo(-.5, -9.1, 1.8, -6.9);
+    c.bezierCurveTo(8.7, -8.3, 8.3, 3.2, 3.3, 3.4);
+    c.quadraticCurveTo(-.6, 4.5, -5.3, 3.2);
+  }, { fill: '#fff3da', ink: 1.8, shadow: '#d89d77', shadowOffset: [-1.65,-2.15] });
+  for (const i of [-2.5, 1.9]) line(ctx, [[i,-6.8],[i+.45,-3.3]], .9, '#824831', true);
+  shape(ctx, c => {
+    c.moveTo(-4.3, 3.7);
+    c.bezierCurveTo(-10.8, 2.2, -7.9, -5.5, -3.4, -2.4);
+    c.quadraticCurveTo(1, -.4, -.4, 1.9);
+  }, { fill: '#fff7dd', shadow: '#edb589', ink: 1.35, shadowOffset: [0,-1.55] });
+  glint(ctx, 4, -3.8, 1.2, .8);
+  ctx.restore();
+}
+
 /** Rubber-hose arm ending in a white glove. */
 function gloveArm(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, r = 2.4, thick = 1.8, bend = 0.15, color = LIMB) {
   const mx = (x1 + x2) / 2 + (y2 - y1) * bend;
@@ -366,7 +392,8 @@ function drawKetchup(ctx: Ctx, f: number) {
   ctx.rotate(-0.06 + sw * 0.095);
   ctx.scale(1.13,1.05);
   // far arm: shaking fist
-  gloveArm(ctx, -10.5, -4.5, -17, -10 - 5 * sw, 4.1, 2.7, -0.2);
+  inkLine(ctx, [[-10.5,-4.5],[-15,-4.6 - 1.8*sw],[-16.3,-9.6 - 4.8*sw]], 2.7, LIMB, true, 1);
+  gauntlet(ctx, -16.3, -10 - 4.8 * sw, -1, .32 - .23 * sw, .56);
 
   // bottle body
   shape(ctx, bottlePath, {
@@ -449,7 +476,8 @@ function drawKetchup(ctx: Ctx, f: number) {
   mouth(ctx, 2.4, -1.4, 8.7, f === 1 ? 'shout' : 'snarl', { teeth: true, tongue: true });
 
   // near arm, clenched fist
-  gloveArm(ctx, 10.8, -3.5, 16.7 - sw * 0.65, -7.8 + sw * 5.1, 4.2, 2.7, 0.3);
+  inkLine(ctx, [[10.8, -2.5], [14.2, -3.2 + 3*sw], [16.4 - sw*.65, -7.4 + 5.1*sw]], 2.7, LIMB, true, 1);
+  gauntlet(ctx, 16.5 - sw * .65, -8.4 + sw * 5.2, 1, .32 + .3*sw, .61);
   ctx.restore();
 }
 
@@ -1340,16 +1368,29 @@ reg('piselli', 30, 26, 16, 15, drawPiselli);
 
 // ===========================================================================
 // 11. ANANAS CORAZZATO — r22. The tank: a big pineapple whose diamond skin is
-//     riveted armour plate, with a war-crown of spiky leaves and steel fists.
+//     riveted armour, a springy leaf crown and a pair of sparring gloves.
 // ===========================================================================
 
-const PINE = '#f2b23a';
-const PINE_SH = '#c27a1e';
-const PINE_GROOVE = '#8a5a14';
-const PINE_STUD = '#6b4216';
-const LEAF_D = '#2f8a3a';
-const LEAF_L = '#5fb84a';
-const GAUNT = '#c9d3e0';
+const PINE = '#ffbf32';
+const PINE_SH = '#c86116';
+const PINE_GROOVE = '#98450f';
+const PINE_STUD = '#8b4219';
+const LEAF_D = '#187242';
+const LEAF_L = '#77b633';
+
+/** Wide at the base, sharply creased through the middle, curling at the tip. */
+function pineLeaf(ctx: Ctx, x: number, y: number, w: number, curl: number, color: string) {
+  const mx = x * 0.45 - curl, my = y * 0.74 - Math.abs(curl);
+  const a = Math.atan2(y, x);
+  const dx = -Math.sin(a) * w, dy = Math.cos(a) * w;
+  shape(ctx, c => {
+    c.moveTo(-2, 1);
+    c.quadraticCurveTo(mx - dx, my - dy, x, y);
+    c.quadraticCurveTo(mx + dx, my + dy, 2, 1);
+    c.closePath();
+  }, { fill: color, ink: 1.65, shadow: shade(color,0.28), shadowOffset: [-2, -.5] });
+  line(ctx, [[0, 0], [mx * .52 + x * .25, my * .52 + y * .25], [x * .83, y * .86]], 1, light(color,.39), true,.92);
+}
 
 function pinePath(c: Ctx) {
   c.moveTo(0, -30.5);
@@ -1369,28 +1410,27 @@ function pineHalfW(y: number) {
 function drawAnanas(ctx: Ctx, f: number) {
   const ph = (f / 4) * TAU;
   const sw = Math.sin(ph);
-  // crown of spiky leaves (back row first)
+  const shift = Math.cos(ph);
+  // The crown flexes a quarter-cycle behind the step. The short forward
+  // leaves bend in the opposite direction and catch more of the sunlight.
   ctx.save();
-  ctx.translate(0, -27.5);
-  ctx.rotate(sw * 0.03);
-  const crown: [number, number, string][] = [
-    [-2.5, 16, LEAF_D], [-0.62, 16, LEAF_D], [-2.0, 21, LEAF_D], [-1.12, 21.5, LEAF_D],
-    [-2.95, 12.5, LEAF_L], [-0.2, 12.5, LEAF_L], [-1.57, 24.5, LEAF_L], [-2.25, 18, LEAF_L], [-0.9, 18.5, LEAF_L],
-  ];
-  for (const [a, len, col] of crown) {
-    const ux = Math.cos(a), uy = Math.sin(a);
-    const bend = (a + Math.PI / 2) * 0.35;
-    const pts: Pt[] = [[ux * 2, uy * 2], [ux * len * 0.5 - bend * 2, uy * len * 0.5], [ux * len, uy * len]];
-    shape(ctx, (c) => polyPath(c, ribbon(pts, [6.0, 4.0, 0.2])), { fill: col, ink: 1.9, shadow: shade(col, 0.3), shadowOffset: [-1.2, -0.8] });
-    line(ctx, [pts[0], pts[1], [ux * len * 0.85, uy * len * 0.85]], 0.6, light(col, 0.4), true, 0.7);
-  }
+  ctx.translate(0, -26.4);
+  ctx.rotate(-shift * .1);
+  pineLeaf(ctx, -17.5, -17.5 - sw, 7.5, 2, LEAF_D);
+  pineLeaf(ctx, 17.5, -20.5 + sw, 7, -1, '#31843b');
+  pineLeaf(ctx, 5 + shift * 3, -28 + sw, 8, 8, '#52a73a');
+  pineLeaf(ctx, -20, -8.5 - sw, 6.8, .75, '#46a03a');
+  pineLeaf(ctx, 21, -10.5 + sw, 7.8, -1, LEAF_D);
+  pineLeaf(ctx, -10 - shift * 1.5, -23.2, 6.9, 3, LEAF_L);
+  pineLeaf(ctx, 11 - sw * 2.5, -17, 7.6, 1.9, '#81bb34');
+  pineLeaf(ctx, 13, -5 + sw, 6.4, -.6, '#45a146');
+  pineLeaf(ctx, -13, -4 - sw, 7.6, -1, LEAF_D);
   ctx.restore();
 
-  // far arm + steel gauntlet
-  inkLine(ctx, [[-17, 0], [-21.8, 2.4 + sw], [-23.4, 7.0 + sw]], 4.2, LIMB, true, 1.2);
-  ball(ctx, -23.4, 7.8 + sw, 3.8, GAUNT, STEEL_SH, 1.5, 0.75);
-  // stubby legs in steel sabatons
-  legs(ctx, 0, 11.4, f, { len: 6.4, spread: 15, thick: 5.2, color: LIMB, shoe: '#9aa6b9', stride: 4.6 });
+  // Guard up as he steps forward, forearm winding back on the downbeat.
+  inkLine(ctx, [[13, .5], [21, 1], [24 + 1.5 * sw, -4 - 3.8 * sw]], 4.6, LIMB, true, 1.35);
+  gauntlet(ctx, 24 + 1.5 * sw, -8 - 3.8 * sw, 1, .34 + .22 * sw, .9);
+  legs(ctx, 0, 11.4, f, { len: 6.4, spread: 16, thick: 5.5, color: LIMB, shoe: '#4e2625', stride: 7.2 });
 
   // armoured body
   shape(ctx, pinePath, {
@@ -1399,7 +1439,7 @@ function drawAnanas(ctx: Ctx, f: number) {
   });
   // diamond plates mapped round the body
   clipped(ctx, pinePath, () => {
-    const rows = 7, du = 0.44;
+    const rows = 7, du = 0.54;
     const map = (u: number, y: number): Pt => [pineHalfW(y) * Math.sin(u), y];
     for (let r = 0; r < rows; r++) {
       const y = -28 + r * 6.4;
@@ -1411,7 +1451,7 @@ function drawAnanas(ctx: Ctx, f: number) {
         ctx.beginPath();
         polyPath(ctx, [T, Rr, B, Lf]);
         ctx.lineWidth = 0.95;
-        ctx.strokeStyle = rgba(PINE_GROOVE, 0.75);
+        ctx.strokeStyle = rgba(PINE_GROOVE, 0.67);
         ctx.stroke();
         // bevel: lit upper-left edges, shaded lower-right edges
         line(ctx, [[Lf[0] + 0.5, Lf[1]], [T[0], T[1] + 0.55], [Rr[0] - 0.4, Rr[1] - 0.1]], 0.55, '#ffe6a0', false, 0.7);
@@ -1441,33 +1481,34 @@ function drawAnanas(ctx: Ctx, f: number) {
     ctx.fillStyle = PINE_SH;
     ctx.fill('evenodd');
   });
-  // calm the plating behind the face so it stays readable
+  // A quiet yellow mask behind the expression, visible even at phone scale.
   ctx.save();
-  ctx.globalAlpha = 0.55;
+  ctx.translate(.5 * sw, shift * .6);
+  ctx.globalAlpha = .86;
   ctx.fillStyle = PINE;
   ctx.beginPath();
-  ellipsePath(ctx, 2.6, -5.4, 11.6, 8.6);
+  ellipsePath(ctx, 2.4, -7.5, 13.5, 11);
   ctx.fill();
   ctx.restore();
-
-  // fierce face
-  eyes(ctx, { x: 2.6, y: -9.0, r: 4.4, sp: 10.8, look: [0.32, 0.15], pupil: 0.5, brow: { ang: 0.5, th: 2.6, dy: 1.25, len: 8.4 } });
-  mouth(ctx, 3.4, -0.6, 11.6, 'snarl', { teeth: true, open: 1.15 });
-  // underbite fangs
-  for (const tx of [-0.6, 7.0]) {
-    shape(ctx, (c) => polyPath(c, [[tx - 1.1, 0.4], [tx + 1.1, 0.2], [tx + 0.1, -2.6]]), { fill: '#fff8ea', ink: 0.8, shadow: 'none' });
+  glint(ctx, -10.5, -23.2, 3.75, 1.8, -.65, .82);
+  glint(ctx, -14, -18.5, 1.2, 1.2, 0, .87);
+  ctx.save();
+  ctx.translate(.85 * sw, shift * .7);
+  eyes(ctx, { x: 2.4, y: -11, r: 5.2, sp: 11.1, look: [.39, .03], pupil: .52,
+    brow: { ang: .49, th: 3.1, dy: 1.05, len: 10.8, tiltR: .59 } });
+  mouth(ctx, 3, -.35, 13.3, 'shout', { teeth: true, tongue: true, open: .88 + .09 * shift });
+  // A pair of short tusks keeps the silhouette of the old scowl.
+  for (const tx of [-1.9, 7.8]) {
+    shape(ctx, c => polyPath(c, [[tx-1, .9], [tx+1.5, .4], [tx+.3, -2.8]]), { fill: '#fff8ea', ink: .75, shadow: 'none' });
   }
-  // battle scar
-  line(ctx, [[-9.6, -15.6], [-6.4, -11.4]], 0.9, '#8a4a10', false, 0.9);
-  line(ctx, [[-9.2, -13.0], [-7.6, -14.0]], 0.6, '#8a4a10', false, 0.9);
-
-  // near arm + steel gauntlet
-  inkLine(ctx, [[18.6, 1.6], [22.6, 3.4 - sw], [24.0, 7.2 - sw]], 4.4, LIMB, true, 1.2);
-  ball(ctx, 24.0, 8.0 - sw, 4.0, GAUNT, STEEL_SH, 1.5, 0.75);
-  line(ctx, [[22.2, 6.8 - sw], [25.2, 5.8 - sw]], 0.6, STEEL_DK, false, 0.8);
+  ctx.restore();
+  line(ctx, [[-13.2, -11.6], [-10.2, -6.5]], 1.1, '#872d18', false);
+  line(ctx, [[-13, -8], [-10.4, -10.2]], .94, '#872d18', false);
+  inkLine(ctx, [[-16.5, -2.4], [-23, 3.9], [-19.5, 5.3 + sw]], 4.7, LIMB, true, 1.35);
+  gauntlet(ctx, -19.8 - 2.8 * sw, -.8 + 4.4 * sw, -1, -.54 + .23 * sw, 1.06);
 }
 
-reg('ananas', 62, 82, 31, 56, drawAnanas);
+reg('ananas', 72, 86, 35, 59, drawAnanas);
 
 // ===========================================================================
 // 12. PEZZO D'ANANAS — r9. A small, fast, furious pineapple chunk.
@@ -1779,10 +1820,10 @@ reg('pepperoni', 52, 34, 26, 22, drawPepperoni);
 //     frame (3-fold symmetric, so 4 frames = 120° loops seamlessly).
 // ===========================================================================
 
-const MEAT = '#8c4a2a';
+const MEAT = '#a45129';
 const MEAT_SH = '#5f2a16';
 const MEAT_HI = '#c27a4c';
-const SAUCE = '#d8341f';
+const SAUCE = '#ec351d';
 const NOODLE = '#f2d27e';
 
 function drawPolpetta(ctx: Ctx, f: number) {
@@ -1881,13 +1922,22 @@ function drawPolpetta(ctx: Ctx, f: number) {
     fill: SAUCE, shadow: '#a01e12', ink: 1.6, shadowOffset: [-1.4, -1.5],
     gloss: [{ x: -3.6, y: -13.0, rx: 2.8, ry: 0.9, rot: -0.15, alpha: 0.75 }, { x: 6.2, y: -12.2, rx: 0.8, ry: 0.45, alpha: 0.8 }],
   });
-  // grated cheese snow + a little basil leaf lying on the sauce
+  // Grated cheese and a sprig of basil. Its loose tips lag the roll.
   speckle(ctx, 1.0, -12.2, 7.0, 1.8, 9, '#fff6d8', 0.42, 57);
-  leaf(ctx, [[2.6, -13.4], [5.2, -15.0], [7.6, -14.4]], [1.0, 2.4, 0.3], '#3f9a3a', 0.9);
+  ctx.save();
+  ctx.translate(.4, -14.1);
+  ctx.rotate([-.14,.03,.17,.04][f]);
+  leaf(ctx, [[0,0],[1.5,-5.7],[.6,-10.7]], [1.4,6.6,.24], '#3f9a3a', 1.25);
+  leaf(ctx, [[0,0],[5.3,-3.6],[10,-4.1]], [1.4,6.8,.24], '#6bae31', 1.1);
+  leaf(ctx, [[0,0],[-5.4,-3.9],[-10.8,-2.9]], [1.4,6.9,.26], '#4c9a29', 1.15);
+  for (const [x,y] of [[.9,-8],[7,-3.4],[-7.6,-3.6]]) {
+    line(ctx, [[0,0],[x*.45+.45,y*.63-.36],[x,y]], .78, '#d7e36a', true,.92);
+  }
+  ctx.restore();
 
   // maniacal face (static — the face doesn't roll, only the meat does)
-  eye(ctx, -1.8, -1.4, 2.5, { look: [0.3, 0.1], pupil: 0.3, iris: '#e8c44a' });
-  eye(ctx, 4.6, -1.8, 3.1, { look: [0.25, 0.05], pupil: 0.26, iris: '#e8c44a' });
+  eye(ctx, -2.2, -1.25, 3.05, { look: [0.42, 0.18], pupil: 0.44, iris: '#e69d29' });
+  eye(ctx, 4.8, -1.62, 3.52, { look: [0.4, -0.02], pupil: 0.41, iris: '#e69d29' });
   brow(ctx, -2.0, -5.0, 4.2, 0.55, 1.3);
   brow(ctx, 4.8, -6.3, 5.0, 0.12, 1.3);
   const gp = (c: Ctx) => {
@@ -1921,4 +1971,4 @@ function drawPolpetta(ctx: Ctx, f: number) {
   });
 }
 
-reg('polpetta', 44, 46, 22, 23, drawPolpetta);
+reg('polpetta', 44, 51, 22, 28, drawPolpetta);

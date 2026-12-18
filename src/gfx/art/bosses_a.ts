@@ -11,13 +11,13 @@
  *   ketchup    150×200     (75,150)        46      tomato red
  *   alfredo    170×200     (85,140)        54      cream + gold
  *   panna      180×220     (90,160)        58      dairy blue + white
- *   scatolone  170×200     (85,142)        54      tin silver + orange
+ *   scatolone  188×223     (94,165)        54      tin silver + orange
  *   deepdish   220×200     (110,122)       74      golden crust + tomato
  */
 import { defineSprite } from '../sprites';
 import {
   Ctx, Pt, INK, shape, group, ellipsePath, circlePath, roundRectPath, smoothPath,
-  line, inkLine, eye, brow, mouth, speckle, glint, rgba,
+  line, inkLine, eye, brow, mouth, speckle, glint, rgba, starPath, polyPath, flat, volume, vgrad,
 } from '../painter';
 
 export type Pose = 'idle' | 'windup' | 'attack';
@@ -244,10 +244,34 @@ function ketchupBottle(c: Ctx) {
   c.closePath();
 }
 
-/** Glove (white mitten with a cuff). */
+/** A hard glint on glass, lacquer or a polished fitting. */
+function flashPoint(ctx: Ctx, x: number, y: number, r: number) {
+  flat(ctx, c => starPath(c, x, y, r, r*.31, 4), '#ffffec', 0);
+}
+
+/** White kid glove with folded fingers and a curled thumb. */
 function glove(ctx: Ctx, x: number, y: number, r: number, rot = 0) {
-  shape(ctx, (c) => ellipsePath(c, x, y, r, r * 0.92, rot), { fill: K_GLOVE, ink: 2.2, shadow: K_GLOVE_SH, shadowOffset: [-r * 0.3, -r * 0.34], gloss: [{ x: x - r * 0.35, y: y - r * 0.4, rx: r * 0.3, ry: r * 0.18, rot: -0.5, alpha: 0.8 }] });
-  line(ctx, [[x - r * 0.2, y - r * 0.1], [x + r * 0.35, y + r * 0.05]], 1.1, K_GLOVE_SH);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale((x < 0 ? -1 : 1) * r / 7, r / 7);
+  shape(ctx, c => {
+    c.moveTo(-6, -2);
+    c.quadraticCurveTo(-6,-8,2,-7.2);
+    c.bezierCurveTo(8,-7,9,-3,7,-.8);
+    c.quadraticCurveTo(9,2,6,3.8);
+    c.quadraticCurveTo(6,7.2,0,7);
+    c.quadraticCurveTo(-8,7.5,-6,-2);
+  }, { fill: K_GLOVE, ink: 2, shadow: '#c4b8cb', shadowOffset: [-2,-2.4] });
+  for (const i of [0,4]) line(ctx, [[6.5,i-1.6],[2,i-1.1]], 1.15, '#664539');
+  shape(ctx,c=>{
+    c.moveTo(-6,4);
+    c.bezierCurveTo(-12,.5,-7,-7,0,-6);
+    c.quadraticCurveTo(3,-4,-1,0);
+    c.quadraticCurveTo(-4,1,-2,3);
+  },{fill:'#fffbe5',ink:1.55,shadow:'#d8c6b8',shadowOffset:[0,-2]});
+  glint(ctx,-5,-3,2.4,1);
+  ctx.restore();
 }
 
 /** Rubber-hose arm (bottle red) from shoulder via elbow to the hand. */
@@ -273,6 +297,16 @@ function topHat(ctx: Ctx, x: number, y: number, rot: number, s = 1) {
   };
   shape(ctx, crown, { fill: K_HAT, ink: BI * 0.85, shadow: K_HAT_SH, shadowOffset: [-5, -2], rim: K_HAT_HI, gloss: [{ x: -10, y: -26, rx: 2.6, ry: 14, rot: 0.04, alpha: 0.22 }] });
   shape(ctx, (c) => ellipsePath(c, 0, -45, 20.6, 4.6), { fill: '#4a3f52', ink: BI * 0.75, shadow: 'none', gloss: [{ x: -6, y: -46, rx: 8, ry: 1.4, alpha: 0.2 }] });
+  // A pair of basil leaves tucked into the hatband, held by a tomato pin.
+  for (const [dx,dy,col] of [[-32,-30,'#317341'], [-19,-37,'#6da634']] as [number, number, string][]) {
+    shape(ctx, c => {
+      c.moveTo(-14,-7);
+      c.quadraticCurveTo(-12,-27,dx,dy);
+      c.quadraticCurveTo(dx-2,-12,-14,-7);
+      c.closePath();
+    }, { fill:col, shadow:'#20402f', ink:1.75, shadowOffset:[-1.4,-2] });
+    line(ctx,[[-15,-10],[(dx-15)/2-1.5,(dy-10)/2],[dx*.87-1,dy*.85]],1.35,'#c7df70',true);
+  }
   // crimson band + gold buckle
   shape(ctx, (c) => {
     c.moveTo(-18.9, -12);
@@ -283,6 +317,10 @@ function topHat(ctx: Ctx, x: number, y: number, rot: number, s = 1) {
   }, { fill: '#b01c32', ink: 2, shadow: '#741126', shadowOffset: [-3, -1.2] });
   shape(ctx, (c) => roundRectPath(c, 5, -11.4, 8, 9, 1.6), { fill: K_GOLD, ink: 1.8, shadow: K_GOLD_SH, shadowOffset: [-1, -1] });
   shape(ctx, (c) => roundRectPath(c, 7.4, -9, 3.2, 4.2, 0.8), { fill: '#b01c32', ink: 0, shadow: 'none' });
+  line(ctx,[[-12,-11],[-3,-9.6],[2,-9.6]],1.35,'#fe8c63',true);
+  ball(ctx,-14,-9,5.8,'#ff4325','#bd1726',1.8);
+  flat(ctx,c=>starPath(c,-14,-14,4.6,1.9,5),'#84bb35',.87);
+  flashPoint(ctx, 5.2,-11.1,2.3);
   // brim front lip
   shape(ctx, (c) => {
     c.moveTo(-31, 0);
@@ -341,10 +379,24 @@ function drawKetchup(ctx: Ctx, f: number, pose: Pose) {
     hoseArm(ctx, [[-42, -12], [-62 - s * 1.2, -4], [-50, 10]]);
   }
 
+  // Wine-coloured tails fan out under the glass on the wind-up.
+  for (const side of [-1,1]) {
+    const lift = wind ? 12 : atk ? 20 : 2 + s * 4 * side;
+    const dx = wind ? 60 : atk ? 63 : 53;
+    shape(ctx,c => {
+      c.moveTo(21*side,-32);
+      c.bezierCurveTo(45*side,-30,42*side,16-lift,dx*side,31-lift);
+      c.quadraticCurveTo(41*side,33-lift*.58,34*side,38);
+      c.lineTo(22*side,14);
+      c.closePath();
+    },{fill:'#85203a', shadow:'#551931', ink:2.5,shadowOffset:[-side*4,-4]});
+    line(ctx,[[side*(dx-5),28-lift],[41*side,28-lift*.45],[35*side,34]],2.6,K_GOLD,true);
+  }
+
   // --- bottle body + bottom drip
   const bd = idle ? 5 + ((f % 4) * 2.6) : wind ? 4 : 9;
   group(ctx, [
-    { build: ketchupBottle, style: { fill: K_RED, shadow: K_RED_SH, shadowOffset: [-8, -6], gloss: [{ x: -30, y: -12, rx: 4.4, ry: 18, rot: 0.08, alpha: 0.5 }, { x: -24, y: -38, rx: 4, ry: 2.4, rot: -0.6, alpha: 0.8 }, { x: -33, y: 14, rx: 1.8, ry: 5, rot: 0.1, alpha: 0.4 }] } },
+    { build: ketchupBottle, style: { fill: volume(ctx, -8, -20, 66, '#ee382b', .27), shadow: K_RED_SH, shadowOffset: [-8, -6], gloss: [{ x: -30, y: -12, rx: 4.4, ry: 18, rot: 0.08, alpha: 0.5 }, { x: -24, y: -38, rx: 4, ry: 2.4, rot: -0.6, alpha: 0.8 }, { x: -33, y: 14, rx: 1.8, ry: 5, rot: 0.1, alpha: 0.4 }] } },
     { build: (c) => dripPath(c, -20, 36, 8, bd, 3.6), style: { fill: K_SAUCE, shadow: 'none' } },
   ], BI);
   if (idle && f === 3) shape(ctx, (c) => dropPath(c, -20, 50, 2.6), { fill: K_SAUCE, ink: 1.8, shadow: 'none' });
@@ -353,6 +405,18 @@ function drawKetchup(ctx: Ctx, f: number, pose: Pose) {
     line(ctx, [[44, -6], [45, 14], [41, 30]], 2.2, '#ff7d6b', true, 0.55);
   });
 
+  // Gilt passementerie runs from each shoulder to the central crest.
+  for (const side of [-1,1]) {
+    const knot: Pt = [36*side,-24];
+    inkLine(ctx,[knot,[33*side,-6],[17*side,5]],2.9,'#a94e12',true,1.35);
+    line(ctx,[knot,[32*side,-8],[17*side,4]],1.7,'#ffda56',true);
+    for(let i=0;i<5;i++){
+      const t=i*.20;
+      ball(ctx,side*(36-16*t*t),-23+t*31,2.1,K_GOLD,K_GOLD_SH,.78,.65);
+    }
+    ball(ctx,knot[0],knot[1],4.4,K_GOLD,K_GOLD_SH,1.5);
+    for (const y of [10,21]) ball(ctx, side*(y===10?30:28),y,2.3,'#ffdb69','#b47a2c',1);
+  }
   // --- heraldic label: cream shield, tomato with a little crown, laurels
   const shield = (c: Ctx) => {
     c.moveTo(-21, -1);
@@ -466,6 +530,7 @@ function drawKetchup(ctx: Ctx, f: number, pose: Pose) {
     ctx.restore();
     glint(ctx, mx - 4.4, my - 4.6, 3, 1.2, -0.7, 0.85);
     glint(ctx, mx + 3.6, my + 5, 1.2, 0.6, -0.7, 0.6);
+    flashPoint(ctx, mx+7.5, my-8.6, atk ? 6 : 2.8 + s*1.9);
   }
 
   // --- collar: white flip-top cap + black bow tie, drips oozing from under the hat
@@ -503,7 +568,7 @@ function drawKetchup(ctx: Ctx, f: number, pose: Pose) {
 
   // --- top hat (pops off on the attack)
   const hatLift = wind ? -4 + (f % 2) : atk ? -14 : 0.8 * Math.max(0, -c4);
-  const hatTilt = wind ? 0.02 : atk ? -0.55 : 0.08 + s * 0.02;
+  const hatTilt = wind ? 0.02 : atk ? -0.55 : 0.08 + s * 0.057;
   const topY = 32 - (38 + 76) * (wind ? 0.89 : atk ? 1.07 : 1 - 0.016 * c4);
   if (atk) {
     // SPLURT: ketchup jet from the nozzle
@@ -536,16 +601,19 @@ function drawKetchup(ctx: Ctx, f: number, pose: Pose) {
     // cane thrust forward: "Charge!"
     hoseArm(ctx, [[40, -18], [56, -22], [64, -32]]);
     inkLine(ctx, [[58, -24], [70, -50]], 3.6, '#2a2230', false, 2.2);
-    ball(ctx, 60, -28, 5, K_GOLD, K_GOLD_SH, 2.2, 0.8);
+    ball(ctx, 59, -23, 5, K_GOLD, K_GOLD_SH, 2.2, 0.8);
     glove(ctx, 64, -32, 7, -0.6);
   } else {
-    const tap = f === 1 ? 4 : f === 2 ? 1.5 : 0;
+    const tap = f === 1 ? 7 : f === 2 ? 2 : 0;
     const hx = 58, hy = 2 - tap;
     hoseArm(ctx, [[41, -18], [58 + s, -12], [hx, hy]]);
     inkLine(ctx, [[hx + 2, hy - 2], [hx + 7.4, 44 - tap]], 3.6, '#2a2230', false, 2.2);
     line(ctx, [[hx + 1.2, hy], [hx + 6, 38 - tap]], 1, '#6a5a76', false, 0.8);
     shape(ctx, (c) => roundRectPath(c, hx + 4.8, 38.6 - tap, 5.4, 6.4, 1.6), { fill: '#e8e4dc', ink: 2, shadow: 'none' });
-    ball(ctx, hx + 1.6, hy - 4, 5, K_GOLD, K_GOLD_SH, 2.2, 0.8);
+    line(ctx, [[hx+2.6,hy+11],[hx+3,hy+13.8]],4,K_GOLD);
+    inkLine(ctx, [[hx+1, hy-12],[hx+1.6,hy-2]], 4, K_GOLD_SH, false, 1.8);
+    ball(ctx, hx+1.2, hy-11.6, 6, K_GOLD, K_GOLD_SH, 2, 0.9);
+    flat(ctx, c=>starPath(c, hx+1.2, hy-16, 5.4, 2.4, 5), '#86a82a',1.1);
     glove(ctx, hx, hy, 6.8, 0.2);
   }
 }
@@ -644,6 +712,13 @@ function crownLid(ctx: Ctx, x: number, y: number, rot: number) {
     }, { fill: A_GOLD, ink: 2.6, shadow: A_GOLD_SH, shadowOffset: [-2.4, -1], gloss: [{ x: px - 2.6, y: py - hgt * 0.4, rx: 1.2, ry: 4, alpha: 0.5, color: A_GOLD_HI }] });
     ball(ctx, px, py - hgt - 1.4, big ? 3.4 : 2.6, '#fbf4e6', '#cfc4b0', 1.8, 0.85);
   }
+  // Stones sunk into the crimped lid. Highlights follow the faceted tops.
+  for(const [x,y,tone] of [[-30,-6,'#108173'],[-14,-3,'#493893'],[20,-4,'#0e8a7a'],[32,-6,'#7644a0']] as [number,number,string][]) {
+    shape(ctx,c=>polyPath(c,[[x-3.5,y],[x,y-3.7],[x+3.5,y],[x,y+3.8]]),
+      {fill:tone,ink:1.3,shadowOffset:[-.9,-1]});
+    glint(ctx,x-.7,y-.9,1.1,.7);
+  }
+  flashPoint(ctx, -19,-16,3.8);
   // ruby on the band
   shape(ctx, (c) => {
     c.moveTo(4, -9);
@@ -704,7 +779,7 @@ function drawAlfredo(ctx: Ctx, f: number, pose: Pose) {
     ctx.fill();
     ctx.beginPath();
     sauce(ctx);
-    ctx.fillStyle = A_SAUCE;
+    ctx.fillStyle = vgrad(ctx, -27, 55, [[0,A_SAUCE_HI],[.53,A_SAUCE],[1,'#edc675']]);
     ctx.fill();
     // body shading: darker toward the bottom/right (inside the jar)
     const g = ctx.createLinearGradient(-50, 0, 56, 30);
@@ -724,6 +799,17 @@ function drawAlfredo(ctx: Ctx, f: number, pose: Pose) {
     ctx.fillStyle = A_SAUCE_HI;
     ctx.fill();
     line(ctx, Array.from({ length: 31 }, (_, i) => { const x = -60 + i * 4; return [x, surf(x) + 5 + Math.cos(x * 0.05) * 2] as Pt; }), 1.8, A_SAUCE_SH, false, 0.9);
+    // Thick pressed foot, fluted glass and tiny flecks in the sauce.
+    ctx.save();
+    ctx.fillStyle='rgba(137,201,195,.37)';
+    ctx.fillRect(-57,44,114,11);
+    line(ctx,[[-54,40],[-18,45],[20,45],[54,40]],3.1,'#8a6c45',true,.65);
+    line(ctx,[[-54,43],[-17,47],[18,47],[54,43]],2.2,'#ffffe4',true);
+    for(let i=-6;i<=6;i++){
+      const x=i*7;
+      line(ctx,[[x,46-x*x*.002],[x,50-x*x*.001]],1.6,'#6b583e',false,.57);
+    }
+    ctx.restore();
     // pepper + parsley flecks
     speckle(ctx, 0, 22, 50, 26, 40, '#3a2d26', 0.7, 41, 0.75);
     speckle(ctx, 0, 22, 50, 26, 18, '#5c9a3e', 0.8, 43, 0.8);
@@ -784,6 +870,11 @@ function drawAlfredo(ctx: Ctx, f: number, pose: Pose) {
     ellipsePath(ctx, -40, -42, 7, 2.4, -0.25);
     ellipsePath(ctx, 44, 40, 3, 1.4, -0.9);
     ctx.fill();
+    for (const sign of [-1,1]) {
+      line(ctx,[[sign*44,-43],[sign*49,-24],[sign*50,18],[sign*45,40]], 4.5, '#a99864', true, .4);
+      line(ctx,[[sign*43,-43],[sign*47,-24],[sign*48,19],[sign*43,39]], 1.8, '#fffeeb', true,.85);
+    }
+    flashPoint(ctx,-42,7+s*4,4+1.6*c4);
     // glass thickness: pale rim just inside the outline
     ctx.beginPath();
     alfredoJar(ctx);
@@ -885,7 +976,27 @@ function cowLeg(ctx: Ctx, hip: Pt, foot: Pt, patch: boolean) {
   line(ctx, [[foot[0] + 0.6, foot[1] - 3.4], [foot[0] + 0.6, foot[1] + 3]], 1.4, '#1f1a22');
 }
 
-function drawPanna(ctx: Ctx, f: number, pose: Pose) {
+/** A gold clapper on a short leather collar swings against the printed pasture. */
+function cowbell(ctx: Ctx, x: number, y: number, angle: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  inkLine(ctx, [[0,-3],[0,9]],5.2,'#ac3128',false,1.8);
+  shape(ctx, c=>roundRectPath(c,-3,3,6,6,2), {fill:'#ffc441',ink:1.55,shadowOffset:[0,-2]});
+  ball(ctx,0,20,3.8,'#ffc844','#ac5e18',1.8,.7);
+  const gold = vgrad(ctx,7,21,[[0,'#ffec89'],[.56,'#ffa42c'],[1,'#c6751c']]);
+  shape(ctx,c=>{
+    c.moveTo(-10,19);
+    c.bezierCurveTo(-6,13,-9,6.6,0,6.6);
+    c.bezierCurveTo(9,6.6,6,13,10,19);
+    c.closePath();
+  },{fill:gold,ink:1.95,shadow:'#d06617',shadowOffset:[-3,-1]});
+  shape(ctx,c=>roundRectPath(c,-11,17,22,4,1.8),{fill:'#ffd152',ink:1.36,shadowOffset:[0,-1]});
+  glint(ctx,-3.6,12.7,1.95,1.06,-.95);
+  ctx.restore();
+}
+
+function drawPanna(ctx: Ctx, f: number, pose: Pose, reversePrint = false) {
   const ph = (f / 4) * TAU;
   const s = Math.sin(ph), c4 = Math.cos(ph);
   const wind = pose === 'windup', atk = pose === 'attack';
@@ -947,6 +1058,12 @@ function drawPanna(ctx: Ctx, f: number, pose: Pose) {
       const y0 = T + 10 + k * 30;
       line(ctx, [[R, y0 + 10], [R + 8, y0 + 2], [R + 16, y0 + 6], [R + 30, y0 - 6]], 3, '#5d9fe6', true, 0.55);
     }
+    ctx.save();
+    ctx.transform(1,-.38,0,1,R+6,T+47);
+    flat(ctx,c=>roundRectPath(c,0,0,17,42,1.4),'#c3d9ec',1.25,P_BLUE_DK);
+    for(let i=0;i<6;i++)line(ctx,[[2,3+i*3],[i%3===0?10:14,3+i*3]], i?1.1:2.1,P_BLUE_DK);
+    for(let i=0;i<9;i++)line(ctx,[[2+i*1.6,24],[2+i*1.6,i%2?38:36]], i%3?.77:1.5,'#1c355d');
+    ctx.restore();
     ctx.fillStyle = 'rgba(255,255,255,0.18)';
     ctx.beginPath();
     roundRectPath(ctx, R + 3, T - 6, 4, 120, 2);
@@ -971,8 +1088,13 @@ function drawPanna(ctx: Ctx, f: number, pose: Pose) {
   clipped(ctx, front, () => {
     ctx.fillStyle = P_BLUE;
     ctx.fillRect(L - 20, T - 20, 140, 46);
-    ctx.fillStyle = P_SKY;
+    ctx.fillStyle = vgrad(ctx, T + 26, B - 34, [[0,'#92d3f0'],[1,P_SKY]]);
     ctx.fillRect(L - 20, T + 26, 140, 110);
+    // Alpine scenery wraps around the cow. Let the far hill show through.
+    for(const [x,y] of [[-51,-33],[19,-32],[31,-29]]) {
+      flat(ctx,c=>polyPath(c,[[x-24,0],[x,y],[x+24,0]]),'#6794c2',0);
+      flat(ctx,c=>polyPath(c,[[x-8,y+12],[x,y],[x+8,y+12],[x+2,y+9],[x-3,y+13],[x-5,y+9]]),'#fcf9e8',0);
+    }
     ctx.fillStyle = '#7cc35a';
     ctx.beginPath();
     ctx.moveTo(L - 20, B - 32);
@@ -982,6 +1104,15 @@ function drawPanna(ctx: Ctx, f: number, pose: Pose) {
     ctx.lineTo(L - 20, B + 20);
     ctx.closePath();
     ctx.fill();
+    for (const [x,y] of [[-46,-4],[-39,1],[9,-4],[17,-3],[26,1]]) {
+      for (let j=0;j<2;j++) {
+        const yy = y-j*4.5;
+        flat(ctx,c=>polyPath(c,[[x-4+j,yy],[x,yy-9],[x+4-j,yy]]), j?'#267853':'#1f654d',0);
+      }
+    }
+    for (const [x,y] of [[-50,7],[-34,2],[-29,6],[9,4],[22,3]]) {
+      flat(ctx,c=>starPath(c,x,y,2.4,.85,5),'#fffceb',0);
+    }
     ctx.fillStyle = P_BLUE;
     ctx.beginPath();
     ctx.moveTo(L - 20, B - 18);
@@ -1003,10 +1134,20 @@ function drawPanna(ctx: Ctx, f: number, pose: Pose) {
   });
   line(ctx, [[L + rr, T], [R - rr, T]], 2.4, INK);
   line(ctx, [[R, T + rr], [R + b * 0.5, (T + B) / 2], [R, B - rr]], 2.4, INK, true);
+  ctx.save();
+  if (reversePrint) {
+    // Reflect just the lettering about its centre. The renderer reverses
+    // the whole carton (including the spout and its cream) a second time.
+    ctx.translate(2 * -41 + 5 * 14.4 * .74 + 4 * 3.4, 0);
+    ctx.scale(-1,1);
+  }
   blockText(ctx, 'PANNA', -41, T + 5, 14.4, 3.4, '#ffffff', P_BLUE_DK, idle ? [0.05 * s, -0.04, 0.05 * c4, -0.05 * s, 0.04] : [0.08, -0.08, 0.06, -0.08, 0.1]);
+
+  ctx.restore();
 
   // --- the angry cow on the label
   const cx = -12, cy = -38;
+  cowbell(ctx, cx, cy + 22, idle ? s * .32 : atk ? .66 : -.43);
   for (const sgn of [-1, 1]) {
     shape(ctx, (c) => {
       c.moveTo(cx + sgn * 18, cy - 20);
@@ -1047,6 +1188,15 @@ function drawPanna(ctx: Ctx, f: number, pose: Pose) {
   brow(ctx, cx - 11, cy - 21, 14, 0.42, 4.2);
   brow(ctx, cx + 12, cy - 22, 14, -0.42, 4.2);
 
+  // Whipped cowlick, with two pinpoints of light on the horns.
+  shape(ctx,c=>{
+    c.moveTo(cx-7,cy-27);
+    c.bezierCurveTo(cx-4,cy-32,cx+3,cy-30,cx+6,cy-35);
+    c.bezierCurveTo(cx+11,cy-27,cx+5,cy-23,cx+1,cy-24);
+    c.lineTo(cx+2,cy-21);
+    c.quadraticCurveTo(cx-6,cy-21,cx-7,cy-27);
+  },{fill:P_CREAM,shadow:P_WHITE_SH,shadowOffset:[-2,-1],ink:1.75});
+  if(!wind)flashPoint(ctx,cx-28,cy-33,3+s);
   // --- spout cap on the top-left + cream dribbling down the left margin
   const capX = -34, capY = T - 7;
   const ooze = idle ? f * 3 : wind ? 10 : 4;
@@ -1131,6 +1281,39 @@ function pastaRing(ctx: Ctx, x: number, y: number, r: number, rot = 0) {
   glint(ctx, x - r * 0.5, y - r * 0.5, r * 0.22, r * 0.14, rot - 0.5, 0.8);
 }
 
+/** A closeable pair of tongs, hinged from a little concertina of tin. */
+function tinTongs(ctx: Ctx, side: number, swing: number, squeeze: number, pose: Pose) {
+  const high = pose === 'windup', out = pose === 'attack';
+  ctx.save();
+  ctx.scale(side, 1);
+  const x = high ? 58 : out ? 67 : 59 + 3*swing;
+  const y = high ? -32 : out ? -11 : 4 + 8*swing;
+  const pts: Pt[] = [[43,-6],[53,-10 + 3*swing],[x,y]];
+  inkLine(ctx,pts,7.6,'#6a768b',true,2.4);
+  line(ctx,pts,2.3,'#e1e4eb',true);
+  for (const [px,py] of pts.slice(0,2)) {
+    ball(ctx,px,py,6.6,'#adb5c2','#687785',1.8);
+    line(ctx,[[px-2,py+1],[px+2,py-1]],1.55,'#3b3e4c');
+  }
+  ctx.translate(x,y);
+  ctx.rotate(high ? Math.PI-.48 : out ? -.99 : -.29-.32*swing);
+  for(const sgn of [-1,1]){
+    ctx.save();
+    ctx.scale(sgn,1);
+    ctx.rotate(.3*squeeze);
+    shape(ctx,c=>{
+      c.moveTo(-2,3);
+      c.quadraticCurveTo(6,5,7,15);
+      c.bezierCurveTo(17,7,11,0,2,-3);
+      c.lineTo(-2,3);
+    },{fill:'#f56231',shadow:'#b22c27',shadowOffset:[-3,-2],ink:2.1});
+    line(ctx,[[6,2],[9,6],[9,9]],1.3,'#ffe47a',true);
+    ctx.restore();
+  }
+  ball(ctx,0,0,5,'#ffb733','#c14c1a',2);
+  ctx.restore();
+}
+
 function drawScatolone(ctx: Ctx, f: number, pose: Pose) {
   const ph = (f / 4) * TAU;
   const s = Math.sin(ph), c4 = Math.cos(ph);
@@ -1159,6 +1342,8 @@ function drawScatolone(ctx: Ctx, f: number, pose: Pose) {
   ctx.translate(0, BOT + RY);
   ctx.scale(sx, sy);
   ctx.translate(0, -(BOT + RY));
+
+  for (const side of [-1,1]) tinTongs(ctx, side, idle ? s * side : 0, idle ? c4*.68 : wind ? .88 : -.95, pose);
 
   // --- can body (metal)
   const body = (c: Ctx) => {
@@ -1202,6 +1387,12 @@ function drawScatolone(ctx: Ctx, f: number, pose: Pose) {
       ctx.strokeStyle = S_STRIPE;
       ctx.stroke();
     }
+    // Long rays and short bands follow the curve around the tin.
+    for(let i=0;i<16;i++) {
+      const px=RX*1.6*Math.cos(i*TAU/16), py=55*Math.sin(i*TAU/16);
+      flat(ctx,c=>polyPath(c,[[4,-1],[px,py],[px-py*.3,py+px*.26]]),'rgba(255,235,121,.54)',0);
+    }
+    line(ctx,[[-45,3],[-24,13],[5,15],[30,11],[46,2]],3.6,'#b52f20',true);
     const ey = (LT + LB) / 2 + 4;
     ctx.fillStyle = '#fff7e6';
     ctx.beginPath();
@@ -1346,6 +1537,19 @@ function drawScatolone(ctx: Ctx, f: number, pose: Pose) {
   ctx.save();
   ctx.translate(2, lidCY);
   ctx.rotate(lidRot);
+  // The hinged ring pull flicks back as the jaw opens. Its opening shows
+  // the changing light from the windows and ovens behind the boss.
+  ctx.save();
+  ctx.translate(-10,-lidRY+5);
+  ctx.rotate(wind ? .5 : atk ? -.73 : -.3 + s*.21);
+  const ring = (c: Ctx) => {
+    roundRectPath(c,-10,-24,20,30,9);
+    c.moveTo(6.6,-14);
+    c.ellipse(0,-14,6.6,6.3,0,0,-TAU,true);
+  };
+  shape(ctx,ring,{fill:metalGrad(ctx,-10,10),ink:2.25,shadow:'none'});
+  line(ctx,[[-7,-18],[-3,-21],[1,-22]],1.1,'#fffeef',true);
+  ctx.restore();
   for (let i = 0; i < 9; i++) {
     const a = Math.PI * (0.1 + (i / 8) * 0.8);
     const px = Math.cos(a) * (RX - 1), py = Math.sin(a) * lidRY;
@@ -1376,6 +1580,7 @@ function drawScatolone(ctx: Ctx, f: number, pose: Pose) {
     ellipsePath(ctx, -26, -lidRY * 0.52, 10, 3, -0.5);
     ctx.fill();
   });
+  flashPoint(ctx, -35, -lidRY*.54, 3.4 + (idle ? s*1.75 : 0));
   const er = Math.min(10.5, lidRY * 0.4);
   if (wind) {
     squeezeEye(ctx, -16, 0, er * 0.85, -1);
@@ -1425,6 +1630,42 @@ function drawScatolone(ctx: Ctx, f: number, pose: Pose) {
 const D_CRUST = '#de9c4a', D_CRUST_HI = '#f4cd85';
 const D_SAUCE = '#c8331f', D_SAUCE_SH = '#8f1f12';
 const D_CHEESE = '#f8d867', D_CHEESE_SH = '#d9a93a';
+
+/** A heavy wedge lags behind the pie and slaps down on impact. The
+ * attachment points at the rim stay put as three elastic strings stretch. */
+function cheesePull(ctx: Ctx, lift: number, sway: number) {
+  const x = 25 + sway, y = -44 - lift;
+  const color = '#ffdb69';
+  for (const [ox,anchor,base] of [[-16,6,-25],[2,24,-34],[15,37,-38]]) {
+    const bx = x + ox;
+    shape(ctx,c=>{
+      c.moveTo(bx-5,y-2);
+      c.bezierCurveTo(bx+1,y+14,anchor-4,base-5,anchor-6,base);
+      c.quadraticCurveTo(anchor,base+3,anchor+7,base);
+      c.bezierCurveTo(anchor,base-1,bx+4,y+12,bx+5,y-4);
+      c.closePath();
+    },{fill:color,ink:1.55,inkColor:'#703215',shadow:'#e89428',shadowOffset:[-1.6,-.5]});
+  }
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(-.08+sway*.02);
+  // A deep cross-section of crust, mozzarella and a thick layer of sauce.
+  shape(ctx,c=>polyPath(c,[[-25,3],[-25,-9],[20,-17],[29,-10],[30,-4],[-20,8]]),
+    {fill:D_CRUST,ink:2.6,shadow:'#bd6926',shadowOffset:[-1.2,-4]});
+  flat(ctx,c=>polyPath(c,[[-22,-4],[23,-12],[21,-5],[-21,4]]),color,1.3);
+  shape(ctx,c=>polyPath(c,[[-28,-5],[6,-23],[26,-20],[28,-11],[-25,-2]]),
+    {fill:'#de3921',ink:2,shadow:'#972215',shadowOffset:[0,-3]});
+  shape(ctx,c=>smoothPath(c,[[4,-22],[5,-26],[17,-26],[27,-22],[30,-13],[24,-10],[18,-17],[10,-20]]),
+    {fill:'#f0ab47',ink:2.25,shadow:'#b86725',shadowOffset:[-1.6,-3.3]});
+  for (const [tx,ty] of [[.5,-13],[16,-14],[-10,-9]]) {
+    shape(ctx,c=>ellipsePath(c,tx,ty,5.4,2.7,-.26),
+      {fill:'#ff6330',ink:.95,inkColor:'#791d15',shadow:'#bf231c',shadowOffset:[-1,-1.7]});
+    glint(ctx,tx-1,ty-1,2.4,.75,-.3,.73);
+  }
+  speckle(ctx, 15,-23,10,3.8,10,'#954819',1,21);
+  line(ctx,[[7,-23],[11,-24],[17,-23]],1.5,'#fff0ab',true);
+  ctx.restore();
+}
 
 function drawDeepDish(ctx: Ctx, f: number, pose: Pose) {
   const ph = (f / 4) * TAU;
@@ -1595,6 +1836,8 @@ function drawDeepDish(ctx: Ctx, f: number, pose: Pose) {
     if (b2 > 0) shape(ctx, (c) => circlePath(c, -40 + slosh, TY + 4, b2), { fill: D_CHEESE, ink: 1.2, inkColor: '#b9822a', shadow: 'none', gloss: [{ x: -41, y: TY + 3, rx: b2 * 0.35, ry: b2 * 0.22, alpha: 0.85 }] });
   });
 
+  if (!atk) cheesePull(ctx, wind ? 32 : 21 + 5*s, wind ? 4 : -3 * c4);
+
   // --- angry face on the crust wall (drawn after the top so the brows sit under the lip)
   const fyo = idle ? s * 0.8 : 0;
   const EY = 27;
@@ -1630,7 +1873,7 @@ function drawDeepDish(ctx: Ctx, f: number, pose: Pose) {
 
   // --- steam / splash
   if (idle || wind) {
-    for (const [x0, y0, k] of [[-30, -60, 0], [34, -66, 2]] as [number, number, number][]) {
+    for (const [x0, y0, k] of [[-38, -60, 0], [65, -54, 2]] as [number, number, number][]) {
       const t = ((idle ? f : 1) / 4 + k / 4) % 1;
       const rise = t * 14;
       const sway = Math.sin((t + k) * TAU) * 2.4;
@@ -1656,5 +1899,6 @@ function drawDeepDish(ctx: Ctx, f: number, pose: Pose) {
 registerBoss('ketchup', 150, 200, 75, 150, drawKetchup);
 registerBoss('alfredo', 170, 200, 85, 140, drawAlfredo);
 registerBoss('panna', 180, 220, 90, 160, drawPanna);
-registerBoss('scatolone', 170, 200, 85, 142, drawScatolone);
+registerBoss('panna.left', 180, 220, 90, 160, (c, f, pose) => drawPanna(c, f, pose, true));
+registerBoss('scatolone', 188, 223, 94, 165, drawScatolone);
 registerBoss('deepdish', 220, 200, 110, 122, drawDeepDish);

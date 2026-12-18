@@ -462,6 +462,8 @@ export class Renderer {
     const ctx = this.ctx;
     const def = e.def;
     let sid = def.sprite;
+    // Some packaging needs a counter-mirrored print when the actor turns.
+    if (e.boss && e.face < 0 && hasSprite(sid + '.left')) sid += '.left';
     let frame = e.boss ? Math.floor(this.t * 7 + e.id) & 3 : Math.floor(e.anim) & 3;
     // behaviour-specific key frames (the art has poses for these)
     if (def.behavior === 'charger') {
