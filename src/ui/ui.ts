@@ -3,7 +3,7 @@
  * pause, results, pantry shop, collection, settings, credits.
  */
 import { h, img, Nav } from './dom';
-import { jukebox } from './jukebox';
+import { jukebox, type Shelf } from './jukebox';
 import { pauseBook } from './pause';
 import { basketCards, choiceCard } from './rewards';
 import { reportSheet } from './results';
@@ -13,10 +13,11 @@ import { kitchenPage } from './kitchen';
 import { crimePage } from './dossier';
 import { chefPortrait } from './brigata';
 import { ENCOUNTERS } from '../game/bosses/encounters';
-import { dishPainting, glyph, portrait, rivalPainting, wordmark } from './art';
+import { dishPainting, glyph, portrait, recordPainting, rivalPainting, wordmark } from './art';
 import { credits } from './credits';
 import { spriteURL, spriteIconURL, hasSprite } from '../gfx/sprites';
 import { audio } from '../audio/audio';
+import { MUSIC_PIECES } from '../audio/musiccredits';
 import { WEAPONS } from '../game/weapons';
 import { PASSIVES, POWERUPS, CHARACTERS, NONNA_INTRO, powerupCost, charById } from '../game/passives';
 import { ENEMIES, REGULAR_ENEMY_IDS, BOSS_IDS } from '../game/enemies';
@@ -137,7 +138,7 @@ export class UI {
 
   // ------------------------------------------------------------------ infra
 
-  private show(el: HTMLElement, name: string, onBack: (() => void) | null = null) {
+  private show(el: HTMLElement, name: string, onBack: (() => void) | null = null, focusFirst = true) {
     this.screen?.remove();
     this.overlay?.remove();
     this.overlay = null;
@@ -148,7 +149,7 @@ export class UI {
     this.root.classList.toggle('at-table', name !== 'title' && name !== 'loading' && name !== 'finale');
     this.current = name;
     this.root.appendChild(el);
-    this.nav.setRoot(el, onBack);
+    this.nav.setRoot(el, onBack, focusFirst);
   }
 
   private showOverlay(el: HTMLElement, name: string, onBack: (() => void) | null = null) {
@@ -542,10 +543,10 @@ export class UI {
     if (audio.supported && !audio.ready && this.app.input.device === 'gamepad') this.soundHint();
   }
 
-  showJukebox(back: () => void = () => this.showTitle(), first = 0) {
-    const settings = (i: number) => this.showSettings(() => this.showJukebox(back, i));
+  showJukebox(back: () => void = () => this.showTitle(), first = 0, shelf: Shelf = 'All') {
+    const settings = (i: number, group: Shelf) => this.showSettings(() => this.showJukebox(back, i, group));
     const { music, master } = this.app.save.settings;
-    const player = jukebox(back, !music || !master, settings, first);
+    const player = jukebox(back, !music || !master, settings, first, shelf);
     this.show(player.screen, 'music', back);
     this.revealFocus();
     this.updateRecord = player.update;
@@ -1743,10 +1744,15 @@ export class UI {
         if (detail.dataset.enemy === id) return;
         detail.dataset.enemy = id;
         const known = seen.has('e:' + id);
-        detail.replaceChildren(crimePage(ENEMIES[id], known, s.kills[id] ?? 0, ids.indexOf(id), dish => {
+        const entry = crimePage(ENEMIES[id], known, s.kills[id] ?? 0, ids.indexOf(id), dish => {
           audio.sfx('ui_click');
           this.showCollection('recipes', dish, { tab: 'crimes', focus: id });
-        }));
+        });
+        if (known && ENEMIES[id].boss) {
+          const song = this.bookSong(id);
+          if (song) entry.append(song);
+        }
+        detail.replaceChildren(entry);
         detail.scrollTop = 0;
         this.nav.refresh();
       };
@@ -1889,6 +1895,36 @@ export class UI {
     audio.playMusic('menu');
   }
 
+  /** Keep the page itself, including the selected entry, its scroll position
+   * and the route back to the original recipe, while a record is playing. */
+  private bookSong(id: string) {
+    const index = MUSIC_PIECES.findIndex(p => p.dish === id || p.rival === id);
+    if (index < 0) return null;
+    const track = MUSIC_PIECES[index];
+    const button = h('button', { type: 'button', class: 'book-song', 'data-nav': '', 'data-song': track.id,
+      'aria-label': 'Open ' + track.piece + ' in the music player' },
+      recordPainting(track),
+      h('span', {}, h('small', {}, track.rival ? 'Boss theme' : 'Recipe theme', ' · ', track.note ?? track.composer),
+        h('b', {}, track.piece)),
+      glyph('music'));
+    button.addEventListener('click', () => {
+      const book = this.screen;
+      if (!book) return;
+      const back = this.nav.onBack;
+      const offsets = Array.from(book.querySelectorAll<HTMLElement>('.panel-body,.coll-list,.coll-detail'),
+        el => ({ el, top: el.scrollTop, left: el.scrollLeft }));
+      audio.sfx('ui_click');
+      this.showJukebox(() => {
+        audio.playMusic('menu');
+        this.show(book, 'collection', back, false);
+        for (const { el, top, left } of offsets) el.scrollTo({ top, left, behavior: 'instant' });
+        this.nav.focus(button, false, false);
+        this.revealFocus();
+      }, index, track.rival ? 'Rivals' : 'Recipes');
+    });
+    return button;
+  }
+
   private prep = new Map<string, Set<string>>();
 
   /** Open the same sheet from an order, a win or a loss. Keep the underlying
@@ -1992,6 +2028,7 @@ export class UI {
         h('h5', {}, 'In the kitchen'),
         h('ol', {}, batch.steps.map(step => h('li', { 'data-nav': '' }, step))),
         h('div', { class: 'rc-guides' }, batch.sources.map(src => link(src, src.name + ' ↗', true)))),
+      this.bookSong(r.id),
       sec('Gli intrusi', 'Why they’re here'),
       r.intruders.map((i) => this.intruderRow(i, r)),
       this.extrasRow(r),

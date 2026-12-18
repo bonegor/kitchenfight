@@ -567,8 +567,48 @@ async function creditsAndMusic() {
   await page.locator('[data-piece=mare].focus').waitFor();
   await page.keyboard.press('Escape');
   await screen('title');
+
+  // Change the book selection before listening. Back must restore the
+  // selected card, not the one that was open when we entered the book.
+  await page.evaluate(() => {
+    const { save, ui } = window.__kf;
+    save.seen.push('e:b_panna', 'e:b_ketchup');
+    ui.showCollection('crimes', 'b_panna');
+  });
+  await page.locator('.coll-item[aria-label="Il Barone del Ketchup"]').click();
+  await page.locator('.book-song[data-song=b_ketchup]').click();
+  await screen('music');
+  await page.locator('[data-shelf=Rivals][aria-pressed=true]').waitFor();
+  await page.locator('.track[data-id=b_ketchup][aria-pressed=true]').waitFor();
+  if (live) await page.waitForFunction(() => window.__kfSampler.status().playing === 'b_ketchup');
+  const visible = page.locator('.track:visible');
+  assert.equal(await visible.count(), 19);
+  for (const [shelf, count] of [['All', 42], ['Classics', 10], ['Recipes', 14]]) {
+    await page.locator('[data-shelf=' + shelf + ']').click();
+    assert.equal(await visible.count(), count);
+  }
+  assert.equal(await page.locator('.now-playing h3').innerText(), 'La marcia del Barone');
+  await page.locator('[aria-label="Next track"]').click();
+  await page.locator('.track[data-id=pomodoro][aria-pressed=true]').waitFor();
+  await page.locator('[aria-label="Previous track"]').click();
+  await page.locator('.track[data-id=dolci][aria-pressed=true]').waitFor();
+  await page.locator('[data-shelf=Rivals]').click();
+  if (live) await page.locator('.autoplay').click();
+  else await page.locator('[aria-label="Next track"]').click();
+  await page.locator('.track[data-id=boss][aria-pressed=true]').waitFor();
+  await page.keyboard.press('Escape');
+  await screen('collection');
+  await page.locator('.book-song[data-song=b_ketchup].focus').waitFor();
+  await page.locator('.foe-page .dish-chip').first().click();
+  await page.locator('.book-song[data-song=pomodoro]').click();
+  await screen('music');
+  await page.locator('[data-shelf=Recipes][aria-pressed=true]').waitFor();
+  await page.locator('.track[data-id=pomodoro][aria-pressed=true]').waitFor();
+  await page.keyboard.press('Escape');
+  await screen('collection');
+  await page.locator('.book-song[data-song=pomodoro].focus').waitFor();
   await close();
-  console.log('Music · credits, sources, WAV and return passed · ' + (live ? 'live playback and settings passed' : 'no Web Audio · synthesized export passed'));
+  console.log('Music · credits, sources, WAV, playlists, book links and return passed · ' + (live ? 'live playback and settings passed' : 'no Web Audio · synthesized export passed'));
 }
 
 async function oldSave() {
