@@ -8,6 +8,7 @@ import { getSprite, drawSprite, getTinted, getTintedSparingGreen, hasSprite, dra
 import { TAU, clamp } from '../core/math';
 import { rgba, roundRectPath } from '../gfx/painter';
 import { lightMap, paintLight } from '../gfx/daylight';
+import { HEARTH_RADIUS } from '../gfx/art/auras';
 import { gestureFrame } from '../gfx/art/gestures';
 import type { Input } from '../core/input';
 
@@ -776,6 +777,28 @@ export class Renderer {
       return;
     }
     ctx.drawImage(this.chefMark, p.x - 31, p.y + 3, 62, 24);
+    if (p.slowT > 0) {
+      // The pot, syrup and spilled sauces all impede movement. Keep this
+      // visible under the feet and independent of the cause or floor tint.
+      const y = p.y + (run.fx.shakeEnabled ? 1.5 * Math.sin(this.t * 7) : 0);
+      ctx.beginPath();
+      for (let side = -1; side <= 1; side += 2) {
+        const x = p.x + side * 27;
+        for (let j = 0; j < 2; j++) {
+          const top = y + j * 6;
+          ctx.moveTo(x - 4.5, top);
+          ctx.lineTo(x, top + 3);
+          ctx.lineTo(x + 4.5, top);
+        }
+      }
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#283b60';
+      ctx.stroke();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#9bfbff';
+      ctx.stroke();
+    }
     ctx.globalAlpha = alpha;
     drawSpriteCanvas(ctx, s, s.frames[frame % s.frames.length], p.x, p.y + bob, face, 1 + breathe, tilt);
     if (p.hurtT > 0 && run.fx.flashesEnabled) {
@@ -1006,42 +1029,36 @@ export class Renderer {
     const ctx = this.ctx;
     const p = run.player;
     for (const w of run.weapons) {
-      if ((w.def.id === 'forno' || w.def.id === 'forno_legna') && w.state.r) {
-        const r = w.state.r as number;
-        const pulse = (w.state.pulse as number) || 0;
-        const evo = w.def.id === 'forno_legna';
-        const g = ctx.createRadialGradient(p.x, p.y - 6, r * 0.2, p.x, p.y - 6, r);
-        g.addColorStop(0, `rgba(255,${evo ? 120 : 150},40,0)`);
-        g.addColorStop(0.75, `rgba(255,${evo ? 110 : 140},40,${0.1 + pulse * 0.12})`);
-        g.addColorStop(1, `rgba(255,${evo ? 80 : 120},30,${0.28 + pulse * 0.2})`);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y - 6, r, r * 0.82, 0, 0, TAU);
-        ctx.fill();
-        ctx.strokeStyle = `rgba(255,${evo ? 150 : 190},90,${0.45 + pulse * 0.4})`;
-        ctx.lineWidth = 2 + pulse * 3;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y - 6, r, r * 0.82, 0, 0, TAU);
-        ctx.stroke();
-        if (Math.random() < 0.5) {
-          const a = Math.random() * TAU;
-          run.fx.burst(p.x + Math.cos(a) * r * 0.9, p.y - 6 + Math.sin(a) * r * 0.75, 1, { colors: evo ? ['#ffd34d', '#ff5a1f'] : ['#ffb02e', '#ff7b2e'], speed: 20, size: 2.4, life: 0.6, additive: true, angle: -Math.PI / 2, spread: 0.4, layer: 0 });
+      const evo = w.def.id === 'forno_legna';
+      if ((!evo && w.def.id !== 'forno') || !w.state.r) continue;
+      const r = w.state.r as number;
+      const pulse = run.fx.flashesEnabled ? (w.state.pulse as number) || 0 : 0.4;
+      const sc = r / HEARTH_RADIUS;
+      ctx.globalAlpha = (evo ? 0.65 : 0.55) + pulse * 0.22;
+      drawSprite(ctx, evo ? 'fx.woodoven' : 'fx.oven', 0, p.x, p.y, sc, sc);
+      if (evo && this.quality === 'high') {
+        // Each lick has a fixed hearth position and a different phase.
+        // No camera jitter, particles, or per-frame randomness.
+        const t = run.fx.shakeEnabled ? this.t : 0;
+        for (let i = 0; i < 9; i++) {
+          const a = i * (TAU / 9) + 0.28;
+          const s = (0.53 + 0.15 * Math.sin(t * 5 + i * 2.4) + pulse * 0.15) * Math.min(sc, 1.28);
+          ctx.globalAlpha = 0.78;
+          drawSprite(ctx, 'fx.flame', Math.floor(t * 9) + i, p.x + Math.cos(a) * r * 0.94, p.y + Math.sin(a) * r * 0.94 - s * 9, s, s);
         }
       }
+      ctx.globalAlpha = 1;
     }
-    // enemy auras (cold pot)
+    // Both slow the chef on entry. The outer line is the actual distance
+    // test, with icicles for the cold pot and syrup bubbles for the bottle.
     for (const e of run.enemies) {
-      if (!e.alive || e.def.behavior !== 'aura') continue;
-      if (!run.onScreen(e.x, e.y, 120)) continue;
+      if (!e.alive || e.def.behavior !== 'aura' || !run.onScreen(e.x, e.y, 120)) continue;
       const r = e.def.params?.r ?? 95;
-      ctx.fillStyle = 'rgba(160,215,255,0.13)';
-      ctx.strokeStyle = 'rgba(190,230,255,0.45)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.ellipse(e.x, e.y + 4, r, r * 0.8, 0, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
+      const active = (p.x - e.x) ** 2 + (p.y - e.y) ** 2 < r * r;
+      ctx.globalAlpha = active ? 0.96 : 0.63;
+      drawSprite(ctx, e.def.id === 'conservante' ? 'fx.syrup' : 'fx.chill', 0, e.x, e.y, r / HEARTH_RADIUS, r / HEARTH_RADIUS);
     }
+    ctx.globalAlpha = 1;
   }
 
   private drawProjectile(run: Run, p: Projectile) {
