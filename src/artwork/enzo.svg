@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 128 128">
+  <title>Chef Enzo</title>
+  <rect x="1" y="1" width="126" height="126" rx="33" fill="#087065"/>
+  <path fill="#04444a" d="M75 5q41 0 52 38v54q0 30-32 30H52L9 84Z"/>
+  <g stroke="#351c19" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+    <path fill="#f54227" d="M51 106Q18 89 9 111l14-1-9 10q20 4 35-6 28 20 57-3l-15-13Z"/>
+    <path fill="#5a3023" d="M20 46c1 15-4 18-11 13q0 14 15 13l6 21 63 2 12-24q14 1 14-13c-11 8-13-3-13-15Z"/>
+    <path fill="#ffb476" d="M29 70C5 55 6 96 33 91c11 33 61 31 66 0 24 5 28-37 0-22q-5-36-35-36T29 70Z"/>
+    <path fill="#de6950" d="M98 68q-7 32-32 39l-27-6c17 23 54 15 60-10q14 5 17-11-7 8-17 1Z" stroke="none"/>
+    <path fill="#fffdf3" d="M30 55 27 44C-9 37 15-3 40 14c9-14 37-14 46 0 32-17 46 25 15 30l-3 11q-33-10-68 0Z"/>
+    <path fill="#edc498" d="M20 35q22 5 29 1L41 21l17 15h13l10-17-2 15q25 5 34-6-4 11-16 12l-2 11Q62 42 32 51l-2-10Z" stroke="none"/>
+    <path fill="none" stroke-width="3.5" d="M28 42q34-10 72 0"/>
+    <path stroke="#03945a" d="m38 42 1 6"/>
+    <path stroke="#fff9e4" d="m43 41 1 6"/>
+    <path stroke="#f43726" d="m48 40 1 6"/>
+    <path stroke-width="7" d="m39 60 15 5m34-5-14 5"/>
+    <g fill="#321918" stroke="none">
+      <ellipse cx="49" cy="72" rx="5.6" ry="8"/>
+      <ellipse cx="79" cy="72" rx="5.6" ry="8"/>
+    </g>
+    <g fill="#fffdf3" stroke="none">
+      <circle cx="47" cy="69" r="2.1"/>
+      <circle cx="77" cy="69" r="2.1"/>
+    </g>
+    <path fill="#fffdf3" stroke-width="3" d="M45 95q19 24 39-2Z"/>
+    <path fill="#46251f" d="M64 82c-17-14-29 17-39-5-6 29 23 25 39 15 16 11 47 12 39-15-8 22-25-10-39 5Z"/>
+    <ellipse cx="64" cy="81" rx="13" ry="9.5" fill="#ff643c" stroke-width="4"/>
+    <ellipse cx="60" cy="78" rx="4" ry="2.3" fill="#ffe1ad" stroke="none"/>
+  </g>
+</svg>

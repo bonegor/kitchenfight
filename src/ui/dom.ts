@@ -74,7 +74,15 @@ export class Nav {
   };
 
   /** A press without a move before it (the content was scrolled under the pointer) focuses too. */
-  private onPointerDown = (e: MouseEvent) => this.hover(e.target);
+  private onPointerDown = (e: MouseEvent) => {
+    this.hover(e.target);
+    // WebKit can move focus from the button to a focusable ancestor after
+    // mousedown. Keep the button selected so a child dialog returns to it.
+    // Leave sliders, native links, and presses on the scroll panel itself alone.
+    if (e.button !== 0 || !e.cancelable) return;
+    const button = (e.target as Element | null)?.closest?.<HTMLButtonElement>('button[data-nav]');
+    if (button && button === this.cur && button.parentElement?.closest('[data-nav]')) e.preventDefault();
+  };
 
   private hover(target: EventTarget | null) {
     document.body.classList.remove(KEYS);
@@ -91,7 +99,7 @@ export class Nav {
 
   constructor() {
     document.addEventListener('mousemove', this.onPointerMove, { passive: true });
-    document.addEventListener('mousedown', this.onPointerDown, { passive: true });
+    document.addEventListener('mousedown', this.onPointerDown);
     document.addEventListener('focusin', this.onFocusIn);
   }
 

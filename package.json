@@ -2,7 +2,7 @@
   "name": "kitchenfight",
   "private": true,
   "version": "1.0.0",
-  "description": "KITCHEN FIGHT — an Italian chef defends tradition against culinary crimes. A survivors-like arena game.",
+  "description": "Kitchen Fight! — A recipe-led survival game in 14 Italian kitchens. Fight the shortcuts and cook the dish.",
   "type": "module",
   "scripts": {
     "dev": "vite",

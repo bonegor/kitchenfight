@@ -4,11 +4,14 @@ import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
 const offline = process.argv.includes('--offline');
 const file = process.argv.find(arg => arg.endsWith('.html')) ?? 'dist-single/index.html';
+const engine = process.argv.find(arg => arg.startsWith('--browser='))?.split('=')[1] ?? 'chromium';
+const driver = { chromium, firefox, webkit }[engine];
+if (!driver) throw new Error('Use --browser=chromium, --browser=firefox or --browser=webkit');
 const errors = [];
 let server, browser, url;
 
@@ -28,6 +31,15 @@ async function session(options = {}) {
   }
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.press-start');
+  if (offline) {
+    // Browsers need not request the favicon in headless mode. Check the linked
+    // resources directly, including local file URLs the HTTP route cannot see.
+    const assets = await page.evaluate(() => Array.from(
+      document.querySelectorAll('head link[href], script[src], img[src]'),
+      el => el.href || el.src,
+    ).filter(url => !/^(data:|blob:)/.test(url)).map(url => url.slice(0, 100)));
+    assert.deepEqual(assets, [], 'file requires a separate asset');
+  }
   return {
     page,
     screen: name => page.waitForFunction(n => window.__kf?.ui.current === n, name),
@@ -244,7 +256,7 @@ async function playCampaign() {
 }
 
 async function touchTasting() {
-  const { page, screen, playing, close } = await session({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  const { page, screen, playing, close } = await session({ hasTouch: true, isMobile: engine !== 'firefox', viewport: { width: 390, height: 844 } });
   await page.locator('.cookbook').tap();
   await screen('collection');
   await page.locator('.coll-item.dish').filter({ hasText: 'Tiramisù' }).tap();
@@ -269,12 +281,29 @@ async function touchTasting() {
   await screen('collection');
   await page.locator('.tasting-button').tap();
   await playing();
-  const cdp = await page.context().newCDPSession(page);
-  const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
-  await touch('touchStart', [{x: 134, y: 430, id: 1}]);
-  await touch('touchMove', [{x: 204, y: 430, id: 1}]);
-  await page.waitForFunction(() => window.__kf.input.moveX > 0.6);
-  await touch('touchEnd', []);
+  if (engine === 'chromium') {
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await touch('touchStart', [{x: 134, y: 430, id: 1}]);
+    await touch('touchMove', [{x: 204, y: 430, id: 1}]);
+    await page.waitForFunction(() => window.__kf.input.moveX > 0.6);
+    await touch('touchEnd', []);
+  } else {
+    // Playwright supports native taps in all three engines. Without CDP, dispatch the
+    // continuous finger drag through the same canvas listeners the stick uses.
+    const drag = (type, x) => page.locator('#game').evaluate((canvas, { type, x }) => {
+      const point = { identifier: 1, clientX: x, clientY: 430 };
+      const e = new Event(type, { cancelable: true, bubbles: true });
+      const touches = type === 'touchend' ? [] : [point];
+      Object.assign(e, { touches, targetTouches: touches, changedTouches: [point] });
+      canvas.dispatchEvent(e);
+    }, { type, x });
+    await drag('touchstart', 134);
+    await drag('touchmove', 204);
+    await page.waitForFunction(() => window.__kf.input.moveX > 0.6);
+    await drag('touchend', 204);
+  }
+  await page.waitForFunction(() => !window.__kf.input.touchActive);
   await page.locator('.hud-pause').tap();
   await screen('pause');
   await page.locator('.pause-panel .btn.green').tap();
@@ -397,14 +426,15 @@ try {
     url = pathToFileURL(resolve(file)).href;
   } else {
     server = await createServer({ configFile: resolve('scripts/vite.agent.config.ts'),
-      server: { host: 'localhost', port: 0 }, logLevel: 'error' });
+      server: { host: 'localhost' }, logLevel: 'error' });
     await server.listen();
     url = server.resolvedUrls.local[0];
     process.env.PORT = String(new URL(url).port);
-    await import('./validate.mjs');
+    if (engine === 'chromium') await import('./validate.mjs');
     assert.ok(!process.exitCode, 'Data checks failed');
   }
-  browser = await chromium.launch();
+  browser = await driver.launch();
+  console.log(`Testing ${engine} ${browser.version()} with ${offline ? 'file' : 'HTTP'} loading`);
   await playCampaign();
   await touchTasting();
   await oldSave();
