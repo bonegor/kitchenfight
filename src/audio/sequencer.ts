@@ -64,6 +64,7 @@ export interface ChannelDef {
   pan?: number;
   send?: number; // reverb send 0..1
   hum?: number; // humanize scale (default 1)
+  tremSwell?: number; // shape the pick pressure across a sustained tremolo (0..1)
 }
 
 export interface SongDef {
@@ -650,11 +651,15 @@ export function compileSong(song: SongDef, inst: { gate(ch: string): number; plu
           const ts = stepToSec(pos + e.s + k / per);
           const te = stepToSec(pos + e.s + (k + 1) / per);
           const last = k === n - 1;
+          // A shallow crescendo and release, independent of up/downstroke and
+          // random variations. Centre the arc around its mean to keep the mix.
+          const swell = chDef?.tremSwell && n >= 6
+            ? 1 + chDef.tremSwell * (Math.sin(Math.PI * (k + 0.5) / n) - 2 / Math.PI) : 1;
           events.push({
             t: ts + off + jitter * 0.5 + (k % 2 ? 0.004 : 0),
             d: last ? Math.max(0.03, durSec - (ts - start)) : te - ts,
             m: e.m,
-            v: e.v * vj * (k % 2 ? 0.78 : 0.95) * (0.97 + 0.06 * rng.next()),
+            v: e.v * vj * (k % 2 ? 0.78 : 0.95) * (0.97 + 0.06 * rng.next()) * swell,
             ch: e.ch,
             vr: k % 2,
             pan: e.pan ?? 0,

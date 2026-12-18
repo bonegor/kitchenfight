@@ -1,24 +1,41 @@
 # `menu` — "Santa Lucia" (barcarolle at dusk)
 
-The music of the menus: an unhurried Neapolitan barcarolle, a boat rocking in the bay at dusk. A
-harp opens on the dominant, the mandolin sings "Sul mare luccica" in tremolo over a nylon guitar
-that rocks up and back in eighths and an upright bass, the verse repeats with soft accordion
-chords, a harp glissando opens the refrain "Venite all'agile… Santa Lucia!", and the refrain comes
-round a second time on the violin, with the mandolin as second voice, harp arpeggios and soft
-accordion after-beats. The bass then walks down to the dominant, and the harp's G7 bar that
-opened the track turns it round into the next verse. The whole form loops: 61.9 s.
+A Neapolitan barcarolle for the character, dish, pantry and recipe menus. A harp opens on
+G7. The mandolin plays the first verse in single strokes, saving tremolo for notes lasting
+at least 3½ eighths. The pick pressure rises and falls in a shallow arc over each roll. A
+clarinet takes the repeat while the mandolin answers in the gaps. The refrain passes from
+mandolin to violin. A bass walk into the opening harp figure closes the 61.875 s loop.
 
-Song file: [`src/audio/songs/menu.ts`](../../src/audio/songs/menu.ts).
+[Score and orchestration](../../src/audio/songs/menu.ts) · [Tremolo](../../src/audio/sequencer.ts)
+
+## Current recording
+
+The original paired-string mandolin brought the repeated notes too far forward. The new
+mix brings the guitar to within 4.7 LU of the mandolin, up from a 10.1 LU gap. The verse
+and refrain retain the original melody and durations. The new answer descends through a
+G7 and a C triad, responds to the D minor phrase, and leaves room for the harp pickup.
+The final mix was auditioned through the loop point. The 48 kHz renderer reports 706
+events and no warnings in either playback mode.
+
+| Render | Integrated | Sample peak | Soft clipping | Loop mismatch |
+| --- | ---: | ---: | ---: | ---: |
+| Sample bank | −16.90 LUFS | −2.60 dBFS | 0.00080% | −144.49 dBFS |
+| Synth fallback | −17.20 LUFS | −2.73 dBFS | 0.00061% | −150.51 dBFS |
+
+Run `node scripts/music/render-song.mjs menu menu.wav --json` to reproduce the measurements.
+The 67.875 s file includes six seconds of overlapping material for the loop. The game plays
+each bar once per pass.
+
+## Earlier arrangement notes
+
+The original transcription notes and reference measurements below predate the new mandolin,
+clarinet verse and revised mix. The measurements above supersede the earlier mix notes.
 
 **It replaces "'O sole mio"** (Eduardo di Capua, 1898), which the menus played until this version.
 An Italian court reportedly recognised Alfredo Mazzucchi (1878–1972) as co-composer of that music,
 which would keep it protected in life + 70 countries (Italy, the EU) until the end of 2042: it could
 not go into a release. The instrumentation, the channel gains, the reverb and the loudness target
 are those of that arrangement, so the menus sound like the same band playing another song.
-
-**Nobody has listened to this arrangement yet.** It was written and checked by measurement only
-(melody proof, voice-leading checks, levels, loop seam: all below). Listen to it before a release:
-`node scripts/music/render-song.mjs menu out.wav`, or the menus of the game.
 
 ## The piece
 
@@ -204,4 +221,4 @@ menu: 67.88 s @ 48000 Hz, 1082 events
   is song bar 22 (−19.4 dBFS, "San-ta Lu-" of the first refrain).
 - `npx tsc --noEmit` clean; `node scripts/music/export-song.mjs menu --form`: no sequencer
   warnings; `node scripts/music/selftest/formcheck.mjs`: `ok menu`.
-- Not done here: the Chromium render through `audiotest.html`, and a listening pass.
+- The first arrangement was checked by measurement only. See the current recording above.

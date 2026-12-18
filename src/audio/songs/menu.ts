@@ -10,9 +10,9 @@
  * Form (reference bars in brackets); the whole form loops (61.9 s):
  *   intro    1 bar           harp G7 arpeggio, bass: the opening, and on every later pass the
  *                            turnaround from the refrain's final C back into the verse
- *   verse    8 bars [1-8]    "Sul mare luccica": mandolin tremolo, nylon guitar arpeggios in
+ *   verse    8 bars [1-8]    "Sul mare luccica": plucked mandolin, nylon guitar arpeggios in
  *                            eighths (the rocking of the barcarolle), upright bass
- *   verse2   8 bars [1-8]    the repeat: soft accordion chords join; harp glissando into the refrain
+ *   verse2   8 bars [1-8]    clarinet lead, mandolin answers, soft accordion; harp gliss into refrain
  *   chorus   8 bars [9-16]   "Venite all'agile… Santa Lucia!": mandolin, guitar, light strings
  *                            pad, harp; first ending
  *   chorus2  8 bars [9-14, 17-18]  the refrain again, varied: violin lead, mandolin second voice,
@@ -29,13 +29,18 @@ import { noteToMidi } from '../theory';
 /**
  * verse, reference bars 1-8. A note repeated across a syllable or a bar line ("Sul ma-", "l'a-stro",
  * "l'on-da | pro-", "ven-to" into the repeat) is lifted for a sixteenth and struck again, as a
- * mandolinist plays a repeated note: in tremolo the two would otherwise run together as one
- * (`~` keeps the shortened first note in tremolo). @ = phrasing: lean on the top C, relax into
- * the half cadence.
+ * mandolinist plays a repeated note. Only the longer notes use tremolo. @ = phrasing:
+ * lean on the top C, relax into the half cadence.
  */
 const VERSE = `
-  G4~:1.75 r:0.25 G4:3 C5:1@0.9 | C5:1 B4 B4:4 | F4~:1.75 r:0.25 F4:3 A4:1 | A4:1 G4 G4:4 |
-  E4:2 A4:3@0.88 G4:1 | G4:1 F#4 F4~:3.75 r:0.25 | F4:2 E4 D4 | A4:2@0.8 G4~:3.75@0.76 r:0.25 |`;
+  G4:1.75 r:0.25 G4:3 C5:1@0.9 | C5:1 B4 B4:4 | F4:1.75 r:0.25 F4:3 A4:1 | A4:1 G4 G4:4 |
+  E4:2 A4:3@0.88 G4:1 | G4:1 F#4 F4:3.75 r:0.25 | F4:2 E4 D4 | A4:2@0.8 G4:3.75@0.76 r:0.25 |`;
+
+/** Leave the clarinet the first word of each phrase. Answer its long notes
+ * on the courses above the guitar, then fall silent before the harp gliss. */
+const ANSWER = `
+  r:6 | r:3 D5:1 B4 G4 | r:6 | r:3 C5:1 G4 E4 |
+  r:6 | r:3 A4:1 D5:1@0.88 A4:1 | B4:2@0.86 G4:2 F4:2 | E4:2@0.75 r:4 |`;
 
 /** refrain, reference bars 9-16 (first ending): the long D of "bar-chet-ta" is lifted before
  *  "mi-a" repeats it, and the one before the first "San-ta Lu-ci-a" cadence likewise */
@@ -172,19 +177,20 @@ export const menu: SongDef = {
   stepsPerBeat: 2,
   barSteps: 6,
   scale: 'C major',
-  gainDb: 1.6,
+  gainDb: 3.05,
   humanize: 0.007,
   reverb: { rt60: 1.9, size: 1.15, damp: 0.45, predelay: 0.024, er: 0.3, hp: 240, lp: 6500, wet: 1.6 },
   channels: {
-    mand: { inst: 'mandolin', gain: -2.4, pan: -0.1, send: 0.22, hum: 0.6 },
-    vln: { inst: 'violin', gain: -6.4, pan: 0.08, send: 0.28 },
-    mandH: { inst: 'mandolin', gain: -8.2, pan: -0.3, send: 0.24 },
-    gtr: { inst: 'guitar', gain: -8, pan: 0.3, send: 0.18 },
-    harp: { inst: 'harp', gain: -8, pan: -0.32, send: 0.3 },
-    bass: { inst: 'uprightBass', gain: -4.5, pan: 0.02, send: 0.06 },
+    mand: { inst: 'mandolin', gain: -4.1, pan: -0.1, send: 0.25, hum: 0.6, tremSwell: 0.42 },
+    clar: { inst: 'clarinet', gain: -4.4, pan: 0.08, send: 0.27, hum: 0.58 },
+    vln: { inst: 'violin', gain: -7.5, pan: 0.08, send: 0.28 },
+    mandH: { inst: 'mandolin', gain: -8.2, pan: -0.23, send: 0.24, tremSwell: 0.34 },
+    gtr: { inst: 'guitar', gain: -5.6, pan: 0.3, send: 0.18 },
+    harp: { inst: 'harp', gain: -6.6, pan: -0.32, send: 0.3 },
+    bass: { inst: 'uprightBass', gain: -3.5, pan: 0.02, send: 0.06 },
     acc: { inst: 'accordionDry', gain: -14.2, pan: -0.22, send: 0.25, hum: 0 },
     accC: { inst: 'accChord', gain: -11.9, pan: 0.22, send: 0.16, hum: 0.5 },
-    str: { inst: 'strings', gain: -14, pan: 0, send: 0.32, hum: 0 },
+    str: { inst: 'strings', gain: -12.7, pan: 0, send: 0.32, hum: 0 },
   },
   sections: {
     intro: {
@@ -196,7 +202,7 @@ export const menu: SongDef = {
       bars: 8,
       chords: V_CH,
       parts: [
-        mel('mand', VERSE, { vel: 0.8, tremMin: 2 }),
+        mel('mand', VERSE, { vel: 0.8, tremMin: 3.5 }),
         ringOn(arp('gtr', GTR_V, { lo: 'B2', hi: 'A3', n: 3, vel: 0.55 }), 3, bassV),
         bassV,
       ],
@@ -205,7 +211,8 @@ export const menu: SongDef = {
       bars: 8,
       chords: V_CH,
       parts: [
-        mel('mand', VERSE, { vel: 0.84, tremMin: 2 }),
+        mel('clar', VERSE, { vel: 0.78 }),
+        mel('mandH', ANSWER, { vel: 0.64 }),
         ringOn(arp('gtr', GTR_V, { lo: 'B2', hi: 'A3', n: 3, vel: 0.55 }), 3, bassV),
         bassV,
         pad('acc', { lo: 'D3', hi: 'C4', n: 3, vel: 0.45 }),
@@ -216,7 +223,7 @@ export const menu: SongDef = {
       bars: 8,
       chords: R_CH,
       parts: [
-        mel('mand', REFRAIN, { vel: 0.9, tremMin: 2 }),
+        mel('mand', REFRAIN, { vel: 0.88, tremMin: 3.5 }),
         ringOn(arp('gtr', GTR_C, { lo: 'D3', hi: 'D4', n: 3, vel: 0.55 }), 3, bassR),
         bassR,
         pad('str', { lo: 'A3', hi: 'G4', n: 3, vel: 0.4 }),
@@ -230,7 +237,7 @@ export const menu: SongDef = {
       chords: R_CH,
       parts: [
         mel('vln', REFRAIN_VLN, { vel: 0.85 }),
-        mel('mandH', SECONDA, { vel: 0.62, tremMin: 2 }),
+        mel('mandH', SECONDA, { vel: 0.62, tremMin: 4 }),
         ringOn(shapeArp('harp', HARP_C, HARP_SHAPES, 0.55), 6, bassR2),
         comp('accC', ACC_PA, { lo: 'E3', hi: 'D4', n: 3, vel: 0.5 }),
         bassR2,
