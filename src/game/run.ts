@@ -93,6 +93,7 @@ interface Timed {
 const tmpE: Enemy[] = [];
 const tmpE2: Enemy[] = [];
 const tmpP: PropInst[] = [];
+const landing = { x: 0, y: 0 };
 
 export class Run {
   readonly stage: StageDef;
@@ -1293,6 +1294,15 @@ export class Run {
     }
   }
 
+  /** Keep a jumping enemy's marker in open space, including after a shove. */
+  aimPounce(e: Enemy, x: number, y: number) {
+    landing.x = x;
+    landing.y = y;
+    this.world.resolve(landing, e.r * .75);
+    e.ax = landing.x;
+    e.ay = landing.y;
+  }
+
   updateEnemies(dt: number) {
     const p = this.player;
     const frozen = this.freezeT > 0;
@@ -1324,7 +1334,9 @@ export class Run {
         e.slow -= dt;
         if (e.slow <= 0) e.slowAmt = 0;
       }
-      // knockback integration
+      // A shove moves a committed jump and its warning together, even
+      // during a freeze. It never gives the jumper a new bead on the chef.
+      if (e.pouncing && (e.kx || e.ky)) this.aimPounce(e, e.ax + e.kx * dt, e.ay + e.ky * dt);
       e.x += e.kx * dt;
       e.y += e.ky * dt;
       const kd = Math.exp(-9 * dt);
@@ -1357,7 +1369,7 @@ export class Run {
         if (e.telegraph > 0) e.telegraph = Math.max(0, e.telegraph - step);
         updateEnemy(this, e, step);
       }
-      if (!e.alive) continue;
+      if (!e.alive || e.pouncing) continue;
       // obstacle collision (flyers ignore)
       if (!e.def.flying && !e.boss) this.world.resolve(e, e.r * 0.75);
       // recycle far enemies to the other side
@@ -1369,7 +1381,7 @@ export class Run {
         continue;
       }
       // contact with player
-      const rr = e.r * 0.85 + p.r;
+      const rr = e.contactRange(p.r);
       const ghosted = (e.state === 1 && e.def.behavior === 'ghost') || e.invuln > 0;
       if (!isFrozen && !ghosted && e.z < 8 && dx * dx + dy * dy < rr * rr && e.spawnT <= 0.1) {
         if (e.damage > contactDmg) {
@@ -1383,10 +1395,10 @@ export class Run {
     if (contactDmg > 0) this.hurtPlayer(contactDmg, csx, csy, csrc);
     // separation
     for (const e of this.enemies) {
-      if (!e.alive || e.def.flying) continue;
+      if (!e.alive || e.def.flying || e.pouncing) continue;
       this.grid.query(e.x, e.y, e.r * 2, tmpE);
       for (const o of tmpE) {
-        if (o === e || !o.alive || o.id < e.id || o.def.flying) continue;
+        if (o === e || !o.alive || o.id < e.id || o.def.flying || o.pouncing) continue;
         const dx = o.x - e.x, dy = o.y - e.y;
         const rr = (e.r + o.r) * 0.8;
         const d2 = dx * dx + dy * dy;

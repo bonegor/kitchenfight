@@ -22,7 +22,7 @@ export function dodgeTip(d: EnemyDef): string {
     case 'kamikaze': return 'Leave the ring before the tin’s fuse burns all the way around.';
     case 'support': return 'It speeds up nearby enemies. Catch it in a swing before the crowd arrives.';
     case 'strafe': return 'It changes sides as it approaches. Leave yourself a wide exit.';
-    case 'leaper': return 'Step across its jump and keep clear of the landing spot.';
+    case 'leaper': return 'It crouches before it jumps. Step out of the landing ring.';
     case 'summoner': return 'Close the distance before it can call another group.';
     case 'burster': return 'Back away to open gaps in the ring, then pass between shots.';
     case 'aura': return 'Its aura slows you down. Give it a wide berth.';

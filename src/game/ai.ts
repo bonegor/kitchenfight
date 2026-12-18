@@ -371,32 +371,37 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
       break;
     }
     case 'leaper': {
-      const t = toPlayer(run, e);
       if (e.state === 0) {
         chase(run, e, dt);
         e.z = 0;
         e.timer -= dt;
-        if (t.d < (P.range ?? 210) && e.timer <= 0) {
+        if (e.timer <= 0 && e.spawnT <= .1 && toPlayer(run, e).d < (P.range ?? 210) && run.onScreen(e.x, e.y, -10)) {
           e.state = 1;
-          e.timer = P.time ?? 0.6;
-          const p = run.player;
-          e.ax = p.x;
-          e.ay = p.y;
-          e.aux = e.timer;
-          e.vx = (e.ax - e.x) / e.timer;
-          e.vy = (e.ay - e.y) / e.timer;
-          e.attackPose = e.timer;
+          e.leapT = e.leapDur = P.time ?? .6;
+          e.timer = e.aux = .14 + e.leapDur;
+          run.aimPounce(e, run.player.x, run.player.y);
+          e.vx = (e.ax - e.x) / e.leapDur;
+          e.vy = (e.ay - e.y) / e.leapDur;
+          e.face = e.vx >= 0 ? 1 : -1;
         }
       } else {
-        const k = 1 - e.timer / e.aux;
-        e.z = Math.sin(k * Math.PI) * (P.height ?? 40);
-        e.x += e.vx * dt;
-        e.y += e.vy * dt;
-        e.face = e.vx > 0 ? 1 : -1;
-        e.timer -= dt;
-        if (e.timer <= 0) {
+        // Crouch, then clear the intervening furniture and crowds. Integrate
+        // just the part of this frame in flight, even when slowed or buffed.
+        e.timer = Math.max(0, e.timer - dt);
+        const left = Math.min(e.timer, e.leapDur);
+        if (e.leapT === e.leapDur && left < e.leapDur)
+          run.sfx('enemy_dash', { volume: .34, pitch: d.id === 'pollo' ? 1.16 : 1.37 }, e.x);
+        const fraction = 1 - left / e.leapT;
+        e.x += (e.ax - e.x) * fraction;
+        e.y += (e.ay - e.y) * fraction;
+        e.leapT = left;
+        const k = 1 - left / e.leapDur;
+        e.z = 4 * k * (1 - k) * (P.height ?? 40);
+        if (left <= 1e-8) {
           e.state = 0;
-          e.z = 0;
+          e.x = e.ax;
+          e.y = e.ay;
+          e.z = e.leapT = 0;
           e.squash = 1;
           e.timer = P.cd ?? 2.4;
           e.vx *= 0.1;

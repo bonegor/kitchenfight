@@ -1762,7 +1762,7 @@ function chickenLeg(ctx: Ctx, hx: number, hy: number, ax: number, ay: number, to
   shape(ctx, (c) => circlePath(c, ax, ay, 1.35), { fill: FOOT, ink: 0.8, shadow: 'none' });
 }
 
-function drawPollo(ctx: Ctx, f: number) {
+function drawPollo(ctx: Ctx, f: number, leap = false) {
   // running legs: [hip, ankle] per frame; the back leg is drawn first
   const run: [Pt, Pt][][] = [
     [[[-1, 7], [-4.4, 11.4]], [[3.6, 7.4], [6.8, 11.8]]],
@@ -1770,16 +1770,30 @@ function drawPollo(ctx: Ctx, f: number) {
     [[[-1, 7], [0.6, 11.6]], [[3.6, 7.4], [2.0, 10.6]]],
     [[[-1, 7], [3.8, 11.0]], [[3.6, 7.4], [-1.8, 9.8]]],
   ];
-  const [back, front] = run[f];
-  chickenLeg(ctx, back[0][0], back[0][1], back[1][0], back[1][1], 0.1);
+  // Crouch, push off, kick out at the apex, reach down for the landing.
+  const jump: [Pt, Pt][][] = [
+    [[[-1, 7], [-6.6, 9.5]], [[3.6, 7.4], [9.6, 9.5]]],
+    [[[-1, 7], [-9.1, 10.1]], [[3.6, 7.4], [0.4, 14.4]]],
+    [[[-1, 7], [-9, 6.7]], [[3.6, 7.4], [13.6, 5.3]]],
+    [[[-1, 7], [-3.6, 15.2]], [[3.6, 7.4], [10.1, 14.1]]],
+  ];
+  const [back, front] = (leap ? jump : run)[f];
+  chickenLeg(ctx, ...back[0], ...back[1], leap ? [.25,2.4,2.82,-.1][f] : 0.1);
+  ctx.save();
+  if (leap) ctx.translate(0, [2.4,-1.7,-1.05,0][f]);
 
   // the bone, trailing behind like a tail
+  ctx.save();
+  ctx.translate(-7, -3);
+  ctx.rotate(leap ? [.12,-.45,-.03,.47][f] : [0,.08,0,-.08][f]);
+  ctx.translate(7, 3);
   group(ctx, [
     { build: (c) => polyPath(c, ribbon([[-6.4, -2.4], [-12.6, -6.4], [-16.4, -9.0]], [4.6, 3.4, 3.4])), style: { fill: BONE, shadow: BONE_SH, shadowOffset: [-0.8, -1.0] } },
     { build: (c) => { circlePath(c, -17.6, -11.0, 2.6); circlePath(c, -19.0, -7.6, 2.5); }, style: { fill: BONE, shadow: BONE_SH, shadowOffset: [-0.8, -0.9], gloss: [{ x: -18.4, y: -12.0, rx: 0.9, ry: 0.5, alpha: 0.8 }] } },
   ], 1.7);
   line(ctx, [[-8.6, -4.6], [-14.0, -8.2]], 0.7, '#ffffff', false, 0.8);
 
+  ctx.restore();
   // the meaty, crispy drumstick body
   shape(ctx, drumPath, {
     fill: ROAST, shadow: ROAST_SH, ink: 2.0, shadowOffset: [-3.0, -2.6],
@@ -1798,7 +1812,8 @@ function drawPollo(ctx: Ctx, f: number) {
   });
 
   // groucho disguise: round glasses, big pink nose, bushy brows, moustache
-  eyes(ctx, { x: 7.0, y: -4.8, r: 2.15, sp: 5.8, look: [0.45, 0.05], lid: 'angry', pupil: 0.55, far: 0.95 });
+  eyes(ctx, { x: 7.0, y: -4.8, r: 2.56, sp: 5.8, look: [0.4, leap ? [0,-.28,.25,.7][f] : .05],
+    lid: leap && f > 0 ? 'none' : 'angry', pupil: 0.52, far: 0.96 });
   for (const ex of [4.1, 9.9]) {
     ctx.save();
     ctx.beginPath();
@@ -1817,13 +1832,14 @@ function drawPollo(ctx: Ctx, f: number) {
     fill: '#f5a2a2', ink: 0.9, shadow: '#d9787f', shadowOffset: [-0.7, -0.7],
     gloss: [{ x: 7.9, y: -2.2, rx: 0.8, ry: 0.5, alpha: 0.85 }],
   });
-  // sly grin under it all
-  line(ctx, [[5.0, 3.6], [7.8, 4.4], [11.0, 3.0]], 0.9, '#5b1320', true);
+  if (leap && f > 0) mouth(ctx, 7.1, 4.5, 6.25, f === 3 ? 'snarl' : 'grin', { teeth: true, tongue: true, open: 1.65 });
+  else line(ctx, [[5, 3.6], [7.8, 4.4], [11, 3]], 0.9, '#5b1320', true);
 
   // spy fedora, brim pulled low
   ctx.save();
-  ctx.translate(2.8, -12.0);
-  ctx.rotate(0.1);
+  // The disguise almost comes off at the top of the jump.
+  ctx.translate(2.8 + (leap ? [0,-1.2,-4.6,-2.8][f] : 0), -12.4 - (leap ? [.2,1.3,8.5,4.7][f] : 0));
+  ctx.rotate(leap ? [.21,-.06,-.31,-.15][f] : .085 + .055 * Math.sin(f * Math.PI / 2));
   group(ctx, [
     {
       build: (c) => {
@@ -1853,14 +1869,33 @@ function drawPollo(ctx: Ctx, f: number) {
     c.lineTo(5.6, -2.4);
     c.quadraticCurveTo(0, -4.0, -6.1, -2.2);
     c.closePath();
-  }, { fill: '#1d1a20', ink: 0, shadow: 'none' });
+  }, { fill: '#bc273c', ink: .54, shadow: 'none' });
   line(ctx, [[-2.4, -6.2], [-0.6, -5.4], [0.8, -6.4]], 0.6, FEDORA_SH, true, 0.9);
+  ball(ctx, -3.2, -1.6, 1.26, '#ffd666', '#b66b16', .59);
+  line(ctx, [[-9.6, .86], [-4.6, .04], [3.8, .25]], .65, '#b7aaca', true, .8);
   ctx.restore();
 
-  chickenLeg(ctx, front[0][0], front[0][1], front[1][0], front[1][1], 0.05);
+  // A tiny roast wing folds up while running and flaps in vain in mid-air.
+  ctx.save();
+  ctx.translate(-2.7,.3);
+  ctx.rotate(leap ? [-.62,.83,.3,-1.04][f] : [-.16,.25,-.16,-.42][f]);
+  shape(ctx, c => {
+    c.moveTo(1.7, 2.7);
+    c.bezierCurveTo(-.8, 5.4, -5.8, 3.8, -8.7, .3);
+    c.quadraticCurveTo(-10.2,-2.5,-7.3,-1.6);
+    c.bezierCurveTo(-11.1,-5.7,-6.8,-6.7,-4.8,-3.9);
+    c.bezierCurveTo(-.2,-4.6,2.9,-1.6,1.7,2.7);
+  }, { fill:'#ed9039', shadow: '#a34219', shadowOffset: [-1.4,-1.69], ink:1.32,
+    gloss:[{x:-3.8, y:-2.1, rx:1.74, ry:.8, rot:.12, alpha:.66}] });
+  line(ctx, [[-7.5,-1.8], [-5,-.4]], .69, '#7b3115');
+  ctx.restore();
+
+  ctx.restore();
+  chickenLeg(ctx, ...front[0], ...front[1], leap ? [-.18,1.35,-.65,-.43][f] : .05);
 }
 
-reg('pollo', 46, 44, 24, 28, drawPollo);
+reg('pollo', 52, 46, 26, 28, drawPollo);
+reg('pollo.attack', 58, 60, 29, 37, (ctx, f) => drawPollo(ctx, f, true));
 
 // ===========================================================================
 // 14. PEPPERONI VOLANTE — r11. A spicy salami slice on little white wings,

@@ -984,11 +984,14 @@ const SHR_TIP = '#d8333a';
 const GOG = '#2a86d4';
 const LENS = '#8ee2f4';
 
-function drawGamberi(ctx: Ctx, f: number) {
+function drawGamberi(ctx: Ctx, f: number, leap = false) {
   const { ph, s } = cyc(f);
   const flip = [0, 1, 0, -1][f];
-  const cx = -2.8, cy = -2.7, Rr = 9.2 + flip * 0.25;
-  const a0 = -1.0, a1 = 1.30 + flip * 0.08; // spine angles: head (top-right) → around the back → tail (bottom-right)
+  // Vary the arc, keep its length. The swimmer coils and snaps its tail
+  // open while the first segment stays attached to the carapace.
+  const a0 = -1, a1 = leap ? [.75, 2.64, 2.07, .96][f] : 1.30 + flip * .13;
+  const Rr = 9.2 * (TAU - 2.3) / (TAU - (a1 - a0));
+  const cx = 2.18 - Math.cos(a0) * Rr, cy = -10.44 - Math.sin(a0) * Rr;
   const N = 9;
   const spine: Pt[] = [];
   const widths: number[] = [];
@@ -1000,13 +1003,16 @@ function drawGamberi(ctx: Ctx, f: number) {
   }
 
   // --- antennae (behind), streaming back over the body
-  const sw = s * 0.8;
-  inkLine(ctx, [[10.4, -17.0], [7, -21.4 + sw * 0.3], [-1.6, -22.4 + sw * 0.5], [-10.8, -19.8 + sw]], 0.55, SHR_SH, true, 0.55);
-  inkLine(ctx, [[11.4, -16.6], [10.2, -20.6 - sw * 0.3], [4.0, -22.6 - sw * 0.4], [-4.8, -22.6 - sw * 0.6]], 0.5, SHR_SH, true, 0.5);
+  const sw = leap ? [-2, 4.1, -3.2, -6.4][f] : s * 1.28;
+  const feeler: Pt = [-11.2 + sw * .4, -19.8 + sw];
+  const tip: Pt = [-4.8 - sw * .5, -22.2 + sw * .6];
+  inkLine(ctx, [[10.4, -17], [7, -21.4 + sw*.3], [-1.6, -22.4 + sw*.5], feeler], .8, SHR_SH, true, .65);
+  inkLine(ctx, [[11.4, -16.6], [10.2, -20.6 - sw*.3], [4, -22.6 + sw*.4], tip], .71, SHR_SH, true, .61);
+  for (const [x,y] of [feeler,tip]) ball(ctx,x,y,.96,SHR,SHR_SH,.55);
 
   // --- tail fan (at the end of the spine, flips)
   const tp = spine[N], tq = spine[N - 1];
-  const ta = Math.atan2(tp[1] - tq[1], tp[0] - tq[0]) + [0, -0.34, 0, 0.16][f];
+  const ta = Math.atan2(tp[1] - tq[1], tp[0] - tq[0]) + (leap ? [-.41, .72, .12, -.46][f] : [0, -.34, 0, .16][f]);
   rot(ctx, tp[0], tp[1], ta, () => {
     const lobe = (ang: number, len: number, wid: number) => (c: Ctx) => {
       const ca = Math.cos(ang), sa = Math.sin(ang);
@@ -1060,7 +1066,7 @@ function drawGamberi(ctx: Ctx, f: number) {
     ctx.stroke();
     // vein-line highlight along the back
     ctx.beginPath();
-    ctx.arc(cx, cy, Rr + 2.4, a1 - 0.2 + TAU, a0 + TAU, true);
+    ctx.arc(cx, cy, Rr + 2.4, a0 - .2, a1 + .4, true);
     ctx.lineWidth = 0.8;
     ctx.strokeStyle = rgba(SHR_HI, 0.85);
     ctx.stroke();
@@ -1080,6 +1086,7 @@ function drawGamberi(ctx: Ctx, f: number) {
   const hx = 6.4, hy = -13.2;
   ctx.save();
   ctx.translate(hx, hy);
+  if (leap) ctx.rotate([.04, -.13, .15, .29][f]);
   ctx.scale(1.1, 1.1);
   ctx.translate(-hx, -hy);
   const head = (c: Ctx) => {
@@ -1115,7 +1122,7 @@ function drawGamberi(ctx: Ctx, f: number) {
   const lens = (x: number, y: number, r: number, inner: 1 | -1) => {
     shape(ctx, (c) => cutLens(c, x, y, r + 1.4, inner), { fill: GOG, ink: 1.05, shadow: '#195a9e', shadowOffset: [-0.5, -0.6] });
     clipTo(ctx, (c) => cutLens(c, x, y + 0.2, r, inner), () => {
-      eye(ctx, x, y + 0.2, r, { look: [0.5, 0.25], pupil: 0.62, sclera: '#f4fcff', ink: 0.7 });
+      eye(ctx, x, y + 0.2, r, { look: [0.45, leap ? [.1,-.28,.6,.82][f] : .25], pupil: 0.57, sclera: '#f4fcff', ink: 0.7 });
     });
     ctx.save();
     ctx.beginPath();
@@ -1133,8 +1140,12 @@ function drawGamberi(ctx: Ctx, f: number) {
     line(ctx, [[x0, lineY(x0) - 1.0], [x1, lineY(x1) - 0.9]], 1.6, INK, false);
   };
   line(ctx, [[hx + 2.0, hy - 2.0], [hx + 3.8, hy - 2.2]], 1.4, GOG, false);
-  lens(hx + 0.8, hy - 2.2, 2.3, 1);
-  lens(hx + 6.4, hy - 2.6, 2.5, -1);
+  lens(hx + 0.4, hy - 2.2, 2.55, 1);
+  lens(hx + 6.6, hy - 2.6, 2.76, -1);
+  if (leap && f === 1) {
+    line(ctx, [[hx-3,hy-8.8], [hx-3,hy-.5]], .98, '#fffce7');
+    line(ctx, [[hx-6,hy-4.6], [hx,hy-4.6]], 1.3, '#fffce7');
+  }
 
   // --- mouth: cocky toothy grin, hitched up on the near side
   const m = (c: Ctx) => {
@@ -1166,7 +1177,8 @@ function drawGamberi(ctx: Ctx, f: number) {
   ctx.restore();
 }
 
-enemySprite('gamberi', 44, 40, 26, drawGamberi);
+enemySprite('gamberi', 46, 44, 29, drawGamberi);
+enemySprite('gamberi.attack', 66, 56, 35, (ctx, f) => drawGamberi(ctx, f, true));
 
 // ===========================================================================
 // FX — butter slick (enemy hazard 'butter')

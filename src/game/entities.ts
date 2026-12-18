@@ -66,8 +66,12 @@ export class Enemy {
   born = 0;
   /** boss: seconds a slow would have cost the running attack, owed to the pause after it (Run.updateEnemies) */
   slowDebt = 0;
-  leapT = 0; // remaining leap time
-  leapDur = 0; // total leap time
+  leapT = 0; // remaining flight time
+  leapDur = 0; // total flight time, excluding the crouch
+  /** A regular jumper has committed to a landing at (ax, ay). */
+  get pouncing() { return this.state === 1 && this.def.behavior === 'leaper'; }
+  /** Distance between the two centres that counts as a touch. */
+  contactRange(radius: number) { return this.r * 0.85 + radius; }
   /** fired once when the current boss leap lands (cleared by every new leap) */
   onLand: (() => void) | null = null;
   /** seconds of invulnerability left (a phased-out boss): no hits, no contact, not targeted */

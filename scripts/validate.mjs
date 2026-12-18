@@ -220,6 +220,49 @@ const res = await page.evaluate(async () => {
       }
     }
   }
+  // A jumper locks onto the current position. Only touchdown can hit,
+  // and a shove must displace the warning and the actor by the same amount.
+  for (const def of Object.values(ENEMIES).filter(e => e.behavior === 'leaper')) {
+    need.add(def.sprite + '.attack');
+    if (S.getSprite(def.sprite + '.attack').frames.length !== 4) problems.push(def.id + ': missing jump poses');
+    for (const hz of [24, 30, 60, 144]) for (const inside of [false, true]) {
+      const dt = 1 / hz;
+      const r = new Run(STAGES[0], CHARACTERS[0], structuredClone(window.__kf.save), {});
+      r.muted = true;
+      const p = r.player;
+      const e = r.spawnEnemy(def, p.x - 144, p.y);
+      r.world.resolve = () => {};
+      e.spawnT = e.timer = 0;
+      r.view.x0 = p.x - 90;
+      r.updateEnemies(dt);
+      if (e.pouncing) problems.push(def.id + ': jumped from outside the screen');
+      r.view.x0 = p.x - 320;
+      r.updateEnemies(dt);
+      if (!e.pouncing || e.ax !== p.x || e.ay !== p.y || e.timer <= def.params.time)
+        problems.push(def.id + ': missing crouch or target');
+      const clock = e.timer;
+      e.freeze = 2;
+      e.kx = 90;
+      r.updateEnemies(dt);
+      if (e.timer !== clock || Math.abs(e.ax - p.x - 90 * dt) > 1e-6) problems.push(def.id + ': knockback lost during freeze');
+      e.freeze = e.kx = 0;
+      e.slow = 5;
+      e.slowAmt = .32;
+      const { ax, ay } = e;
+      let apex = 0;
+      for (let frame=0; frame<2*hz && e.pouncing; frame++) {
+        // The player can walk under the jumper, right up to the last frame.
+        const last = e.timer <= dt * (1 - e.slowAmt) + 1e-8;
+        p.x = last ? ax + e.contactRange(p.r) + (inside ? -.1 : .1) : e.x;
+        p.y = e.y;
+        r.updateEnemies(dt);
+        if (e.pouncing && r.damageTaken) { problems.push(def.id + ': touched the chef before landing'); break; }
+        apex = Math.max(apex,e.z);
+      }
+      if (e.pouncing || e.z || Math.abs(apex - def.params.height) > .2 || Math.hypot(e.x-ax,e.y-ay) > 1e-5 ||
+          Boolean(r.damageTaken) !== inside) problems.push(def.id + ': jump failed at ' + hz + ' Hz, inside=' + inside);
+    }
+  }
   // Exercise the real attack code for each normal and evolved weapon.
   // The target stays alive so a close-range burst cannot suppress a chain.
   {

@@ -364,8 +364,12 @@ export class Renderer {
       if (s.alive && s.flight) this.warningRing(s.tx, s.ty, s.splashRadius, s.splashRadius * 0.8, 1 - s.remaining / s.flight);
     }
     for (const e of run.enemies) {
-      if (!e.alive || e.state !== 1 || e.telegraph <= 0) continue;
+      if (!e.alive || e.state !== 1 || (!e.pouncing && e.telegraph <= 0)) continue;
       const paused = (run.freezeT > 0 && !e.boss) || e.freeze > 0 || e.stun > 0;
+      if (e.pouncing) {
+        const radius = e.contactRange(pl.r);
+        this.warningRing(e.ax, e.ay, radius, radius, 1 - e.timer / e.aux, paused);
+      }
       if (e.def.behavior === 'charger') this.chargeLane(e, paused);
       if (e.def.behavior === 'kamikaze') {
         const k = clamp(1 - e.timer / (e.def.params?.fuse ?? 0.8), 0, 1);
@@ -384,7 +388,7 @@ export class Renderer {
       if (e.x < x0 - margin || e.x > x1 + margin || y < y0 - margin || y > y1 + margin * 1.8) continue;
       const depth = e.y + e.r * 0.9;
       items.push({ y: depth, k: 1, ref: e });
-      if (e.fade < 0.5 && (e.boss || e.elite || e.telegraph > 0 || (e.def.behavior === 'charger' && e.state === 2))) {
+      if (e.fade < 0.5 && (e.boss || e.elite || e.telegraph > 0 || e.pouncing || (e.def.behavior === 'charger' && e.state === 2))) {
         this.protect(e.x, y, e.r * 1.15, e.r * 1.9, e.r, depth);
       }
     }
@@ -634,8 +638,9 @@ export class Renderer {
       frame = Math.floor(this.t * 11 + e.id) & 3; // spin / waving hem play on a timer
     } else if (def.behavior === 'kamikaze' && e.state === 1) {
       frame = Math.floor(this.t * 16) & 1 ? 1 : 3; // rattling fuse
-    } else if (def.behavior === 'leaper' && e.state === 1) {
-      frame = 1; // airborne: hold the widest stride (chicken legs apart, shrimp tail flicked)
+    } else if (e.pouncing) {
+      sid += '.attack';
+      frame = e.leapT === e.leapDur ? 0 : e.leapT > e.leapDur * .64 ? 1 : e.leapT > e.leapDur * .32 ? 2 : 3;
     }
     if (e.boss && e.attackPose > 0 && hasSprite(sid + '.attack')) {
       sid = sid + '.attack';
@@ -675,10 +680,10 @@ export class Renderer {
     const moving = !throwing && Math.abs(e.vx) + Math.abs(e.vy) > 8;
     const bob = moving && e.z === 0 ? -Math.abs(Math.sin(e.anim * Math.PI * 0.5)) * 1.6 : 0;
     let tilt = moving && !e.boss ? Math.sin(e.anim * Math.PI * 0.5) * 0.06 : 0;
-    if (def.behavior === 'leaper' && e.state === 1 && e.aux > 0) {
+    if (e.pouncing && e.leapT < e.leapDur) {
       // mid-leap: stretched at take-off and landing, nose up on the way up and down on the way down
       // (the ground shadow already shrinks with the height)
-      const k = clamp(1 - e.timer / e.aux, 0, 1);
+      const k = 1 - e.leapT / e.leapDur;
       const air = Math.sin(k * Math.PI);
       scx *= 1 - 0.08 * (1 - air);
       scy *= 1 + 0.1 * (1 - air);

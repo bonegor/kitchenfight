@@ -17,11 +17,11 @@ function portrait(d: EnemyDef, known: boolean) {
   const size = 300;
   const thumb = h('canvas', { width: size, height: size, style: { width: '100%', animation: 'none' } });
   const idle = spriteSpec(d.sprite)!;
-  const throwing = !still && (d.behavior === 'ranged' || d.behavior === 'lobber');
+  const acting = !still && (d.behavior === 'ranged' || d.behavior === 'lobber' || d.behavior === 'leaper');
   // Arms and caps reach outside the idle box. Use one scale and align
-  // both sets of frames at the feet, so the actor never shrinks to fire.
-  const k = size / (Math.max(idle.w, idle.h) + (throwing ? 14 : 0));
-  const baseline = (size + (throwing ? 10 : 0) * k) * 0.5;
+  // both sets of frames at the feet, so the actor never shrinks to jump or fire.
+  const k = size / (Math.max(idle.w, idle.h) + (acting ? 14 : 0));
+  const baseline = (size + (acting ? 10 : 0) * k) * 0.5;
   const draw = (strip: HTMLCanvasElement, frame: HTMLCanvasElement, index: number, id = d.sprite) => {
     const c = strip.getContext('2d')!;
     c.imageSmoothingQuality = 'high';
@@ -37,8 +37,8 @@ function portrait(d: EnemyDef, known: boolean) {
   if (!known) return box;
   const poses = (id: string) => Array.from({length: spriteSpec(id)?.frames ?? 0}, (_, i) => ({id, i}));
   const stand = poses(d.sprite);
-  const attack = d.boss || throwing ? poses(d.sprite + '.attack') : [];
-  const order = throwing ? [...stand, ...stand, ...attack] : attack.length ? [...stand, ...stand, ...attack, ...attack] : stand;
+  const attack = d.boss || acting ? poses(d.sprite + '.attack') : [];
+  const order = acting ? [...stand, ...stand, ...attack] : attack.length ? [...stand, ...stand, ...attack, ...attack] : stand;
   const unique = [...stand, ...attack];
   let at = 0;
   let strip: HTMLCanvasElement;
