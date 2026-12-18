@@ -158,6 +158,47 @@ const res = await page.evaluate(async () => {
         gone.value !== 9600 || gone.alive || !flying.magnet || flying.value !== 7 || chest.kind !== 'chest' || !chest.alive)
       problems.push('XP merging leaked value or changed a protected pickup');
   }
+  // A wind-up pauses when its owner does. Compare at both 30 and 60 Hz
+  // and ensure a final partial frame cannot carry a dash beyond the lane.
+  for (const def of Object.values(ENEMIES).filter(e => ['charger', 'kamikaze'].includes(e.behavior))) {
+    for (const hz of [30, 60]) {
+      const dt = 1 / hz;
+      const r = new Run(STAGES[0], CHARACTERS[0], structuredClone(window.__kf.save), {});
+      r.muted = true;
+      const charger = def.behavior === 'charger';
+      const e = r.spawnEnemy(def, charger ? -152 : -48, 0);
+      e.spawnT = e.timer = 0;
+      r.player.iframes = 4;
+      r.world.resolve = () => {}; // exercise an unobstructed dash
+      r.updateEnemies(dt);
+      const duration = charger ? def.params.windup : def.params.fuse;
+      if (e.state !== 1 || e.telegraph !== duration) problems.push(def.id + ': missing wind-up');
+      for (const hold of ['freeze','stun']) {
+        e[hold] = 2;
+        for (let i=0; i<hz; i++) r.updateEnemies(dt);
+        if (e.timer !== duration || e.telegraph !== duration) problems.push(def.id + ': lost warning during ' + hold);
+        e[hold] = 0;
+      }
+      e.slow = 5;
+      e.slowAmt = 0.4;
+      for (let i=0; i<2*hz && e.alive && e.state === 1; i++) {
+        if (Math.abs(e.timer - e.telegraph) > 1e-6) { problems.push(def.id + ': warning drifted'); break; }
+        r.updateEnemies(dt);
+      }
+      if (!charger && e.alive) problems.push(def.id + ': fuse did not fire');
+      if (charger) {
+        const {x,y} = e;
+        e.slow = 0;
+        e.slowAmt = 0;
+        e.buff = 2;
+        e.buffMul = 1.18;
+        for (let i=0; i<hz && e.state === 2; i++) r.updateEnemies(dt);
+        const length = Math.hypot(e.x-x, e.y-y);
+        if (Math.abs(length - def.params.dash * def.params.dashTime) > 1e-5)
+          problems.push(def.id + ': dash distance at ' + hz + ' Hz ' + length);
+      }
+    }
+  }
   // A shot or an area can outlive its owner, and both are pooled.
   // Check real impact, ignored hits, and a clean slot on reuse.
   {

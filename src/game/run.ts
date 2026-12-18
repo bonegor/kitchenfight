@@ -1303,8 +1303,6 @@ export class Run {
       if (e.spawnT > 0) e.spawnT -= dt;
       if (e.flash > 0) e.flash -= dt;
       if (e.squash > 0) e.squash = Math.max(0, e.squash - dt * 6);
-      if (e.attackPose > 0) e.attackPose -= dt;
-      if (e.telegraph > 0) e.telegraph -= dt;
       if (e.buff > 0) e.buff -= dt;
       if (e.invuln > 0) e.invuln -= dt;
       // status
@@ -1348,7 +1346,12 @@ export class Run {
             e.slowDebt = 0;
           }
         }
-        updateEnemy(this, e, dt * (1 - slow) * (e.buff > 0 ? e.buffMul : 1));
+        const step = dt * (1 - slow) * (e.buff > 0 ? e.buffMul : 1);
+        // Keep the pose and warning on the attack's own clock. A frozen
+        // tin keeps its fuse and a slowed dash keeps its lane until launch.
+        if (e.attackPose > 0) e.attackPose = Math.max(0, e.attackPose - step);
+        if (e.telegraph > 0) e.telegraph = Math.max(0, e.telegraph - step);
+        updateEnemy(this, e, step);
       }
       if (!e.alive) continue;
       // obstacle collision (flyers ignore)

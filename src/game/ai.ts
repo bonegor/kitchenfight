@@ -153,10 +153,12 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
         const sp = P.dash ?? 400;
         e.vx = e.ax * sp;
         e.vy = e.ay * sp;
-        e.x += e.vx * dt;
-        e.y += e.vy * dt;
+        // Stop at the advertised end even on a slow frame.
+        const step = Math.min(e.timer, dt);
+        e.x += e.vx * step;
+        e.y += e.vy * step;
         e.face = e.vx > 0 ? 1 : -1;
-        e.anim += dt * 20;
+        e.anim += step * 20;
         if (Math.random() < dt * 30) run.fx.streak(e.x, e.y - e.r * 0.4, -e.vx * 0.3, -e.vy * 0.3, '#ffffff', 0.2, 3);
         e.timer -= dt;
         if (e.timer <= 0) {

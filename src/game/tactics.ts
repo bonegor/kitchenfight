@@ -7,7 +7,7 @@ export function dodgeTip(d: EnemyDef): string {
   switch (d.behavior) {
     case 'boss': return BOSS_TACTICS[d.id];
     case 'swarm': return 'Keep circling. Draw the group into a line for your next swing.';
-    case 'charger': return 'Watch for the wind-up. Step sideways across the dash path.';
+    case 'charger': return 'Step sideways before the arrows light up all the way.';
     case 'ranged': return (d.params?.count ?? 1) > 1
       ? 'Move sideways past both shots. Turn back after the second one clears.'
       : 'It aims where you are standing. Keep moving across its line of fire.';
@@ -19,7 +19,7 @@ export function dodgeTip(d: EnemyDef): string {
     case 'roller': return 'Step sideways at the last moment. It takes time to turn around.';
     case 'orbiter': return 'The orbit gets tighter. Move out through a gap early.';
     case 'puddler': return 'Lead it around the edge. Leave the middle clear of slowing puddles.';
-    case 'kamikaze': return 'When the tin rattles, run out of blast range.';
+    case 'kamikaze': return 'Leave the ring before the tin’s fuse burns all the way around.';
     case 'support': return 'It speeds up nearby enemies. Catch it in a swing before the crowd arrives.';
     case 'strafe': return 'It changes sides as it approaches. Leave yourself a wide exit.';
     case 'leaper': return 'Step across its jump and keep clear of the landing spot.';

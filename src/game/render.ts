@@ -325,6 +325,17 @@ export class Renderer {
     }
     ctx.drawImage(this.groundShadow, pl.x - 25, pl.y + 9.5, 53, 19);
 
+    // Ground warnings sit over the shadows and under the combatants.
+    for (const e of run.enemies) {
+      if (!e.alive || e.state !== 1 || e.telegraph <= 0) continue;
+      const paused = (run.freezeT > 0 && !e.boss) || e.freeze > 0 || e.stun > 0;
+      if (e.def.behavior === 'charger') this.chargeLane(e, paused);
+      if (e.def.behavior === 'kamikaze') {
+        const k = clamp(1 - e.timer / (e.def.params?.fuse ?? 0.8), 0, 1);
+        const r = e.def.params?.blast ?? 70;
+        this.warningRing(e.x, e.y, r, r, k, paused);
+      }
+    }
     // ------------------------------------------------ y-sorted
     const items = this.items;
     items.length = 0;
@@ -490,6 +501,84 @@ export class Renderer {
     ctx.globalAlpha = 1;
   }
 
+  /** The dashed edge shows the full footprint from frame one. The solid
+   * arc and inner fill travel the distance remaining on the actual timer. */
+  private warningRing(x: number, y: number, radiusX: number, radiusY: number, elapsed: number, paused = false) {
+    const c = this.ctx;
+    c.beginPath();
+    c.ellipse(x, y, radiusX, radiusY, 0, 0, TAU);
+    c.strokeStyle = paused ? '#264756' : 'rgba(80,10,26,0.84)';
+    c.lineWidth = 5;
+    c.stroke();
+    c.fillStyle = paused ? 'rgba(87,197,247,0.14)' : 'rgba(255,60,35,0.12)';
+    c.fill();
+    c.strokeStyle = paused ? '#d0f8ff' : '#ffdad4';
+    c.lineWidth = 2.5;
+    c.setLineDash([7, 5]);
+    c.stroke();
+    c.setLineDash([]);
+    c.strokeStyle = paused ? '#70cff5' : '#ff4528';
+    c.lineWidth = 4;
+    c.beginPath();
+    c.ellipse(x, y, radiusX, radiusY, 0, -Math.PI / 2, TAU * elapsed - Math.PI / 2);
+    c.stroke();
+    c.fillStyle = rgba(paused ? '#70cff5' : '#ff3b2f', 0.12 + elapsed * 0.25);
+    c.beginPath();
+    c.ellipse(x, y, radiusX * elapsed, radiusY * elapsed, 0, 0, TAU);
+    c.fill();
+  }
+
+  /** A locked direction with a visible end. Chevrons count down on the
+   * attack clock, so this is readable without colour, sound or flashing. */
+  private chargeLane(e: Enemy, paused: boolean) {
+    const c = this.ctx;
+    const p = e.def.params;
+    const track = (p?.dash ?? 400) * (p?.dashTime ?? 0.4);
+    const half = e.r * 0.85;
+    const len = track + half;
+    const k = clamp(1 - e.timer / (p?.windup ?? 0.5), 0, 1);
+    c.save();
+    c.translate(e.x, e.y);
+    c.rotate(Math.atan2(e.ay, e.ax));
+    c.beginPath();
+    c.moveTo(0, -half);
+    c.lineTo(track, -half);
+    c.lineTo(len, 0);
+    c.lineTo(track, half);
+    c.lineTo(0, half);
+    c.closePath();
+    c.fillStyle = paused ? 'rgba(40,100,150,.52)' : 'rgba(128,18,24,.47)';
+    c.fill();
+    c.lineJoin = 'round';
+    c.strokeStyle = paused ? '#254957' : '#732321';
+    c.lineWidth = 3;
+    c.stroke();
+    c.strokeStyle = paused ? '#cff5ff' : '#ffe3b0';
+    c.lineWidth = 1.4;
+    c.stroke();
+    c.clip();
+    c.fillStyle = paused ? 'rgba(95,208,255,.55)' : 'rgba(255,62,32,.65)';
+    c.fillRect(0, -half, len * k, half * 2);
+    const start = half + 12;
+    const count = Math.max(2, Math.round((track - start) / 23));
+    for (let n = 0; n < count; ++n) {
+      const t = (n + 0.55) / count;
+      const x = start + (track - start) * t;
+      const r = Math.min(7, half * 0.6);
+      c.beginPath();
+      c.moveTo(x - r * 0.5, -r);
+      c.lineTo(x + r * 0.52, 0);
+      c.lineTo(x - r * 0.5, r);
+      c.strokeStyle = paused ? '#204054' : '#6a1318';
+      c.lineWidth = 5;
+      c.stroke();
+      c.strokeStyle = t <= k ? '#fffdea' : paused ? '#a4e7fd' : '#ffb269';
+      c.lineWidth = t <= k ? 3.4 : 1.9;
+      c.stroke();
+    }
+    c.restore();
+  }
+
   private drawEnemy(run: Run, e: Enemy) {
     const ctx = this.ctx;
     const def = e.def;
@@ -554,7 +643,7 @@ export class Renderer {
     }
     let x = e.x, y = e.y - e.z + bob;
     // telegraph shake
-    if (e.telegraph > 0 && run.fx.shakeEnabled) x += Math.sin(this.t * 80) * 1.5;
+    if (e.telegraph > 0 && run.fx.shakeEnabled && e.freeze <= 0 && (e.boss || run.freezeT <= 0) && e.stun <= 0) x += Math.sin(this.t * 80) * 1.5;
     const ghost = def.behavior === 'ghost' && e.state === 1;
     if (ghost) alpha *= 0.32 + Math.sin(this.t * 10) * 0.06;
     // phased out of existence (invulnerable boss): translucent and shimmering
@@ -573,7 +662,7 @@ export class Renderer {
     const frozen = (run.freezeT > 0 && !e.boss) || e.freeze > 0;
     let tint: string | null = null;
     let ta = 0;
-    if (e.telegraph > 0) { tint = TELL_RED; ta = run.fx.flashesEnabled ? 0.35 + 0.25 * Math.sin(this.t * 16) : 0.38; }
+    if (e.telegraph > 0 && !frozen && (e.boss || e.stun <= 0)) { tint = TELL_RED; ta = run.fx.flashesEnabled ? 0.35 + 0.25 * Math.sin(this.t * 16) : 0.38; }
     else if (e.flash > 0 && run.fx.flashesEnabled) { tint = '#ffffff'; ta = Math.min(0.65, e.flash / 0.09); }
     else if (frozen) { tint = '#8fd4ff'; ta = 0.55; }
     else if (e.burn > 0) { tint = '#ff7a1a'; ta = 0.18 + 0.12 * Math.sin(this.t * 20 + e.id); }
@@ -587,19 +676,6 @@ export class Renderer {
       drawSpriteCanvas(ctx, s, img, x, y, scx, scy, tilt);
     }
     if (tint || alpha !== 1) ctx.globalAlpha = 1;
-    // charge telegraph: show the dash lane
-    if (e.telegraph > 0 && def.behavior === 'charger' && e.state === 1) {
-      const len = (def.params?.dash ?? 400) * (def.params?.dashTime ?? 0.4) + 20;
-      const k = clamp(1 - e.telegraph / (def.params?.windup ?? 0.6), 0, 1);
-      ctx.save();
-      ctx.translate(e.x, e.y);
-      ctx.rotate(Math.atan2(e.ay, e.ax));
-      ctx.fillStyle = `rgba(255,60,40,${0.12 + k * 0.22})`;
-      ctx.fillRect(0, -e.r * 0.8, len, e.r * 1.6);
-      ctx.fillStyle = `rgba(255,80,50,${0.35 + k * 0.4})`;
-      ctx.fillRect(0, -e.r * 0.8, len * k, e.r * 1.6);
-      ctx.restore();
-    }
     // A gingham basket identifies its carrier before the first hit. A
     // short gauge underneath reads independently of the shape of the food.
     if (e.elite && e.spawnT < 0.18) {
@@ -791,32 +867,20 @@ export class Renderer {
     const fade = Math.min(fadeIn, clamp(a.life / 0.5, 0, 1));
     const spriteFor: Record<string, string> = { fire: 'fx.fire_patch', oil: 'fx.oil_slick', pesto: 'fx.pesto', cream: 'fx.cream_puddle', ketchup: 'fx.ketchup_puddle', butter: 'fx.butter_puddle', seedoil: 'fx.seedoil_puddle', floret: 'fx.floret_patch' };
     if (a.kind === 'warning') {
-      const col = a.enemy ? '#ff3b2f' : '#ff9b3d';
-      ctx.beginPath();
-      ctx.ellipse(a.x, a.y, a.r, a.r * 0.8, 0, 0, TAU);
-      if (a.enemy) {
-        ctx.strokeStyle = 'rgba(80,10,26,0.84)';
-        ctx.lineWidth = 5;
+      if (a.enemy) this.warningRing(a.x, a.y, a.r, a.r * 0.8, 1 - k);
+      else {
+        ctx.beginPath();
+        ctx.ellipse(a.x, a.y, a.r, a.r * 0.8, 0, 0, TAU);
+        ctx.strokeStyle = 'rgba(255,155,61,0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([7, 5]);
         ctx.stroke();
-        ctx.fillStyle = 'rgba(255,60,35,0.12)';
+        ctx.setLineDash([]);
+        ctx.fillStyle = rgba('#ff9b3d', 0.12 + (1 - k) * 0.25);
+        ctx.beginPath();
+        ctx.ellipse(a.x, a.y, a.r * (1 - k), a.r * 0.8 * (1 - k), 0, 0, TAU);
         ctx.fill();
       }
-      ctx.strokeStyle = a.enemy ? '#ffdad4' : rgba(col, 0.85);
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([7, 5]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      if (a.enemy) {
-        ctx.strokeStyle = '#ff4528';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.ellipse(a.x, a.y, a.r, a.r * 0.8, 0, -Math.PI / 2, TAU * (1 - k) - Math.PI / 2);
-        ctx.stroke();
-      }
-      ctx.fillStyle = rgba(col, 0.12 + (1 - k) * 0.25);
-      ctx.beginPath();
-      ctx.ellipse(a.x, a.y, a.r * (1 - k), a.r * 0.8 * (1 - k), 0, 0, TAU);
-      ctx.fill();
       return;
     }
     if (a.kind === 'cheese' || a.kind === 'stink') {
