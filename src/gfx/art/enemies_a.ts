@@ -26,6 +26,7 @@
  * (paler, smaller, more skin flaps; peel2 cries onion tears). Optional: swap by remaining layers.
  * pepperoni is a flyer: its lowest pixel is ~y=+7.5, so a ground shadow at y≈+r reads as altitude.
  */
+import { thrower, windUp, type ThrowPose } from './throws';
 import { defineSprite } from '../sprites';
 import {
   Ctx, Pt, INK, shape, group, ellipsePath, circlePath, roundRectPath, polyPath, smoothPath,
@@ -378,7 +379,7 @@ function bottlePath(c: Ctx) {
   c.closePath();
 }
 
-function drawKetchup(ctx: Ctx, f: number) {
+function drawKetchup(ctx: Ctx, f: number, pose: ThrowPose) {
   const ph = (f / 4) * TAU;
   const sw = Math.sin(ph);
   for (const side of [-1,1]) {
@@ -388,12 +389,17 @@ function drawKetchup(ctx: Ctx, f: number) {
     shape(ctx, (c) => ellipsePath(c,x+1,y,5.25,3.8,-0.16-sw*side*0.42),{fill:'#fff1d2',ink:1.75,shadow:'#cd8049',shadowOffset:[0,-2.5]});
   }
   ctx.save();
-  ctx.translate(0, -4.5-Math.abs(sw)*1.5);
-  ctx.rotate(-0.06 + sw * 0.095);
-  ctx.scale(1.13,1.05);
+  // Brace the feet and squeeze both sides of the bottle. The cap rises
+  // as the sauce collects in the nozzle, then the bottle springs back.
+  const brace = pose === 1 ? 0.5 : pose === 2 ? 1 : 0;
+  ctx.translate(0, -4.5 - (pose ? 0 : Math.abs(sw) * 1.5));
+  ctx.rotate(pose ? (pose === 3 ? -0.115 : 0.008) : -0.06 + sw * 0.095);
+  ctx.scale(1.13 - brace * 0.13 + (pose === 3 ? 0.08 : 0), 1.05 + brace * 0.045 - (pose === 3 ? 0.08 : 0));
   // far arm: shaking fist
-  inkLine(ctx, [[-10.5,-4.5],[-15,-4.6 - 1.8*sw],[-16.3,-9.6 - 4.8*sw]], 2.7, LIMB, true, 1);
-  gauntlet(ctx, -16.3, -10 - 4.8 * sw, -1, .32 - .23 * sw, .56);
+  if (!pose) {
+    inkLine(ctx, [[-10.5,-4.5],[-15,-4.6 - 1.8*sw],[-16.3,-9.6 - 4.8*sw]], 2.7, LIMB, true, 1);
+    gauntlet(ctx, -16.3, -10 - 4.8 * sw, -1, .32 - .23 * sw, .56);
+  }
 
   // bottle body
   shape(ctx, bottlePath, {
@@ -473,7 +479,19 @@ function drawKetchup(ctx: Ctx, f: number) {
 
   // face
   eyes(ctx, { x: 1.8, y: -8.1, r: 3.9, sp: 8.2, look: [0.2, 0.14], brow: { ang: 0.5, th: 2.15 } });
-  mouth(ctx, 2.4, -1.4, 8.7, f === 1 ? 'shout' : 'snarl', { teeth: true, tongue: true });
+  mouth(ctx, 2.4, -1.4, pose === 2 ? 5.2 : 8.7, f === 1 || pose === 2 ? 'shout' : 'snarl', { teeth: true, tongue: true });
+  if (pose) {
+    // At full pressure the knuckles press into the label.
+    for (const side of [-1, 1]) {
+      const x = side * (pose === 3 ? 18 : 15 - 5 * brace);
+      const y = pose === 3 ? -12 : -7.5 + 6.5 * brace;
+      inkLine(ctx, [[10 * side, -3], [16 * side, -6.5], [x, y]], 2.5, LIMB, true, 1);
+      gauntlet(ctx, x, y, side, -0.3 + brace * 0.47, 0.61);
+    }
+    windUp(ctx, tip[0], tip[1], pose, '#ff3423');
+    ctx.restore();
+    return;
+  }
 
   // near arm, clenched fist
   inkLine(ctx, [[10.8, -2.5], [14.2, -3.2 + 3*sw], [16.4 - sw*.65, -7.4 + 5.1*sw]], 2.7, LIMB, true, 1);
@@ -481,7 +499,7 @@ function drawKetchup(ctx: Ctx, f: number) {
   ctx.restore();
 }
 
-reg('ketchup', 60, 63, 30, 44, drawKetchup);
+thrower('ketchup', 60, 63, 44, drawKetchup);
 
 // ===========================================================================
 // 3. PANNA INVASORA — r15. Whipped-cream dollop wearing a milk-carton helmet.

@@ -1,4 +1,5 @@
 /** Three kitchen mishaps. Character origins are the centres of their hit circles. */
+import { thrower, windUp } from './throws';
 import {
   type Ctx,
   type Fill,
@@ -298,11 +299,11 @@ enemySprite('timer', 84, 83, 55, (c, f) => {
 
 // The little motor carries a spinning, red-hot steel blade. The turning
 // highlight and alternate upper/lower surfaces sell rotation in four poses.
-enemySprite('lama', 70, 65, 48, (c, f) => {
+thrower('lama', 70, 65, 48, (c, f, pose) => {
   const { s, c: step, ph } = cyc(f);
   legs(c, 0, 3.3, f, { len: 5.5, spread: 14, stride: 8.7, thick: 3.9, shoe: '#092d33' });
   c.translate(0, -Math.abs(s) * 1.6);
-  c.rotate(s * 0.082);
+  c.rotate(pose ? (pose === 3 ? -0.14 : 0) : s * 0.082);
   steamCurl(c, -9, -28, 11, ph, 1.65, 0.85, '#fff7d1');
   steamCurl(c, 8, -27, 10, ph + 1.3, 1.4, 0.86, '#fff4d8');
   glow(c, 0, -20, 21, '#ff7218', 0.5);
@@ -354,6 +355,25 @@ enemySprite('lama', 70, 65, 48, (c, f) => {
     false,
     1.7,
   );
+  // Jump from a hovering idle to two luminous arcs as the blades
+  // spin up. A pair of bruised basil leaves ride the slipstream.
+  if (pose) {
+    for (const dir of [-1, 1]) {
+      c.save();
+      c.translate(0, -23);
+      c.scale(dir, dir);
+      c.strokeStyle = pose === 2 ? '#ffffb9' : '#ffb737';
+      c.lineWidth = pose === 2 ? 3.55 : 2;
+      c.beginPath();
+      c.ellipse(0, 0, 28, 8, 0, -1.32, 1.13);
+      c.stroke();
+      const xx = pose === 1 ? 21 : pose === 2 ? 9 : 27;
+      const yy = pose === 1 ? -5 : pose === 2 ? -7 : -4;
+      oval(c, xx, yy, 5.3, 2.7, '#63be35', 1.1);
+      glint(c, xx, yy - 1, 2.2, 0.48, 0.03);
+      c.restore();
+    }
+  }
   // Four poses in a half-turn: the two tips are interchangeable.
   const a = ((f + 0.15) * Math.PI) / 4;
   for (const side of [-1, 1]) {
@@ -406,6 +426,7 @@ enemySprite('lama', 70, 65, 48, (c, f) => {
     1.1,
     INK,
   );
+  windUp(c, 0, -23, pose, '#f73619');
   if (f % 2 === 0) twinkle(c, 12 * step, -24, 3.1, '#fffadc');
 });
 

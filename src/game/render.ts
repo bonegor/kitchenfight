@@ -641,6 +641,11 @@ export class Renderer {
       sid = sid + '.attack';
       frame = e.telegraph > 0 ? 0 : 1;
     }
+    const throwing = (def.behavior === 'ranged' || def.behavior === 'lobber') && (e.telegraph > 0 || e.attackPose > 0);
+    if (throwing) {
+      sid += '.attack';
+      frame = e.telegraph > 0 ? (e.telegraph > e.aux * 0.46 ? 0 : 1) : 2;
+    }
     if (def.layers && e.layers < def.layers) {
       const lost = def.layers - e.layers;
       const peeled = def.sprite + (lost === 1 ? '_peel1' : '_peel2');
@@ -667,7 +672,7 @@ export class Renderer {
       scx *= 1 + e.squash * 0.22;
       scy *= 1 - e.squash * 0.18;
     }
-    const moving = Math.abs(e.vx) + Math.abs(e.vy) > 8;
+    const moving = !throwing && Math.abs(e.vx) + Math.abs(e.vy) > 8;
     const bob = moving && e.z === 0 ? -Math.abs(Math.sin(e.anim * Math.PI * 0.5)) * 1.6 : 0;
     let tilt = moving && !e.boss ? Math.sin(e.anim * Math.PI * 0.5) * 0.06 : 0;
     if (def.behavior === 'leaper' && e.state === 1 && e.aux > 0) {
@@ -681,7 +686,7 @@ export class Renderer {
     }
     let x = e.x, y = e.y - e.z + bob;
     // telegraph shake
-    if (e.telegraph > 0 && run.fx.shakeEnabled && e.freeze <= 0 && (e.boss || run.freezeT <= 0) && e.stun <= 0) x += Math.sin(this.t * 80) * 1.5;
+    if (e.telegraph > 0 && !throwing && run.fx.shakeEnabled && e.freeze <= 0 && (e.boss || run.freezeT <= 0) && e.stun <= 0) x += Math.sin(this.t * 80) * 1.5;
     const ghost = def.behavior === 'ghost' && e.state === 1;
     if (ghost) alpha *= 0.32 + Math.sin(this.t * 10) * 0.06;
     // phased out of existence (invulnerable boss): translucent and shimmering
@@ -700,7 +705,7 @@ export class Renderer {
     const frozen = (run.freezeT > 0 && !e.boss) || e.freeze > 0;
     let tint: string | null = null;
     let ta = 0;
-    if (e.telegraph > 0 && !frozen && (e.boss || e.stun <= 0)) { tint = TELL_RED; ta = run.fx.flashesEnabled ? 0.35 + 0.25 * Math.sin(this.t * 16) : 0.38; }
+    if (e.telegraph > 0 && !throwing && !frozen && (e.boss || e.stun <= 0)) { tint = TELL_RED; ta = run.fx.flashesEnabled ? 0.35 + 0.25 * Math.sin(this.t * 16) : 0.38; }
     else if (e.flash > 0 && run.fx.flashesEnabled) { tint = '#ffffff'; ta = Math.min(0.65, e.flash / 0.09); }
     else if (frozen) { tint = '#8fd4ff'; ta = 0.55; }
     else if (e.burn > 0) { tint = '#ff7a1a'; ta = 0.18 + 0.12 * Math.sin(this.t * 20 + e.id); }

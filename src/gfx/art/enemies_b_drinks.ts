@@ -2,6 +2,7 @@
  * ENEMIES B — bar & café crimes: Cappuccino Ritardatario, Frappè Zuccheroso,
  * Glassa Balsamica, Il Telefonino Virale.
  */
+import { thrower, windUp, type ThrowPose } from './throws';
 import {
   Ctx, Pt, INK, shape, group, line, inkLine, ellipsePath, circlePath, roundRectPath, polyPath,
   speckle, glint, legs, eye, brow, mouth, shade, rng, vgrad,
@@ -410,7 +411,7 @@ const SCREEN_A = '#d9fbff';
 const SCREEN_B = '#86def2';
 const PIX = '#1b2148';
 
-function drawSmartphone(ctx: Ctx, f: number) {
+function drawSmartphone(ctx: Ctx, f: number, pose: ThrowPose) {
   const lift = [0, 1, 0, 1][f];
   const side = f < 2 ? -1 : 1;
 
@@ -442,7 +443,7 @@ function drawSmartphone(ctx: Ctx, f: number) {
   shape(ctx, (c) => circlePath(c, 0, 7.2, 1.7), { fill: '#4b5163', ink: 1, shadow: 'none' });
 
   ctx.save();
-  ctx.rotate(-0.06);
+  ctx.rotate(pose ? [0, -0.18, 0, 0.19][pose] : -0.06);
   // phone clamp
   shape(ctx, (c) => roundRectPath(c, -4.6, -0.6, 9.2, 3.2, 1.2), { fill: '#3d4254', ink: 1.2, shadow: 'none' });
   // phone (case)
@@ -488,7 +489,7 @@ function drawSmartphone(ctx: Ctx, f: number) {
     px(5.4, -11.4, 1.6, 1.1);
   });
   // status bar: REC dot (blinking) + battery
-  const rec = f < 2;
+  const rec = !!pose || f < 2;
   if (rec) {
     ctx.save();
     ctx.globalAlpha = 0.5;
@@ -504,6 +505,17 @@ function drawSmartphone(ctx: Ctx, f: number) {
   shape(ctx, (c) => roundRectPath(c, -1.6, -25.4, 3.2, 1.2, 0.6), { fill: '#21142e', ink: 0, shadow: 'none' });
   ctx.restore();
 
+  // A viral post. Two hearts gather in the lens, then burst apart.
+  if (pose) {
+    for (const dir of [-1, 1]) {
+      const x = dir * (pose === 3 ? 17 : pose === 2 ? 9 : 13);
+      const y = pose === 3 ? -18 : -10 - 2 * pose;
+      shape(ctx, (c) => heartPath(c, x, y, pose === 2 ? 5 : 3.8),
+        { fill: '#ff467d', ink: 1.15, shadow: '#c11e56', shadowOffset: [-0.8, -1.6] });
+    }
+    windUp(ctx, 0, -12, pose, '#ff408a');
+    return;
+  }
   // floating likes
   for (let k = 0; k < 2; k++) {
     const t = ((f + k * 2) % 4) / 4;
@@ -515,5 +527,5 @@ function drawSmartphone(ctx: Ctx, f: number) {
   }
 }
 
-enemySprite('smartphone', 42, 52, 33, drawSmartphone);
+thrower('smartphone', 42, 52, 33, drawSmartphone);
 

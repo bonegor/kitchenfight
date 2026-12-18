@@ -16,21 +16,29 @@ function portrait(d: EnemyDef, known: boolean) {
   const still = !known || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const size = 300;
   const thumb = h('canvas', { width: size, height: size, style: { width: '100%', animation: 'none' } });
-  const draw = (strip: HTMLCanvasElement, frame: HTMLCanvasElement, index: number) => {
+  const idle = spriteSpec(d.sprite)!;
+  const throwing = !still && (d.behavior === 'ranged' || d.behavior === 'lobber');
+  // Arms and caps reach outside the idle box. Use one scale and align
+  // both sets of frames at the feet, so the actor never shrinks to fire.
+  const k = size / (Math.max(idle.w, idle.h) + (throwing ? 14 : 0));
+  const baseline = (size + (throwing ? 10 : 0) * k) * 0.5;
+  const draw = (strip: HTMLCanvasElement, frame: HTMLCanvasElement, index: number, id = d.sprite) => {
     const c = strip.getContext('2d')!;
     c.imageSmoothingQuality = 'high';
-    const k = size / Math.max(frame.width, frame.height);
-    const w = Math.round(frame.width*k), h = Math.round(frame.height*k);
+    const spec = spriteSpec(id)!;
+    const w = Math.round(spec.w*k), h = Math.round(spec.h*k);
+    const dy = (idle.ay ?? idle.h/2) - (spec.ay ?? spec.h/2);
+    const y = Math.round(baseline + (dy - idle.h/2) * k);
     c.clearRect(size*index, 0, size, size);
-    c.drawImage(frame, size*index + Math.round((size-w)/2), Math.round((size-h)/2), w, h);
+    c.drawImage(frame, size*index + Math.round((size-w)/2), y, w, h);
   };
   draw(thumb, portraitFrame(d.sprite), 0);
   box.append(thumb);
   if (!known) return box;
   const poses = (id: string) => Array.from({length: spriteSpec(id)?.frames ?? 0}, (_, i) => ({id, i}));
   const stand = poses(d.sprite);
-  const attack = d.boss ? poses(d.sprite + '.attack') : [];
-  const order = attack.length ? [...stand, ...stand, ...attack, ...attack] : stand;
+  const attack = d.boss || throwing ? poses(d.sprite + '.attack') : [];
+  const order = throwing ? [...stand, ...stand, ...attack] : attack.length ? [...stand, ...stand, ...attack, ...attack] : stand;
   const unique = [...stand, ...attack];
   let at = 0;
   let strip: HTMLCanvasElement;
@@ -44,7 +52,7 @@ function portrait(d: EnemyDef, known: boolean) {
     const pose = unique[at++];
     const frame = portraitFrame(pose.id, pose.i, size);
     if (at === 1) draw(thumb, frame, 0);
-    order.forEach((p, index) => { if (p === pose) draw(strip, frame, index); });
+    order.forEach((p, index) => { if (p === pose) draw(strip, frame, index, pose.id); });
     if (at < unique.length) requestAnimationFrame(paint);
     else {
       strip.style.width = order.length * 100 + '%';

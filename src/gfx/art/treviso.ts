@@ -1,4 +1,5 @@
 /** Tiramisù di Treviso. Coffee, powdered sugar and a very short swim. */
+import { thrower, windUp } from './throws';
 import { defineSprite } from '../sprites';
 import {
   type Ctx,
@@ -476,20 +477,19 @@ defineSprite({
   },
 });
 
-defineSprite({
-  id: 'enemy.liquore',
-  w: 55,
-  h: 64,
-  ax: 27,
-  ay: 49,
-  frames: 4,
-  flash: true,
-  res: 3,
-  draw(c, f) {
+thrower(
+  'liquore',
+  55,
+  64,
+  49,
+  (c, f, pose) => {
     legs(c, 0, 1, f, { len: 6, spread: 12, shoe: PORT, stride: 7, thick: 3.8 });
     c.translate(0, -bob(f));
-    c.rotate(0.045 * swing(f));
-    for (const s of [-1, 1]) arm(c, 9 * s, -9, 19 * s, -7 + s * 4 * swing(f), { hand: '#ffdf9a', handR: 3.6, thick: 3.2 });
+    c.rotate(pose ? [0, -0.07, 0.11, 0.055][pose] : 0.045 * swing(f));
+    for (const s of [-1, 1]) {
+      const y = pose ? [0, -14, -20, -8][pose] : -7 + s * 4 * swing(f);
+      arm(c, 9 * s, -9, 19 * s, y, { hand: '#ffdf9a', handR: 3.6, thick: 3.2 });
+    }
     const bottle = (p: Ctx) => {
       p.moveTo(-5, -36);
       p.lineTo(5, -36);
@@ -519,7 +519,12 @@ defineSprite({
     );
     oval(c, 0, -2, 18.5, 4.2, HONEY, 0);
     c.restore();
-    rect(c, -4.1, -42, 8.2, 7.7, 2.2, '#d58444', 1.8);
+    // The cork jumps as pressure builds. A spray of syrup follows.
+    c.save();
+    c.translate(pose === 3 ? -12 : 0, [0, -39, -43, -49][pose]);
+    c.rotate([0, -0.21, 0.11, -0.62][pose]);
+    rect(c, -4.1, -3, 8.2, 7.7, 2.2, '#d58444', 1.8);
+    c.restore();
     rect(c, -6.8, -37.4, 13.6, 5.2, 2.1, GOLD, 1.8);
     rect(c, -6.8, -29, 13.6, 4.6, 1.8, '#f84552', 1.5);
     detail(
@@ -533,6 +538,13 @@ defineSprite({
       GLAZE,
       1,
     );
+    windUp(c, 0, -37, pose, '#f235bd');
+    if (pose === 3) {
+      for (const sign of [-1, 1]) {
+        oval(c, sign * 11, -40, 2.1, 3, '#d3269f', 1);
+        oval(c, sign * 15, -33, 1.35, 1.5, '#d3269f', 0.7);
+      }
+    }
     glint(c, -8, -20.4, 3.4, 1.8, -0.7);
     line(
       c,
@@ -547,7 +559,9 @@ defineSprite({
     );
     face(c, 1, -12.2, { eyeR: 4.7, spacing: 9.6, mouthW: 10, mouthY: 7.8, mood: 'evil', teeth: true, iris: '#fab02a', look: [0.7, 0] });
   },
-});
+  27,
+  3,
+);
 
 defineSprite({
   id: 'enemy.inzuppato',

@@ -2,6 +2,7 @@
  * ENEMIES B — pots, cans & shakers: Pentola Fredda, La Pentola Unica,
  * Scatoletta Maledetta, Spargipolvere.
  */
+import { thrower, windUp, type ThrowPose } from './throws';
 import {
   Ctx, Pt, INK, shape, group, line, inkLine, ellipsePath, circlePath, roundRectPath, polyPath,
   smoothPath, speckle, glint, legs, eye, brow, mouth, shade, rng,
@@ -515,11 +516,16 @@ function questionMark(ctx: Ctx, x: number, y: number, h: number, col: string) {
   ctx.restore();
 }
 
-function drawParmesan(ctx: Ctx, f: number) {
+function drawParmesan(ctx: Ctx, f: number, pose: ThrowPose) {
   const { s } = cyc(f);
 
   legs(ctx, 0, 9.6, f, { len: 3.2, spread: 9, thick: 2.3, color: LIMB, shoe: '#2d2422', stride: 3.6 });
 
+  // Stretch the spring lid open before the powder explodes.
+  ctx.save();
+  ctx.translate(0, -19.2);
+  ctx.scale(1, [1, 0.56, 1.28, 0.37][pose]);
+  ctx.translate(0, 19.2);
   // standing flip lid (we see its underside) with a big "?" on it
   const lid = (c: Ctx) => {
     c.moveTo(-9.6, -19.2);
@@ -529,6 +535,7 @@ function drawParmesan(ctx: Ctx, f: number) {
   shape(ctx, lid, { fill: '#ecc952', ink: 1.8, shadow: CAP_SH, shadowOffset: [-1.6, -1.4], gloss: [{ x: -5.6, y: -27.4, rx: 1.8, ry: 0.8, rot: -0.7, alpha: 0.55 }] });
   line(ctx, [[-8.6, -20.4], [8.6, -20.4]], 0.6, CAP_SH, false, 0.6);
   questionMark(ctx, 0.4, -26.6, 6.6, '#e0402e');
+  ctx.restore();
 
   // can body (green), metal base
   const body = (c: Ctx) => cylPath(c, 0, -13.4, 9.4, 9.6, 9.6, 2.9);
@@ -599,11 +606,25 @@ function drawParmesan(ctx: Ctx, f: number) {
     c.closePath();
   }, { fill: '#bfe8ff', ink: 0.7, shadow: 'none' });
 
+  if (pose) {
+    // Whack the shaker on both sides, then fling the hands out.
+    for (const dir of [-1, 1]) {
+      const dx = pose === 3 ? 19 : pose === 1 ? 15.5 : 10.8;
+      hoseArm(ctx, 8.6 * dir, 2, dx * dir, -5.3 * pose, { bend: -0.31 * dir, thick: 2.15, handR: 3.2 });
+    }
+    if (pose === 3) {
+      puff(ctx, -8, -31, 5.2, POWDER, '#da9637', 1, 1.15);
+      puff(ctx, 3, -36, 7, POWDER, '#d9c38a', 1, 1);
+      puff(ctx, 14, -30, 4.8, POWDER, '#edc856', 1, 1.05);
+    }
+    windUp(ctx, 6, -23, pose, '#f6861a');
+    return;
+  }
   // hands rubbing together (scheming)
   const rub = s * 0.7;
   hoseArm(ctx, -9.2, 1.4, 0.2 + rub, 5.8, { bend: 0.22, thick: 1.8, handR: 2.3 });
   hoseArm(ctx, 9.4, 1.2, 3.6 - rub, 6.2, { bend: -0.22, thick: 1.8, handR: 2.4 });
 }
 
-enemySprite('parmesan', 42, 56, 37, drawParmesan);
+thrower('parmesan', 42, 56, 37, drawParmesan);
 

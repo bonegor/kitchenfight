@@ -237,7 +237,7 @@ E({
 });
 E({
   id: 'parmesan', name: 'Spargipolvere', en: 'The Dust-Sprinkler', sprite: 'enemy.parmesan',
-  radius: 14, hp: 20, speed: 46, damage: 3, xp: 3, behavior: 'lobber', params: { min: 140, max: 250, cd: 6, shot: 'proj.e_cheese', area: 'cheese', r: 22, slow: 0.25 },
+  radius: 14, hp: 20, speed: 46, damage: 3, xp: 3, behavior: 'lobber', params: { min: 140, max: 250, cd: 6, shot: 'proj.e_cheese', muzzle: [6, -23], area: 'cheese', r: 22, slow: 0.25 },
   color: 'cream', juice: '#f5ecc8', chunk: 'plastic',
   info: { crime: 'Powdered "parmesan", or Parmigiano where it does not belong', why: 'Parmigiano Reggiano is a protected cheese aged at least 12 months, and it is the hero of Alfredo and pesto. But Rome\'s carbonara, amatriciana and cacio e pepe want Pecorino Romano, seafood pasta wants no cheese at all, and some shelf-stable "parmesan" isn\'t even the same cheese: US lab tests in 2016 found up to 8.8% cellulose (wood pulp) in "100% parmesan".', severity: 4 },
 });
@@ -334,7 +334,7 @@ E({
 });
 E({
   id: 'broccoli', name: 'Broccolo Americano', en: 'American Broccoli', sprite: 'enemy.broccoli',
-  radius: 15, hp: 22, speed: 44, damage: 4, xp: 3, behavior: 'lobber', params: { min: 150, max: 240, cd: 4.2, shot: 'proj.e_floret', area: 'floret', r: 20, slow: 0.2 },
+  radius: 15, hp: 22, speed: 44, damage: 4, xp: 3, behavior: 'lobber', params: { min: 150, max: 240, cd: 4.2, shot: 'proj.e_floret', muzzle: [19, -20], area: 'floret', r: 20, slow: 0.2 },
   color: 'green', juice: '#4f9a3a', chunk: 'tomato',
   info: { crime: "Broccoli in Fettuccine Alfredo", why: "Broccoli has a fine place at the pasta table, especially with orecchiette. In our Alfredo, the fresh egg ribbons get a simple glossy sauce of butter and Parmigiano.", severity: 2 },
 });
@@ -411,7 +411,7 @@ E({
 });
 E({
   id: 'palma', name: 'Grasso di Palma', en: 'Palm Fat', sprite: 'enemy.palma',
-  radius: 14, hp: 20, speed: 46, damage: 3, xp: 3, behavior: 'lobber', params: { min: 150, max: 250, cd: 5.5, shot: 'proj.e_palm', area: 'oil', r: 22, slow: 0.25 },
+  radius: 14, hp: 20, speed: 46, damage: 3, xp: 3, behavior: 'lobber', params: { min: 150, max: 250, cd: 5.5, shot: 'proj.e_palm', muzzle: [19, -23], area: 'oil', r: 22, slow: 0.25 },
   color: 'orange', juice: '#f08a32', chunk: 'cheese',
   info: { crime: "Adding palm oil to the dough", why: "For this rich dough the butter goes in across two mixes. Take the time to work it in a little at a time.", severity: 3 },
 });

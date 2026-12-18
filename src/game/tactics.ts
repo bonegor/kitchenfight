@@ -9,9 +9,9 @@ export function dodgeTip(d: EnemyDef): string {
     case 'swarm': return 'Keep circling. Draw the group into a line for your next swing.';
     case 'charger': return 'Step sideways before the arrows light up all the way.';
     case 'ranged': return (d.params?.count ?? 1) > 1
-      ? 'Move sideways past both shots. Turn back after the second one clears.'
-      : 'It aims where you are standing. Keep moving across its line of fire.';
-    case 'lobber': return 'Change direction as it throws. Stay out of the spill when it lands.';
+      ? 'Watch for the spark. Two shots follow. Move sideways until both pass.'
+      : 'When the spark grows, move across the line of fire. It aims at your feet.';
+    case 'lobber': return 'It aims ahead of you. Turn as it throws and step clear of the landing ring.';
     case 'hopper': return d.split
       ? 'Step past the landing spot. Smaller hoppers spill out when it breaks.'
       : 'Let it jump, then pass while it pauses on the ground.';

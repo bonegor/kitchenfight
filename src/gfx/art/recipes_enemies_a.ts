@@ -43,6 +43,7 @@
  *                                          pesto), broken floret chunks on stubs of stalk and loose buds (enemy hazard
  *                                          'floret'; drawn scaled to the hazard radius at ~0.92 alpha).
  */
+import { thrower, windUp, type ThrowPose } from './throws';
 import {
   Ctx, Pt, INK, shape, group, ellipsePath, circlePath, polyPath, smoothPath, line, inkLine, legs, eye, brow,
   speckle, glint, rng, shade, rgba, mix,
@@ -822,7 +823,7 @@ const CROWN: [number, number, number][] = [
   [-8.2, -20.6, 7.2], [0.8, -23.4, 8.0], [8.8, -18.8, 7.0], [-2.4, -16.0, 6.4], [5.2, -14.0, 5.6], [-10.2, -14.2, 4.8],
 ];
 
-function drawBroccoli(ctx: Ctx, f: number) {
+function drawBroccoli(ctx: Ctx, f: number, pose: ThrowPose) {
   const { c: co } = cyc(f);
 
   // --- legs (stalk green) + sneakers
@@ -850,6 +851,7 @@ function drawBroccoli(ctx: Ctx, f: number) {
   // --- the floret head (+ cream, face and cap), sat a little lower on the stalk
   ctx.save();
   ctx.translate(0, 2.2);
+  ctx.rotate([0, -0.07, -0.19, 0.16][pose]);
   floret(ctx, CROWN, 2.2, 7);
 
   // --- cream sauce poured over the top, dripping down the left
@@ -951,15 +953,22 @@ function drawBroccoli(ctx: Ctx, f: number) {
 
   // --- near arm: winds a floret back, then forward to lob it
   const sx = 7.0, sy = -7.0;
-  const hx = [15.0, 12.8, 11.2, 16.4][f], hy = [-1.0, 2.0, 3.6, -5.4][f] + co * 0.2;
+  const hx = pose ? [0, 20, 17.5, 23][pose] : [15.0, 12.8, 11.2, 16.4][f];
+  const hy = pose ? [0, -9, -18, -12][pose] : [-1.0, 2.0, 3.6, -5.4][f] + co * 0.2;
   inkLine(ctx, [[sx, sy], [(sx + hx) / 2 + 2.0, (sy + hy) / 2 + 1.0], [hx, hy]], 2.4, STALK, true, 1.0);
+  if (pose === 3) {
+    ball(ctx, hx, hy, 3, STALK, STALK_SH, 1, 0.4);
+    windUp(ctx, hx - 3, hy - 7, pose, '#62a627');
+    return;
+  }
   // the floret to throw: little stalk in the fist, crown on top
   shape(ctx, (c) => roundPoly(c, [[hx - 1.1, hy - 4.6], [hx + 1.1, hy - 4.6], [hx + 1.0, hy - 0.4], [hx - 1.0, hy - 0.4]], 0.6), { fill: STALK, ink: 0.9, shadow: STALK_SH, shadowOffset: [-0.5, -0.3] });
   floret(ctx, [[hx - 2.4, hy - 6.0, 2.9], [hx + 2.4, hy - 6.2, 2.8], [hx, hy - 8.6, 3.1], [hx, hy - 5.4, 2.6]], 1.25, 17);
   ball(ctx, hx, hy - 0.4, 2.0, STALK, STALK_SH, 1.0, 0.4);
+  windUp(ctx, hx, hy - 8, pose, '#61b522', 0.88);
 }
 
-enemySprite('broccoli', 50, 58, 40, drawBroccoli);
+thrower('broccoli', 50, 58, 40, drawBroccoli);
 
 // ===========================================================================
 // 5. GAMBERO SALTATORE — r12. A coral-pink shrimp curled into a C like a

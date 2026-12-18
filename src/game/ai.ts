@@ -58,8 +58,9 @@ export function shoot(run: Run, e: Enemy, angle: number, speed: number, sprite: 
 
 export function lobShot(run: Run, e: Enemy, tx: number, ty: number, time: number, splashRadius: number, sprite: string, dmg: number, onLand: (x: number, y: number, attacker: string) => void) {
   const s = run.spawnShot(e.def.id);
-  s.x = e.x;
-  s.y = e.y - e.r * 0.5;
+  const hand = e.def.params?.muzzle;
+  s.x = hand ? e.x + hand[0] * e.face * e.scale : e.x;
+  s.y = hand ? e.y + hand[1] * e.scale : e.y - e.r * 0.5;
   s.vx = (tx - s.x) / time;
   s.vy = (ty - s.y) / time;
   s.flight = s.remaining = time;
@@ -105,6 +106,32 @@ export function danger(run: Run, x: number, y: number, r: number, delay: number,
 // ---------------------------------------------------------------------------
 // regular behaviours
 // ---------------------------------------------------------------------------
+
+/** A thrower gets a visible wind-up even if its timer elapsed off screen.
+ * The pose occupies the end of the normal cooldown. Breaking line of sight
+ * at the screen edge cancels the wind-up and prevents surprise shots. */
+function readyToThrow(run: Run, e: Enemy, dt: number, inRange: boolean, wind: number): boolean {
+  e.timer -= dt;
+  if (e.attackPose > 0) e.face = run.player.x >= e.x ? 1 : -1;
+  if (e.timer > wind) return false;
+  if (!inRange || e.spawnT > 0.1 || !run.onScreen(e.x, e.y, -20)) {
+    e.timer = wind;
+    e.state = 0;
+    e.telegraph = 0;
+    return false;
+  }
+  // Keep the nozzle on the same side as the chef when backing away.
+  e.face = run.player.x >= e.x ? 1 : -1;
+  if (!e.state) {
+    e.state = 1;
+    e.timer = e.telegraph = e.aux = wind;
+    return false;
+  }
+  if (e.timer > 1e-8) return false;
+  e.telegraph = e.state = 0;
+  e.attackPose = 0.19;
+  return true;
+}
 
 export function updateEnemy(run: Run, e: Enemy, dt: number) {
   const d = e.def;
@@ -178,8 +205,7 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
         const side = e.id % 2 ? 1 : -1;
         steer(e, -t.dy * e.speed * 0.5 * side, t.dx * e.speed * 0.5 * side, dt, 3);
       }
-      e.timer -= dt;
-      if (e.timer <= 0 && t.d < max + 60 && run.onScreen(e.x, e.y, -20)) {
+      if (readyToThrow(run, e, dt, t.d < max + 60, 0.32)) {
         e.timer = (P.cd ?? 2.5) * (0.85 + Math.random() * 0.3);
         const a = Math.atan2(t.dy, t.dx);
         const n = P.count ?? 1;
@@ -195,8 +221,6 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
             if (sh.sprite !== 'proj.e_viral') sh.rot = Math.atan2(sh.vy, sh.vx);
           }
         }
-        e.attackPose = 0.3;
-        e.face = t.dx > 0 ? 1 : -1;
         run.sfx('enemy_shoot', { volume: 0.4 }, e.x);
       }
       break;
@@ -207,8 +231,7 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
       if (t.d > max) chase(run, e, dt);
       else if (t.d < min) steer(e, -t.dx * e.speed, -t.dy * e.speed, dt);
       else steer(e, 0, 0, dt, 3);
-      e.timer -= dt;
-      if (e.timer <= 0 && t.d < max + 60 && run.onScreen(e.x, e.y, -20)) {
+      if (readyToThrow(run, e, dt, t.d < max + 60, 0.42)) {
         e.timer = (P.cd ?? 3) * (0.85 + Math.random() * 0.3);
         const p = run.player;
         const tx = p.x + p.vx * 0.6, ty = p.y + p.vy * 0.6;
@@ -220,7 +243,6 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
           hazard(run, area, x, y, P.r ?? 34, 3.5, P.slow ?? 0.3, cloudDmg, attacker);
           run.fx.burst(x, y, 10, { colors: LAND_SPLASH[area as HazardKind] ?? ['#fff6d6', '#f4e3a6'], speed: 140, size: 4, life: 0.5 });
         });
-        e.attackPose = 0.3;
         run.sfx('enemy_shoot', { volume: 0.35, pitch: 0.8 }, e.x);
       }
       break;

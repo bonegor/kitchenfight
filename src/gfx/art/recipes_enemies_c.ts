@@ -35,6 +35,7 @@
  *
  * Anchor = centre of the collision circle; feet/base at y ≈ +radius; facing right; no ground shadow.
  */
+import { thrower, windUp, type ThrowPose } from './throws';
 import { defineSprite } from '../sprites';
 import {
   Ctx, Pt, INK, shape, group, line, inkLine, ellipsePath, circlePath, roundRectPath, smoothPath, polyPath, blobPath,
@@ -624,14 +625,14 @@ function frond(ctx: Ctx, x: number, y: number, L: number, a: number, droop: numb
   });
 }
 
-function drawPalma(ctx: Ctx, f: number) {
+function drawPalma(ctx: Ctx, f: number, pose: ThrowPose) {
   const { s } = cyc(f);
   legs(ctx, 0, 6, f, { len: 4, spread: 12, thick: 3, color: LIMB, shoe: SHOE, stride: 4.2 });
   hoseArm(ctx, -13, -4, -17 - s * 0.6, 2 + Math.abs(s), { bend: -0.35, thick: 1.9, handR: 2.3 });
   ctx.save();
   ctx.translate(0, Math.abs(s) * -0.4);
   // the little palm tree on its head (behind the block's top edge)
-  const sway = Math.sin((f / 4) * TAU) * 0.08;
+  const sway = pose ? [0, -0.15, -0.27, 0.34][pose] : Math.sin((f / 4) * TAU) * 0.08;
   inkLine(ctx, [[0, -14], [1 + sway * 10, -22], [2.6 + sway * 20, -30]], 2.6, TRUNK, true, 1.1);
   for (const yy of [-17, -20.5, -24, -27.5]) line(ctx, [[-0.6 + (yy + 14) * -0.1, yy], [2.2 + (yy + 14) * -0.12, yy - 0.6]], 0.6, '#6a3a18', false, 0.8);
   const tx = 2.6 + sway * 20, ty = -30;
@@ -676,16 +677,21 @@ function drawPalma(ctx: Ctx, f: number) {
   });
   // face: slick and greasy
   eyePair(ctx, 0.6, -8.4, 2.8, { sp: 8, look: [0.45, 0.25], near: 1.08, brow: 0.42, browDy: 1.5, browTh: 1.5 });
-  mouth(ctx, 1.6, -2.6, 7.4, 'grin', { teeth: true, open: 0.8 });
+  mouth(ctx, 1.6, -2.6, 7.4, pose === 2 ? 'snarl' : pose === 3 ? 'shout' : 'grin', { teeth: true, open: 0.8 });
   cheeks(ctx, [[-5, -4.6], [7.6, -4.8]], 1.5, 0.8, '#e8401a', 0.35);
   ctx.restore();
   // near arm raised with a glob of fat, ready to lob
-  const hx = 15 + s * 0.4, hy = -15 - Math.abs(s) * 0.6;
-  hoseArm(ctx, 12.6, -6, hx, hy, { bend: 0.4, thick: 1.9, handR: 2.3 });
+  const hx = pose ? [0, 21, 17, 24][pose] : 15 + s * 0.4;
+  const hy = pose ? [0, -9, -24, -16][pose] : -15 - Math.abs(s) * 0.6;
+  hoseArm(ctx, 12.6, -6, hx, hy, { bend: pose ? -0.22 : 0.4, thick: 1.9, handR: 2.3 });
+  if (pose) {
+    windUp(ctx, hx, hy - 5, pose, '#ffc05c');
+    return;
+  }
   shape(ctx, (c) => blobPath(c, hx + 0.4, hy - 3.4, 3.2, 2.6, 0.25, 8, 7), { fill: PALM, ink: 1, shadow: PALM_SH, shadowOffset: [-0.6, -0.7], gloss: [{ x: hx - 0.6, y: hy - 4.4, rx: 1, ry: 0.6, alpha: 0.9 }] });
 }
 
-enemy('palma', 48, 64, 46, drawPalma);
+thrower('palma', 48, 64, 46, drawPalma);
 
 // ===========================================================================
 // 7. LIEVITO DI BIRRA — r9, swarm. A small cube of fresh baker's yeast in foil.

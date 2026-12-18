@@ -33,6 +33,7 @@
  *
  * Anchor = centre of the collision circle; feet/base at y ≈ +radius; facing right; no ground shadow.
  */
+import { thrower, windUp, type ThrowPose } from './throws';
 import {
   Ctx, Pt, INK, shape, group, line, inkLine, ellipsePath, circlePath, roundRectPath, smoothPath, starPath, speckle, glint,
   legs, eye, brow, mouth, rng,
@@ -736,7 +737,7 @@ function boots(ctx: Ctx, x: number, y: number, f: number, len: number, spread: n
   }
 }
 
-function drawBbq(ctx: Ctx, f: number) {
+function drawBbq(ctx: Ctx, f: number, pose: ThrowPose) {
   const { ph, s } = cyc(f);
 
   // far arm akimbo (hand on hip)
@@ -844,6 +845,11 @@ function drawBbq(ctx: Ctx, f: number) {
   // a stalk of straw in the corner of the mouth
   inkLine(ctx, [[smx + 3.8, smy - 1.4], [smx + 7, smy - 3.6 + s * 0.3], [smx + 9.8, smy - 5 + s * 0.5]], 0.75, '#f2cf62', false, 0.5);
 
+  // A tip of the hat as the barrel levels. Recoil tips the hat back.
+  ctx.save();
+  ctx.translate(0, -20);
+  ctx.rotate([0, -0.12, 0.1, -0.25][pose]);
+  ctx.translate(0, 20 + (pose === 3 ? -2.35 : 0));
   // cowboy hat: brim curled up at the sides, dented crown, nozzle poking through the dent
   const crown = (c: Ctx) => {
     c.moveTo(-7.4, -19.4);
@@ -909,13 +915,20 @@ function drawBbq(ctx: Ctx, f: number) {
   shape(ctx, (c) => ellipsePath(c, 4, -29.9, 1.35, 0.85), { fill: '#c45a24', ink: 0.6, shadow: '#8a3214', shadowOffset: [-0.3, -0.4], gloss: [{ x: 3.5, y: -30.2, rx: 0.5, ry: 0.28, alpha: 0.95 }] });
 
   // smoking barrel
-  steamCurl(ctx, 4.2, -31.4, 6, ph, 1.4, 0.75, '#efe9e2');
+  if (pose) windUp(ctx, 4, -30.2, pose, '#ff893c');
+  if (pose !== 2) steamCurl(ctx, 4.2, -31.4, pose === 3 ? 12 : 6, ph, 1.4, 0.75, '#efe9e2');
+  ctx.restore();
+  if (pose) {
+    const y = pose === 1 ? -11 : pose === 2 ? -19.5 : -15;
+    hoseArm(ctx, 11.6, -4.6, 16, y, { bend: -0.25, thick: 2.4, handR: 3.6 });
+    return;
+  }
 
   // near arm: gunslinger's hand hovering by the hip
   hoseArm(ctx, 11.6, -4.6, 15.6 + s * 0.6, 1.4 - Math.abs(s) * 0.6, { bend: 0.45, thick: 1.9, handR: 2.4 });
 }
 
-enemySprite('bbq', 44, 56, 40, drawBbq);
+thrower('bbq', 44, 56, 40, drawBbq);
 
 // ===========================================================================
 // FX — seed-oil slick: pale, cold, cheap (vs the chef's golden olive oil)
