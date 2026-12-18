@@ -13,6 +13,10 @@ import { campanile } from './campanile';
 import { grattugiato } from './grattugiato';
 import { pepperoni } from './pepperoni';
 import { bolognese } from './bolognese';
+import { frullatore } from './frullatore';
+import { cannolo } from './cannolo';
+import { panettone } from './panettone';
+import { inzuppone } from './inzuppone';
 
 export const RIVAL_SONGS = {
   b_microonde: microonde,
@@ -28,5 +32,9 @@ export const RIVAL_SONGS = {
   b_grattugiato: grattugiato,
   b_pepperoni: pepperoni,
   b_bolognese: bolognese,
+  b_frullatore: frullatore,
+  b_cannolo: cannolo,
+  b_panettone: panettone,
+  b_inzuppone: inzuppone,
 };
 export type RivalMusicId = keyof typeof RIVAL_SONGS;
