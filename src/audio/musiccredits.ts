@@ -1,10 +1,13 @@
 /**
- * Credits for the soundtrack: the public-domain pieces it arranges (src/audio/songs/*, documented with
+ * Credits for the original compositions, public-domain arrangements (src/audio/songs/*, documented with
  * their reference transcriptions in docs/music/*.md) and the recorded instrument samples it plays
  * (src/audio/assets/inst, sources and licenses in docs/credits/music-samples.md).
  */
 
+import type { MusicId } from './audio';
+
 export interface PieceCredit {
+  id: MusicId;
   /** where the game plays it */
   where: string;
   piece: string;
@@ -15,16 +18,18 @@ export interface PieceCredit {
 }
 
 export const MUSIC_PIECES: readonly PieceCredit[] = [
-  { where: 'Title', piece: 'Funiculì, Funiculà', composer: 'Luigi Denza', year: 1880 },
-  { where: 'Menus', piece: 'Santa Lucia', composer: 'Teodoro Cottrau', year: 1849 },
-  { where: 'La Cucina', piece: 'Anvil Chorus (Il trovatore)', composer: 'Giuseppe Verdi', year: 1853 },
-  { where: 'La Trattoria', piece: "Brindisi “Libiamo ne' lieti calici” (La traviata)", composer: 'Giuseppe Verdi', year: 1853 },
-  { where: 'I Vicoli di Napoli', piece: 'La Danza, with the traditional Tarantella Napoletana', composer: 'Gioachino Rossini', year: 1835 },
-  { where: 'La Food Court', piece: 'Torna a Surriento', composer: 'Ernesto De Curtis', year: 1902 },
-  { where: 'Bosses', piece: 'Galop from the William Tell Overture', composer: 'Gioachino Rossini', year: 1829 },
-  { where: 'Final boss', piece: 'Dies irae (Messa da Requiem)', composer: 'Giuseppe Verdi', year: 1874 },
-  { where: 'Victory', piece: 'Triumphal March (Aida)', composer: 'Giuseppe Verdi', year: 1871 },
-  { where: 'Game over', piece: '“Vesti la giubba” (Pagliacci)', composer: 'Ruggero Leoncavallo', year: 1892 },
+  { id: 'title', where: 'Title', piece: 'Funiculì, Funiculà', composer: 'Luigi Denza', year: 1880 },
+  { id: 'menu', where: 'Menus', piece: 'Santa Lucia', composer: 'Teodoro Cottrau', year: 1849 },
+  { id: 'pomodoro', where: 'Pomodoro', piece: 'Sugo in fuga', composer: 'Kitchen Fight', year: 2026, note: 'Original tarantella' },
+  { id: 'dolci', where: 'Desserts', piece: 'L’ultimo caffè', composer: 'Kitchen Fight', year: 2026, note: 'Original café waltz' },
+  { id: 'kitchen', where: 'La Cucina', piece: 'Anvil Chorus (Il trovatore)', composer: 'Giuseppe Verdi', year: 1853 },
+  { id: 'trattoria', where: 'La Trattoria', piece: "Brindisi “Libiamo ne' lieti calici” (La traviata)", composer: 'Giuseppe Verdi', year: 1853 },
+  { id: 'streets', where: 'I Vicoli di Napoli', piece: 'La Danza, with the traditional Tarantella Napoletana', composer: 'Gioachino Rossini', year: 1835 },
+  { id: 'foodcourt', where: 'La Food Court', piece: 'Torna a Surriento', composer: 'Ernesto De Curtis', year: 1902 },
+  { id: 'boss', where: 'Bosses', piece: 'Galop from the William Tell Overture', composer: 'Gioachino Rossini', year: 1829 },
+  { id: 'finalboss', where: 'Final boss', piece: 'Dies irae (Messa da Requiem)', composer: 'Giuseppe Verdi', year: 1874 },
+  { id: 'victory', where: 'Victory', piece: 'Triumphal March (Aida)', composer: 'Giuseppe Verdi', year: 1871 },
+  { id: 'gameover', where: 'Game over', piece: '“Vesti la giubba” (Pagliacci)', composer: 'Ruggero Leoncavallo', year: 1892 },
 ];
 
 /** Attribution for the recorded instruments (required by CC BY-SA 3.0 and CC Sampling Plus 1.0). */

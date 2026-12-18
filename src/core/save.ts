@@ -4,6 +4,7 @@ export interface Settings {
   master: number;
   music: number;
   sfx: number;
+  speech: number;
   shake: boolean;
   damageNumbers: boolean;
   flashes: boolean;
@@ -30,6 +31,8 @@ export interface SaveData {
   version: number;
   coins: number;
   totalCoins: number;
+  /** Exact price paid for the current ranks, including the rising shop costs. */
+  spent: number;
   totalKills: number;
   runs: number;
   wins: number;
@@ -83,6 +86,7 @@ export function defaultSave(): SaveData {
     version: SAVE_VERSION,
     coins: 0,
     totalCoins: 0,
+    spent: 0,
     totalKills: 0,
     runs: 0,
     wins: 0,
@@ -100,6 +104,7 @@ export function defaultSave(): SaveData {
       master: 0.8,
       music: 0.7,
       sfx: 0.8,
+      speech: 0.7,
       shake: !calm,
       damageNumbers: true,
       flashes: !calm,
@@ -160,6 +165,8 @@ export function loadSave(): SaveData {
     const raw = localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY);
     if (!raw) return defaultSave();
     const parsed = JSON.parse(raw);
+    // Voices used to share the effects slider. Preserve existing mixes and mutes.
+    if (typeof parsed.settings?.sfx === 'number' && parsed.settings.speech === undefined) parsed.settings.speech = parsed.settings.sfx;
     // a v1 save has no 'version' 2: the defaults must not mask its legacy fields
     if (!parsed.version || parsed.version < SAVE_VERSION) {
       parsed.version = parsed.version ?? 1;

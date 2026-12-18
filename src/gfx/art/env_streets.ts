@@ -243,10 +243,10 @@ function vespa(ctx: Ctx, body: string) {
   shape(ctx, (p) => roundRectPath(p, -50, -32, 5, 5, 1.5), { fill: '#d23a2a', ink: 1, shadow: 'none' });
 }
 
-defineSprite({ id: 'prop.streets.vespa_mint', w: 112, h: 98, ax: 54, ay: 90, draw: (ctx) => vespa(ctx, '#9fd3be') });
-defineSprite({ id: 'prop.streets.vespa_red', w: 112, h: 98, ax: 54, ay: 90, draw: (ctx) => vespa(ctx, '#c9382f') });
-defineSprite({ id: 'prop.streets.vespa_cream', w: 112, h: 98, ax: 54, ay: 90, draw: (ctx) => vespa(ctx, '#eadcbc') });
-defineSprite({ id: 'prop.streets.vespa_blue', w: 112, h: 98, ax: 54, ay: 90, draw: (ctx) => vespa(ctx, '#86b9de') });
+defineSprite({ id: 'prop.streets.vespa_mint', w: 112, h: 101, ax: 54, ay: 93, draw: (ctx) => vespa(ctx, '#9fd3be') });
+defineSprite({ id: 'prop.streets.vespa_red', w: 112, h: 101, ax: 54, ay: 93, draw: (ctx) => vespa(ctx, '#c9382f') });
+defineSprite({ id: 'prop.streets.vespa_cream', w: 112, h: 101, ax: 54, ay: 93, draw: (ctx) => vespa(ctx, '#eadcbc') });
+defineSprite({ id: 'prop.streets.vespa_blue', w: 112, h: 101, ax: 54, ay: 93, draw: (ctx) => vespa(ctx, '#86b9de') });
 
 // ---------------------------------------------------------------------------
 // Tiny vintage city car (generic; side view facing right)
@@ -299,9 +299,9 @@ function cityCar(ctx: Ctx, body: string) {
   ctx.restore();
 }
 
-defineSprite({ id: 'prop.streets.car_cream', w: 184, h: 108, ax: 88, ay: 100, draw: (ctx) => cityCar(ctx, '#e8d6aa') });
-defineSprite({ id: 'prop.streets.car_blue', w: 184, h: 108, ax: 88, ay: 100, draw: (ctx) => cityCar(ctx, '#88bcd6') });
-defineSprite({ id: 'prop.streets.car_red', w: 184, h: 108, ax: 88, ay: 100, draw: (ctx) => cityCar(ctx, '#c9433a') });
+defineSprite({ id: 'prop.streets.car_cream', w: 190, h: 108, ax: 94, ay: 100, draw: (ctx) => cityCar(ctx, '#e8d6aa') });
+defineSprite({ id: 'prop.streets.car_blue', w: 190, h: 108, ax: 94, ay: 100, draw: (ctx) => cityCar(ctx, '#88bcd6') });
+defineSprite({ id: 'prop.streets.car_red', w: 190, h: 108, ax: 94, ay: 100, draw: (ctx) => cityCar(ctx, '#c9433a') });
 
 // ---------------------------------------------------------------------------
 // Tiny three-wheeled work truck loaded with lemons (generic; side view)
@@ -468,9 +468,9 @@ function umbrellaSprite(a: string, b: string) {
     fadeAll(ctx, 0.86);
   };
 }
-defineSprite({ id: 'prop.streets.umbrella_green', w: 150, h: 96, ax: 75, ay: 196, draw: umbrellaSprite('#2f7a52', '#f2ead8') });
-defineSprite({ id: 'prop.streets.umbrella_red', w: 150, h: 96, ax: 75, ay: 196, draw: umbrellaSprite('#c23a32', '#f2ead8') });
-defineSprite({ id: 'prop.streets.umbrella_cream', w: 150, h: 96, ax: 75, ay: 196, draw: umbrellaSprite('#efe2c2', '#d9c49a') });
+defineSprite({ id: 'prop.streets.umbrella_green', w: 150, h: 106, ax: 75, ay: 196, draw: umbrellaSprite('#2f7a52', '#f2ead8') });
+defineSprite({ id: 'prop.streets.umbrella_red', w: 150, h: 106, ax: 75, ay: 196, draw: umbrellaSprite('#c23a32', '#f2ead8') });
+defineSprite({ id: 'prop.streets.umbrella_cream', w: 150, h: 106, ax: 75, ay: 196, draw: umbrellaSprite('#efe2c2', '#d9c49a') });
 
 defineSprite({
   id: 'prop.streets.umbrella_shadow',
@@ -570,7 +570,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.streets.kiosk',
-  w: 170, h: 210, ax: 84, ay: 198,
+  w: 178, h: 226, ax: 89, ay: 214,
   draw: (ctx) => {
     const W = 144, KD = 50;
     const x0 = -W / 2;
@@ -770,7 +770,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.streets.bicycle',
-  w: 96, h: 70, ax: 46, ay: 62,
+  w: 98, h: 86, ax: 48, ay: 78,
   draw: (ctx) => {
     ao(ctx, 3, -3, 42, 7, 0.45);
     const frame = '#2f6a8a';
@@ -822,7 +822,7 @@ function pigeon(ctx: Ctx, f: number) {
   line(ctx, [[2, -1.5], [2.4, 0.5]], 1, '#d8664a');
 }
 
-defineSprite({ id: 'prop.streets.pigeon', w: 32, h: 24, ax: 14, ay: 20, frames: 2, draw: pigeon });
+defineSprite({ id: 'prop.streets.pigeon', w: 34, h: 24, ax: 16, ay: 20, frames: 2, draw: pigeon });
 
 // ---------------------------------------------------------------------------
 // Laundry line (overhead, semi-transparent) + its soft ground shadow

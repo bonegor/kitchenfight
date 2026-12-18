@@ -30,7 +30,7 @@
  */
 import type { StatMod } from './types';
 
-export type Course = 'Le Basi' | 'Primi Romani' | 'Le Pizze' | 'Dal Nord' | 'Dal Sud e dal Mare' | 'I Dolci' | 'Il Gran Finale';
+export type Course = 'Le Basi' | 'Primi Romani' | 'Le Pizze' | 'Dal Nord' | 'Dal Sud e dal Mare' | 'I Dolci' | 'Il Gran Finale' | 'Fuori menù';
 
 /** A cited source (article, official text, chef's recipe). */
 export interface RecipeSource {
@@ -44,7 +44,7 @@ export interface RecipeSource {
   publisher?: string;
 }
 
-export type IngredientCategory = 'pasta' | 'tomato' | 'oil' | 'aroma' | 'herb' | 'meat' | 'egg' | 'cheese' | 'spice' | 'fat' | 'water' | 'wine' | 'veg' | 'nut' | 'sea' | 'dough' | 'sweet' | 'fruit' | 'leaven';
+export type IngredientCategory = 'pasta' | 'tomato' | 'oil' | 'aroma' | 'herb' | 'meat' | 'egg' | 'cheese' | 'spice' | 'fat' | 'water' | 'wine' | 'veg' | 'nut' | 'sea' | 'dough' | 'sweet' | 'fruit' | 'leaven' | 'coffee';
 
 /** A real ingredient (collectible): registry entry. */
 export interface IngredientDef {
@@ -65,6 +65,8 @@ export interface IngredientDef {
 
 /** An ingredient as used in one recipe (registry entry + the dish-specific note). */
 export interface RecipeIngredient extends IngredientDef {
+  /** One short action the chef takes as this pickup goes into the dish. */
+  step: string;
   note?: string;
 }
 
@@ -114,6 +116,8 @@ export interface RecipeDef {
   /** Italian preposition + dish for toasts: "Panna nella Carbonara? NO!" */
   inDish: string;
   blurb: string;
+  /** Short instruction shown as the doors open. */
+  mission: string;
   method: string;
   /** real ingredients in collection order */
   ingredients: RecipeIngredient[];
@@ -129,7 +133,7 @@ export interface RecipeDef {
 }
 
 // ---------------------------------------------------------------------------
-// The real ingredients (27 for the pasta and pizza menu, 9 more for the Diavola and the dolci)
+// The ingredients and their individual bonuses
 // ---------------------------------------------------------------------------
 
 const ING = (id: string, it: string, en: string, category: IngredientCategory, color: string): IngredientDef => {
@@ -157,6 +161,7 @@ export const BUFFS: Record<IngredientCategory, { mods: StatMod[]; text: string }
   sea: { mods: [{ stat: 'speed', add: 0.1 }], text: '+10% Projectile speed' },
   sweet: { mods: [{ stat: 'greed', add: 0.1 }], text: '+10% Coins' },
   fruit: { mods: [{ stat: 'luck', add: 0.08 }], text: '+8% Luck' },
+  coffee: { mods: [{ stat: 'cooldown', add: -0.05 }], text: '−5% Cooldown' },
   leaven: { mods: [{ stat: 'growth', add: 0.08 }], text: '+8% Growth' },
 };
 
@@ -166,6 +171,8 @@ export const RECIPE_COMPLETE = { mods: [{ stat: 'might', add: 0.1 }] as StatMod[
 export const INGREDIENTS: Record<string, IngredientDef> = {};
 for (const d of [
   ING('spaghetti', 'Spaghetti', 'Spaghetti', 'pasta', '#f2d27a'),
+  ING('bucatini', 'Bucatini', 'Hollow pasta strands', 'pasta', '#e7aa3a'),
+  ING('trofie', 'Trofie', 'Twisted Ligurian pasta', 'pasta', '#f4d28a'),
   ING('fettuccine', "Fettuccine all'uovo", 'Fresh egg fettuccine', 'pasta', '#f0c860'),
   ING('tonnarelli', 'Tonnarelli', 'Tonnarelli (square egg spaghetti)', 'pasta', '#e8c25a'),
   ING('tagliatelle', "Tagliatelle all'uovo", 'Fresh egg tagliatelle', 'pasta', '#f3cf6a'),
@@ -201,22 +208,57 @@ for (const d of [
   ING('pistacchio', 'Pistacchio', 'Chopped pistachio', 'nut', '#7ec04a'),
   ING('farina', 'Farina di frumento', 'Wheat flour', 'dough', '#f6ead0'),
   ING('uvetta', 'Uvetta', 'Raisins', 'fruit', '#8a4a24'),
+  ING('caffe', 'Caffè', 'Strong coffee', 'coffee', '#a76443'),
+  ING('zucchero', 'Zucchero', 'Sugar', 'sweet', '#fdf9f0'),
+  ING('mascarpone', 'Mascarpone', 'Mascarpone', 'cheese', '#ffedb9'),
+  ING('savoiardi', 'Savoiardi', 'Ladyfingers', 'dough', '#f1b347'),
+  ING('cacao', 'Cacao amaro', 'Unsweetened cocoa', 'spice', '#964732'),
   ING('lievito_madre', 'Lievito madre', 'Sourdough starter', 'leaven', '#efdfba'),
 ]) INGREDIENTS[d.id] = d;
 
-function ingr(id: string, note?: string): RecipeIngredient {
+function ingr(id: string, step: string, note?: string): RecipeIngredient {
   const d = INGREDIENTS[id];
   if (!d) throw new Error('unknown ingredient ' + id);
-  return note ? { ...d, note } : { ...d };
+  return { ...d, step, note };
 }
 
 // ---------------------------------------------------------------------------
 // The menu
 // ---------------------------------------------------------------------------
 
+const BECCHERIE: RecipeSource = {
+  name: "La ricetta originale del Tiramisù (Le Beccherie)",
+  url: "https://www.lebeccherietiramisu.it/ricetta-tiramisu-originale",
+  lang: "it",
+};
+const TREVISO_INTRUDERS: RecipeIntruder[] = [
+  {
+    enemy: "panna", it: "Panna montata", en: "Whipped cream",
+    why: "The Treviso restaurant builds a dense, silky cream from yolks, sugar and mascarpone. Whipped cream changes the texture.",
+    line: "Mascarpone and yolks give this cream all the body it needs.",
+    popularity: 4, contested: true, note: "Other cooks deliberately use whipped cream for a lighter filling.",
+    source: BECCHERIE,
+  },
+  {
+    enemy: "albume", it: "Albumi a neve", en: "Whipped egg whites",
+    why: "For this particular tiramisù the yolks are whipped with sugar. The whites stay out, so the filling holds a clean edge when sliced.",
+    line: "In this version the yolks do all the work.",
+    popularity: 3, contested: true, note: "Folding in beaten whites is a familiar home variation.",
+    source: BECCHERIE,
+  },
+  {
+    enemy: "liquore", it: "Liquore", en: "Liqueur",
+    why: "The savoiardi at Le Beccherie are dipped in cooled coffee alone. That bitterness balances the sweet mascarpone.",
+    line: "Just coffee in the dip at Le Beccherie.",
+    popularity: 2, contested: true, note: "A splash of Marsala or rum belongs to other versions of the dessert.",
+    source: BECCHERIE,
+  },
+];
+
 export const RECIPES: RecipeDef[] = [
   {
     id: "pomodoro",
+    mission: "Stop the ketchup. Crush fresh tomatoes for the sauce.",
     it: "Spaghetti al Pomodoro",
     en: "Spaghetti with tomato sauce",
     course: "Le Basi",
@@ -225,7 +267,13 @@ export const RECIPES: RecipeDef[] = [
     inDish: "negli Spaghetti al Pomodoro",
     blurb: "Italy's everyday classic: good tomatoes, olive oil, garlic or onion, and basil. So simple that every shortcut shows.",
     method: "Soften garlic or onion (or chili) in olive oil, add the tomatoes and cook them down briefly, then salt. Finish al dente spaghetti in the pan with the sauce and a little pasta water. Add fresh basil off the heat; grated cheese at the table is optional.",
-    ingredients: [ingr("spaghetti", "Any shape works"), ingr("pomodoro", "Fresh, peeled San Marzano or passata"), ingr("olio"), ingr("aglio", "Or onion, spring onion or chili: a free choice"), ingr("basilico", "Fresh, added off the heat")],
+    ingredients: [
+      ingr("olio", "Warm the olive oil in a wide pan."),
+      ingr("aglio", "Soften the garlic gently in the oil.", "Or onion, spring onion or chili: a free choice"),
+      ingr("pomodoro", "Crush the tomatoes and simmer briefly.", "Fresh, peeled San Marzano or passata"),
+      ingr("spaghetti", "Finish the spaghetti in the sauce with pasta water.", "Any shape works"),
+      ingr("basilico", "Take the pan off the heat and tear in the basil.", "Fresh, added off the heat"),
+    ],
     intruders: [
       {
         enemy: "ketchup",
@@ -272,6 +320,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: "carbonara",
+    mission: "Fend off the cream. Stir in the yolks off the heat.",
     it: "Spaghetti alla Carbonara",
     en: "Spaghetti carbonara",
     course: "Primi Romani",
@@ -280,7 +329,13 @@ export const RECIPES: RecipeDef[] = [
     inDish: "nella Carbonara",
     blurb: "Rome's most argued-over pasta: guanciale, egg yolk, Pecorino Romano and black pepper. Its silky sauce comes from technique, not cream.",
     method: "Render guanciale until crisp. Whisk yolks with grated Pecorino and plenty of black pepper. Toss hot spaghetti with the guanciale and its fat, then, off the heat, stir in the egg mix with a splash of pasta water until glossy, not scrambled.",
-    ingredients: [ingr("guanciale", "Cured pork cheek, rendered until crisp"), ingr("tuorli", "Yolks only, or yolks plus some whole eggs: both are accepted"), ingr("pecorino", "Pecorino Romano DOP. A little Parmigiano blended in is fine; a full swap is not"), ingr("pepe", "Freshly ground, and plenty of it"), ingr("spaghetti", "Rigatoni and mezze maniche are accepted in Roman trattorie")],
+    ingredients: [
+      ingr("guanciale", "Render the guanciale until crisp. Save the fat.", "Cured pork cheek, rendered until crisp"),
+      ingr("tuorli", "Whisk the yolks in a bowl.", "Yolks only, or yolks plus some whole eggs: both are accepted"),
+      ingr("pecorino", "Grate Pecorino into the yolks.", "Pecorino Romano DOP. A little Parmigiano blended in is fine; a full swap is not"),
+      ingr("pepe", "Grind black pepper into the mixture.", "Freshly ground, and plenty of it"),
+      ingr("spaghetti", "Toss the hot pasta with the fat. Stir in the eggs off the heat.", "Rigatoni and mezze maniche are accepted in Roman trattorie"),
+    ],
     intruders: [
       {
         enemy: "panna",
@@ -412,6 +467,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: "alfredo",
+    mission: "Keep the chicken out. Toss butter and cheese until silky.",
     it: "Fettuccine Alfredo",
     en: "Fettuccine Alfredo (fettuccine al burro)",
     course: "Primi Romani",
@@ -420,7 +476,12 @@ export const RECIPES: RecipeDef[] = [
     inDish: "nelle Fettuccine Alfredo",
     blurb: "Born in a Roman restaurant in the early 1900s: fresh fettuccine, lots of butter and Parmigiano, emulsified with pasta water. Not a drop of cream.",
     method: "Cook thin fresh egg fettuccine briefly. Toss them hard with soft butter, finely grated Parmigiano Reggiano and a little pasta water until butter and cheese melt into a silky coating. Restaurants traditionally finish it at the table.",
-    ingredients: [ingr("fettuccine", "Fresh egg fettuccine, rolled very thin"), ingr("burro", "Lots of it: the family calls it \"al triplo burro\""), ingr("parmigiano", "Parmigiano Reggiano: correct here, unlike in carbonara"), ingr("acqua", "Starchy pasta water emulsifies butter and cheese")],
+    ingredients: [
+      ingr("fettuccine", "Cook the thin egg ribbons briefly. Save some water.", "Fresh egg fettuccine, rolled very thin"),
+      ingr("burro", "Lift the hot pasta onto soft butter.", "Lots of it: the family calls it \"al triplo burro\""),
+      ingr("parmigiano", "Shower the ribbons with finely grated cheese.", "Parmigiano Reggiano: correct here, unlike in carbonara"),
+      ingr("acqua", "Toss with a splash of pasta water until glossy.", "Starchy pasta water emulsifies butter and cheese"),
+    ],
     intruders: [
       {
         enemy: "panna",
@@ -513,6 +574,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: "amatriciana",
+    mission: "Turn away the garlic. Render the guanciale until crisp.",
     it: "Bucatini all'Amatriciana",
     en: "Bucatini all'amatriciana",
     course: "Primi Romani",
@@ -521,7 +583,14 @@ export const RECIPES: RecipeDef[] = [
     inDish: "nell'Amatriciana",
     blurb: "Amatrice's pride and an EU-protected speciality since 2020: guanciale, tomato, pecorino and chili. No garlic, no onion, no pancetta.",
     method: "Render guanciale strips, splash in dry white wine, then add tomatoes and chili and cook briefly. Many cooks lift the guanciale out and return it at the end so it stays crisp. Toss with spaghetti or bucatini and finish with grated pecorino.",
-    ingredients: [ingr("guanciale", "Guanciale tipo Amatriciano"), ingr("pomodoro", "San Marzano, peeled or fresh"), ingr("pecorino", "Amatrice's own pecorino or Pecorino Romano"), ingr("vino", "A splash of dry white wine"), ingr("peperoncino", "Chili and/or black pepper: the STG allows both")],
+    ingredients: [
+      ingr("guanciale", "Render strips of guanciale. Set the crisp bits aside.", "Guanciale tipo Amatriciano"),
+      ingr("vino", "Deglaze the pan with dry white wine.", "A splash of dry white wine"),
+      ingr("pomodoro", "Add the tomatoes to the pan.", "San Marzano, peeled or fresh"),
+      ingr("peperoncino", "Add a little chili and simmer briefly.", "Chili and/or black pepper: the STG allows both"),
+      ingr("bucatini", "Toss the bucatini with the sauce and crisp guanciale.", "The Roman pairing. In Amatrice, try spaghetti."),
+      ingr("pecorino", "Finish with a snowfall of grated pecorino.", "Amatrice's own pecorino or Pecorino Romano"),
+    ],
     intruders: [
       {
         enemy: "aglio",
@@ -584,6 +653,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: "cacioepepe",
+    mission: "Keep butter away. Bind the cheese with pasta water.",
     it: "Tonnarelli Cacio e Pepe",
     en: "Cacio e pepe",
     course: "Primi Romani",
@@ -592,7 +662,12 @@ export const RECIPES: RecipeDef[] = [
     inDish: "nella Cacio e Pepe",
     blurb: "Three ingredients and nowhere to hide: Pecorino Romano, black pepper and starchy pasta water whipped into a cream. A Roman shepherds' dish.",
     method: "Toast cracked pepper and loosen it with pasta water. Whisk grated Pecorino with lukewarm (not boiling) pasta water into a paste. Finish tonnarelli in the pepper water, then off the heat toss in the cheese cream, adding water until it coats.",
-    ingredients: [ingr("tonnarelli", "Or dried spaghetti"), ingr("pecorino", "Pecorino Romano DOP: 'cacio' is the old word for cheese"), ingr("pepe", "Toasted and cracked"), ingr("acqua", "Lukewarm and starchy: it makes the cream")],
+    ingredients: [
+      ingr("tonnarelli", "Boil the tonnarelli. Save some starchy water.", "Or dried spaghetti"),
+      ingr("pepe", "Toast cracked pepper in a dry pan.", "Toasted and cracked"),
+      ingr("acqua", "Loosen the pepper with pasta water. Finish the pasta in it.", "Lukewarm and starchy: it makes the cream"),
+      ingr("pecorino", "Mix cheese with lukewarm pasta water. Toss off the heat.", "Pecorino Romano DOP: 'cacio' is the old word for cheese"),
+    ],
     intruders: [
       {
         enemy: "burro",
@@ -651,6 +726,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: "margherita",
+    mission: "Repel the pineapple. Leave a puffy rim on the dough.",
     it: "Pizza Margherita",
     en: "Margherita pizza",
     course: "Le Pizze",
@@ -659,7 +735,13 @@ export const RECIPES: RecipeDef[] = [
     inDish: "sulla Margherita",
     blurb: "Naples' red, white and green icon, protected as an EU STG: raw tomato, mozzarella or fior di latte, basil and olive oil on hand-stretched dough.",
     method: "Stretch the dough by hand into a disc no wider than 35 cm with a puffy rim. Spread raw crushed tomatoes, add torn fior di latte or buffalo mozzarella, a few basil leaves and olive oil. Bake 60-90 seconds in a wood-fired oven at about 485 °C.",
-    ingredients: [ingr("impasto", "Stretched by hand, never with a rolling pin, no wider than 35 cm"), ingr("pomodoro", "Raw crushed peeled tomatoes"), ingr("mozzarella", "Fior di latte or buffalo mozzarella"), ingr("basilico", "A few fresh leaves"), ingr("olio", "A drizzle before the oven")],
+    ingredients: [
+      ingr("impasto", "Stretch the dough by hand. Keep the rim puffy.", "Stretched by hand, never with a rolling pin, no wider than 35 cm"),
+      ingr("pomodoro", "Spread raw crushed tomatoes in a spiral.", "Raw crushed peeled tomatoes"),
+      ingr("mozzarella", "Tear the mozzarella and scatter it over the sauce.", "Fior di latte or buffalo mozzarella"),
+      ingr("basilico", "Lay a few fresh basil leaves on top.", "A few fresh leaves"),
+      ingr("olio", "Drizzle with olive oil and bake in a blazing hot oven.", "A drizzle before the oven"),
+    ],
     intruders: [
       {
         enemy: "ananas",
@@ -755,6 +837,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: "marinara",
+    mission: "Guard the garlic and oregano from runaway mozzarella.",
     it: "Pizza Marinara",
     en: "Marinara pizza",
     course: "Le Pizze",
@@ -763,7 +846,13 @@ export const RECIPES: RecipeDef[] = [
     inDish: "sulla Marinara",
     blurb: "The oldest classic Neapolitan pizza: tomato, garlic, oregano and olive oil. No cheese, and no seafood, whatever the name suggests.",
     method: "Stretch the Neapolitan dough by hand. Top with raw crushed tomatoes, slices of peeled garlic, a generous pinch of dried oregano and a drizzle of olive oil. Bake for about a minute in a wood-fired oven. No cheese of any kind.",
-    ingredients: [ingr("impasto", "The same hand-stretched Neapolitan dough"), ingr("pomodoro", "Raw crushed peeled tomatoes"), ingr("aglio", "Sliced peeled garlic"), ingr("origano", "A generous pinch, dried"), ingr("olio", "A drizzle of extra-virgin olive oil")],
+    ingredients: [
+      ingr("impasto", "Stretch the dough by hand, leaving a raised rim.", "The same hand-stretched Neapolitan dough"),
+      ingr("pomodoro", "Spread crushed raw tomatoes inside the rim.", "Raw crushed peeled tomatoes"),
+      ingr("aglio", "Peel the garlic and slice it thinly over the sauce.", "Sliced peeled garlic"),
+      ingr("origano", "Rub dried oregano between your fingers over the pizza.", "A generous pinch, dried"),
+      ingr("olio", "Drizzle with olive oil. Bake until the rim blisters.", "A drizzle of extra-virgin olive oil"),
+    ],
     intruders: [
       {
         enemy: "filante",
@@ -829,6 +918,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: "diavola",
+    mission: "Chase off the bell peppers. Slice the spicy salami thin.",
     it: "Pizza Diavola",
     en: "Spicy salami pizza (Italy's 'pepperoni pizza')",
     course: "Le Pizze",
@@ -837,7 +927,14 @@ export const RECIPES: RecipeDef[] = [
     inDish: "sulla Diavola",
     blurb: "Italy's spicy salami pizza, the 'she-devil'. Abroad they call it 'pepperoni pizza', but in Italy 'peperoni' are bell peppers: the heat comes from salame piccante and chilli.",
     method: "Spread crushed tomatoes on the stretched dough and add mozzarella or fior di latte. Lay on thin slices of spicy Italian salami and bake until they curl and release their red fat. Finish with chilli oil or chilli flakes for more heat.",
-    ingredients: [ingr("impasto", "Neapolitan-style or a thinner regional dough"), ingr("pomodoro", "Crushed peeled tomatoes, such as San Marzano"), ingr("mozzarella", "Fior di latte or mozzarella"), ingr("salame", "Salamino piccante, spianata calabra or salame napoletano; some Campania pizzerias use spreadable 'nduja"), ingr("olio", "Plain, or as chilli oil"), ingr("peperoncino", "Optional: flakes or chilli oil, for extra heat")],
+    ingredients: [
+      ingr("impasto", "Stretch a disc of dough by hand.", "Neapolitan-style or a thinner regional dough"),
+      ingr("pomodoro", "Spread the tomatoes up to the rim.", "Crushed peeled tomatoes, such as San Marzano"),
+      ingr("mozzarella", "Scatter torn mozzarella over the sauce.", "Fior di latte or mozzarella"),
+      ingr("salame", "Layer thin slices of spicy Italian salami.", "Salamino piccante, spianata calabra or salame napoletano; some Campania pizzerias use spreadable 'nduja"),
+      ingr("olio", "Drizzle with oil. Bake until the salami curls.", "Plain, or as chilli oil"),
+      ingr("peperoncino", "For extra heat, finish with chili flakes.", "Optional: flakes or chilli oil, for extra heat"),
+    ],
     intruders: [
       {
         enemy: "salame_usa",
@@ -912,6 +1009,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: "ragu",
+    mission: "Send the spaghetti packing. Serve ribbons of egg pasta.",
     it: "Tagliatelle al Ragù",
     en: "Tagliatelle with Bolognese meat ragù",
     course: "Dal Nord",
@@ -920,7 +1018,14 @@ export const RECIPES: RecipeDef[] = [
     inDish: "nel Ragù",
     blurb: "Bologna's slow-cooked meat sauce, registered by the Accademia Italiana della Cucina (1982, updated 2023) and served on fresh egg tagliatelle.",
     method: "Soften onion, carrot and celery in oil with fresh pancetta. Brown coarse ground beef, add wine, then passata and a little concentrate. Simmer 2-3 hours, adding light broth and, if you like, milk. Toss with egg tagliatelle; Parmigiano at the table.",
-    ingredients: [ingr("manzo", "Coarse-ground beef; some pork is allowed"), ingr("pancetta", "Fresh pork pancetta, never smoked"), ingr("soffritto", "Onion, carrot and celery"), ingr("passata", "Plus a little double concentrate"), ingr("vino", "Red or dry white"), ingr("tagliatelle", "Fresh egg tagliatelle")],
+    ingredients: [
+      ingr("pancetta", "Render the fresh pancetta with a little oil.", "Fresh pork pancetta, never smoked"),
+      ingr("soffritto", "Slowly soften onion, carrot and celery in the fat.", "Onion, carrot and celery"),
+      ingr("manzo", "Brown the coarsely ground beef.", "Coarse-ground beef; some pork is allowed"),
+      ingr("vino", "Add wine and let it evaporate.", "Red or dry white"),
+      ingr("passata", "Simmer with passata, concentrate and broth for 2–3 hours.", "Plus a little double concentrate"),
+      ingr("tagliatelle", "Toss the egg ribbons with the slow-cooked sauce.", "Fresh egg tagliatelle"),
+    ],
     intruders: [
       {
         enemy: "fantasma",
@@ -985,6 +1090,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: "pesto",
+    mission: "Swap the cashews for pine nuts. Keep the basil cool.",
     it: "Trofie al Pesto Genovese",
     en: "Trofie with Genoese basil pesto",
     course: "Dal Nord",
@@ -993,7 +1099,15 @@ export const RECIPES: RecipeDef[] = [
     inDish: "nel Pesto",
     blurb: "Genoa's raw green sauce: Genoese basil, olive oil, pine nuts, garlic, salt, Parmigiano and Sardinian pecorino, pounded in a marble mortar.",
     method: "Crush garlic with coarse salt in a marble mortar, then grind in basil leaves with a rotating pestle. Work in pine nuts and grated cheeses, then loosen with olive oil. Never cook it: toss off the heat with trofie or trenette, often boiled with potato and green beans.",
-    ingredients: [ingr("basilico", "Basilico Genovese DOP"), ingr("pinoli", "Pine nuts: the canonical nut"), ingr("aglio", "Essential, ideally from Vessalico"), ingr("olio", "Extra-virgin, ideally Ligurian"), ingr("parmigiano", "Or Grana Padano"), ingr("pecorino", "Fiore Sardo or another Sardinian pecorino")],
+    ingredients: [
+      ingr("aglio", "Pound garlic and coarse salt in a marble mortar.", "Essential, ideally from Vessalico"),
+      ingr("basilico", "Turn the pestle gently to crush the basil leaves.", "Basilico Genovese DOP"),
+      ingr("pinoli", "Grind in the pine nuts.", "Pine nuts: the canonical nut"),
+      ingr("parmigiano", "Work in finely grated Parmigiano.", "Or Grana Padano"),
+      ingr("pecorino", "Add grated Sardinian pecorino.", "Fiore Sardo or another Sardinian pecorino"),
+      ingr("olio", "Loosen the pesto with a thin stream of olive oil.", "Extra-virgin, ideally Ligurian"),
+      ingr("trofie", "Toss the hot trofie with the pesto off the heat.", "Or trenette, often cooked with potato and green beans"),
+    ],
     intruders: [
       {
         enemy: "panna",
@@ -1066,6 +1180,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: "vongole",
+    mission: "Block the cheese. Save every drop of clam juice.",
     it: "Spaghetti alle Vongole",
     en: "Spaghetti with clams",
     course: "Dal Sud e dal Mare",
@@ -1074,7 +1189,15 @@ export const RECIPES: RecipeDef[] = [
     inDish: "nelle Vongole",
     blurb: "Naples on a plate: clams, olive oil, garlic, parsley and the sea's own juices clinging to spaghetti. No cheese, no cream, no butter.",
     method: "Warm garlic (and chili) in olive oil, add the clams with a splash of white wine and cover until they open. Keep and filter the liquid. Finish very al dente spaghetti in the pan with that juice until creamy from starch alone; add parsley off the heat.",
-    ingredients: [ingr("spaghetti", "Or vermicelli or linguine"), ingr("vongole", "Vongole veraci, opened in the pan; keep their juice"), ingr("aglio", "Warmed gently in the oil"), ingr("olio", "Extra-virgin olive oil: the only fat"), ingr("prezzemolo", "Added off the heat"), ingr("peperoncino", "A little chili")],
+    ingredients: [
+      ingr("olio", "Warm extra-virgin olive oil in a wide pan.", "Extra-virgin olive oil: the only fat"),
+      ingr("aglio", "Let garlic perfume the oil over low heat.", "Warmed gently in the oil"),
+      ingr("peperoncino", "Add a little chili.", "A little chili"),
+      ingr("vongole", "Add the prepared clams to the fragrant oil.", "Vongole veraci"),
+      ingr("vino", "Steam with wine until the clams open. Strain the juices.", "A splash of white wine"),
+      ingr("spaghetti", "Finish the spaghetti in the clam juices.", "Or vermicelli or linguine"),
+      ingr("prezzemolo", "Take the pan off the heat and add chopped parsley.", "Added off the heat"),
+    ],
     intruders: [
       {
         enemy: "vongola",
@@ -1134,6 +1257,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: "cannoli",
+    mission: "Hold off the whipped cream. Fill crisp shells with ricotta.",
     it: "Cannoli Siciliani",
     en: "Sicilian cannoli",
     course: "I Dolci",
@@ -1142,7 +1266,14 @@ export const RECIPES: RecipeDef[] = [
     inDish: "nei Cannoli",
     blurb: "Sicily's crunchy tube: a fried scorza filled at the last moment with sweet sheep's ricotta, chocolate chips and candied orange.",
     method: "Fry thin dough round metal tubes until crisp. Sieve drained sheep's ricotta with sugar and chocolate chips. Fill just before serving and garnish with candied orange and pistachio.",
-    ingredients: [ingr("scorza", "Fried, never puff pastry; the dough varies from town to town"), ingr("ricotta", "Well drained and lightly sweetened. Cow's-milk ricotta is a common fallback outside Sicily"), ingr("cioccolato", "Traditional in the filling, though not mandatory"), ingr("canditi", "Candied orange peel or a candied cherry at the ends"), ingr("pistacchio", "Chopped, at the ends: optional")],
+    ingredients: [
+      ingr("scorza", "Wrap thin dough around tubes and fry until crisp.", "Fried, never puff pastry; the dough varies from town to town"),
+      ingr("ricotta", "Drain the sheep’s ricotta until thick.", "Cow’s milk ricotta is a common substitute outside Sicily"),
+      ingr("zucchero", "Sweeten the ricotta, then sieve until smooth."),
+      ingr("cioccolato", "Fold chocolate chips into the filling.", "Traditional in the filling, though not mandatory"),
+      ingr("canditi", "Fill the shells just before serving. Add candied peel.", "Candied orange peel or a candied cherry at the ends"),
+      ingr("pistacchio", "Dip the ends in chopped pistachios.", "Chopped, at the ends: optional"),
+    ],
     intruders: [
       {
         enemy: "panna",
@@ -1196,6 +1327,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: "panettone",
+    mission: "Fight the margarine. Give the sourdough time to rise.",
     it: "Panettone",
     en: "Panettone (Milanese Christmas bread)",
     course: "I Dolci",
@@ -1204,7 +1336,15 @@ export const RECIPES: RecipeDef[] = [
     inDish: "nel Panettone",
     blurb: "Milan's Christmas giant: a sourdough bread rich in butter, yolks, raisins and candied peel. In Italy the law itself says what a panettone must contain.",
     method: "Feed the lievito madre, knead flour, sugar, yolks and plenty of butter in long stages, fold in raisins and candied peel, let it rise for hours, bake, then hang it upside down to cool.",
-    ingredients: [ingr("farina", "Wheat flour"), ingr("lievito_madre", "Mandatory. Baker's yeast is allowed only as an extra, up to 1 %"), ingr("burro", "By law the only fat in the dough"), ingr("tuorli", "Eggs or egg yolks"), ingr("uvetta", "Raisins, and plenty of them: with the peel, the decree sets a minimum"), ingr("canditi", "Candied orange and citron peel; chocolate and filled variants are allowed too")],
+    ingredients: [
+      ingr("lievito_madre", "Refresh the sourdough starter.", "Mandatory. Baker's yeast is allowed only as an extra, up to 1 %"),
+      ingr("farina", "Knead flour and starter into the first dough.", "Wheat flour"),
+      ingr("zucchero", "Mix in the sugar gradually."),
+      ingr("tuorli", "Work in the yolks in stages.", "Eggs or egg yolks"),
+      ingr("burro", "Knead in soft butter and give the dough time to rise.", "By law the only fat in the dough"),
+      ingr("uvetta", "Fold in plump raisins.", "Raisins, and plenty of them: with the peel, the decree sets a minimum"),
+      ingr("canditi", "Add candied peel. Proof, bake and cool upside down.", "Candied orange and citron peel; chocolate and filled variants are allowed too"),
+    ],
     intruders: [
       {
         enemy: "margarina",
@@ -1268,16 +1408,54 @@ export const RECIPES: RecipeDef[] = [
     sprite: "dish.panettone",
   },
   {
+    id: "tiramisu",
+    mission: "Dodge the liqueur. Dip each biscuit briefly in coffee.",
+    it: "Tiramisù di Treviso",
+    en: "Treviso-style tiramisù",
+    course: "Il Gran Finale",
+    origin: "Le Beccherie in Treviso, Veneto. This level follows the restaurant’s six-ingredient version.",
+    shape: "Two layers of coffee-dipped savoiardi and mascarpone cream, served in wedges",
+    inDish: "nel Tiramisù di Treviso",
+    blurb: "Six ingredients, two layers and one very quick dip. Keep the coffee bitter and the savoiardi firm enough to slice.",
+    method: "Brew strong coffee and leave it to cool. Beat pasteurised yolks with sugar until pale, then work in the mascarpone until smooth. Briefly dip the savoiardi in coffee. Alternate two layers of biscuits and cream, starting with biscuits. Chill and sift unsweetened cocoa over the top just before serving.",
+    ingredients: [
+      ingr("caffe", "Brew strong coffee and let it cool.", "Moka coffee, left unsweetened"),
+      ingr("tuorli", "Separate the yolks for the cream.", "Use pasteurised yolks for this uncooked filling"),
+      ingr("zucchero", "Beat the sugar and yolks until thick and pale."),
+      ingr("mascarpone", "Mix in the mascarpone until smooth."),
+      ingr("savoiardi", "Dip briefly in coffee. Layer biscuits and cream twice.", "Keep the centres firm enough to support the cream"),
+      ingr("cacao", "Chill the dessert. Dust with cocoa just before serving.", "Unsweetened"),
+    ],
+    intruders: TREVISO_INTRUDERS,
+    extras: ["inzuppato"],
+    sources: [
+      BECCHERIE,
+      { name: "The history and recipe of Tiramesù (Le Beccherie)", url: "https://www.lebeccherie.it/allegati/ricetta-storia-tiramisu-en.pdf", lang: "en" },
+      { name: "Tiramisù originale (La Cucina Italiana)", url: "https://www.lacucinaitaliana.it/ricetta/tiramisu-originale/", lang: "it", year: "2025", chef: "Manuel Gobbo & Beatrice Simonetti" },
+      { name: "Tiramisù recipe (Accademia del Tiramisù)", url: "https://www.accademiadeltiramisu.com/en/tiramisu-recipe/", lang: "en" },
+    ],
+    funFact: "The restaurant’s tiramisù was round. The waiter would cut each guest a wedge, like a slice of cake.",
+    sprite: "dish.tiramisu",
+  },
+  {
     id: "foodcourt",
+    mission: "Rescue the pantry from a little bit of everything.",
     it: "Il Menù degli Orrori",
     en: "The Menu of Horrors",
-    course: "Il Gran Finale",
+    course: "Fuori menù",
     origin: "The food court: where every crime is born",
     shape: "Nonna's pantry: one sacred ingredient from each corner of Italy",
     inDish: "nel Menù degli Orrori",
-    blurb: "Not a dish: the lair of every crime on the menu. Gather Nonna's pantry, one sacred ingredient from each corner of Italy, and close the food court for good.",
+    blurb: "A bonus survival challenge. Rescue Nonna’s pantry from a stampede of every intruder on the menu.",
     method: "Rome's guanciale, Emilia's Parmigiano, Genoa's basil, Naples' clams, Campania's tomatoes and Italy's olive oil. Keep them away from ketchup, cream and pineapple, and cook something proper.",
-    ingredients: [ingr("guanciale", "From Rome"), ingr("parmigiano", "From Emilia"), ingr("basilico", "From Genoa"), ingr("vongole", "From Naples' sea"), ingr("pomodoro", "From the Campania sun"), ingr("olio", "From every corner of Italy")],
+    ingredients: [
+      ingr("guanciale", "Save the pork cheek for a Roman carbonara.", "From Rome"),
+      ingr("parmigiano", "Grate this wedge over fettuccine Alfredo.", "From Emilia"),
+      ingr("basilico", "Pack the Genoese basil for pesto.", "From Genoa"),
+      ingr("vongole", "Keep these clams for spaghetti alle vongole.", "From Naples' sea"),
+      ingr("pomodoro", "Save these tomatoes for a Neapolitan pizza.", "From the Campania sun"),
+      ingr("olio", "Stock the pantry with extra-virgin olive oil.", "From every corner of Italy"),
+    ],
     intruders: [
       {
         enemy: "panna",
@@ -1464,8 +1642,9 @@ export const RECIPES: RecipeDef[] = [
         source: { name: "Il Fatto Alimentare on the 2005 panettone rule", url: "https://ilfattoalimentare.it/?p=93243", lang: "it" },
         fromDish: "panettone",
       },
+      ...TREVISO_INTRUDERS.slice(1).map((i) => ({ ...i, fromDish: "tiramisu" })),
     ],
-    extras: ["spezzato", "forbici", "scotta", "scotta_mini", "pentola", "pentolaunica", "scatoletta", "surgelata", "ammuddato", "cappuccino", "frappe", "smartphone", "glassa", "pastachips", "alfredo", "macchiata", "hawaiana", "pepperoni", "polpetta"],
+    extras: ["spezzato", "forbici", "scotta", "scotta_mini", "pentola", "pentolaunica", "scatoletta", "surgelata", "ammuddato", "inzuppato", "cappuccino", "frappe", "smartphone", "glassa", "pastachips", "alfredo", "macchiata", "hawaiana", "pepperoni", "polpetta"],
     sources: [
       { name: "You're doing Italian food all wrong, say Italians (YouGov)", url: "https://business.yougov.com/content/40810-italian-food-crimes", lang: "en", year: "2022" },
     ],
@@ -1600,5 +1779,6 @@ export const BOSS_LINES: Record<string, Record<string, string>> = {
   pesto: { b_influencer: 'Smash that like! One-pan pesto with cream!' },
   diavola: { b_deepdish: 'I AM pizza! Five centimetres of PEPPERONI!' },
   cannoli: { b_panna: 'Cannoli need WHIPPED CREAM!', b_campanile: 'DONG! Fill them at dawn, sell them at dusk!' },
+  tiramisu: { b_panna: 'Let me lighten that mascarpone for you!', b_campanile: 'Five more minutes in the coffee, per favore!' },
   panettone: { b_scatolone: 'Panettone… with PRESERVATIVES! It keeps for years!', b_influencer: 'Smash that like! Panettone in two hours, no lievito madre!' },
 };

@@ -15,10 +15,12 @@
 export type MusicId =
   | 'title' // title screen theme (catchy main theme)
   | 'menu' // shops / character select / collection (relaxed trattoria waltz)
-  | 'kitchen' // stage 1 La Cucina
-  | 'trattoria' // stage 2 La Trattoria
-  | 'streets' // stage 3 I Vicoli di Napoli
-  | 'foodcourt' // stage 4 La Food Court
+  | 'pomodoro' // Sugo in fuga
+  | 'dolci' // L’ultimo caffè
+  | 'kitchen' // La Cucina
+  | 'trattoria' // La Trattoria
+  | 'streets' // I Vicoli di Napoli
+  | 'foodcourt' // La Food Court
   | 'boss' // mini-boss fights
   | 'finalboss' // final boss fights
   | 'victory' // victory (short, may loop softly)
@@ -29,6 +31,8 @@ export type SfxId =
   | 'ui_hover' | 'ui_click' | 'ui_back' | 'ui_confirm' | 'ui_buy' | 'ui_error' | 'ui_unlock' | 'ui_tick'
   // progression
   | 'levelup' | 'chest_drop' | 'chest_open' | 'chest_reward' | 'evolution' | 'new_weapon'
+  // cooking
+  | 'ingredient' | 'servizio' | 'recipe_complete'
   // pickups
   | 'pickup_xp' | 'pickup_coin' | 'pickup_heal' | 'pickup_bell' | 'pickup_spumante' | 'pickup_gelato'
   // player
@@ -54,6 +58,20 @@ export interface SfxOpts {
 
 export type VoiceMood = 'angry' | 'happy' | 'surprised' | 'nonna' | 'boss' | 'cat';
 
+export interface MusicStatus {
+  id: MusicId;
+  position: number;
+  duration: number;
+  /** Fraction rendered while the track is pending, null once it's playing. */
+  loading: number | null;
+}
+
+export interface MusicOptions {
+  fade?: number;
+  restart?: boolean;
+  offset?: number;
+}
+
 export interface AudioAPI {
   /** Call from any user gesture; creates/resumes the AudioContext. Idempotent. */
   unlock(): void;
@@ -62,7 +80,8 @@ export interface AudioAPI {
   /** Pre-render music tracks (optional — playMusic renders on demand). */
   preload(ids: MusicId[], onProgress?: (p: number) => void): Promise<void>;
   /** Start a track (crossfades from the current one). No-op if already playing that id unless restart. */
-  playMusic(id: MusicId, opts?: { fade?: number; restart?: boolean }): void;
+  playMusic(id: MusicId, opts?: MusicOptions): void;
+  musicStatus(): MusicStatus | null;
   stopMusic(fade?: number): void;
   /** Low-pass "muffle" on the music bus (paused / level-up menu). */
   setMusicMuffled(on: boolean): void;
@@ -73,7 +92,7 @@ export interface AudioAPI {
   /** Gibberish "speech" for comic speech bubbles (formant babble), ~syllables from text. */
   voice(text: string, mood: VoiceMood): void;
   /** 0..1 volumes */
-  setVolumes(master: number, music: number, sfx: number): void;
+  setVolumes(master: number, music: number, sfx: number, speech?: number): void;
 }
 
 /** Stub used until the real engine is plugged in (keeps the game runnable). */
@@ -82,6 +101,7 @@ class SilentAudio implements AudioAPI {
   unlock() {}
   async preload() {}
   playMusic() {}
+  musicStatus() { return null; }
   stopMusic() {}
   setMusicMuffled() {}
   duckMusic() {}

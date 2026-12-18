@@ -13,7 +13,7 @@
  * the synthesized versions (sfx.ts, rendered after unlock) stand in until an id's recording is decoded, or if it fails.
  * Nothing here throws into the game; before unlock() everything is a silent no-op.
  */
-import type { AudioAPI, MusicId, SfxId, SfxOpts, VoiceMood } from './audio';
+import type { AudioAPI, MusicId, MusicOptions, MusicStatus, SfxId, SfxOpts, VoiceMood } from './audio';
 import { clamp, Slicer, yieldToLoop } from './dsp';
 import { renderSong } from './render';
 import { bankTransfer, loadSampleBank, type BankLoadStats } from './samplebank';
@@ -199,7 +199,7 @@ export class AudioEngine implements AudioAPI {
   private musicVol: GainNode | null = null;
   private sfxVol: GainNode | null = null;
   private voiceGain: GainNode | null = null;
-  private vol = { master: 1, music: 0.8, sfx: 0.9 };
+  private vol = { master: 1, music: 0.8, sfx: 0.9, speech: 0.9 };
   private muffled = false;
 
   // music
@@ -214,6 +214,7 @@ export class AudioEngine implements AudioAPI {
   private current: Playing | null = null;
   private wanted: MusicId | null = null;
   private wantedFade = 1;
+  private wantedOffset = 0;
   private musicWorker = new WorkerPort();
   private fxWorker = new WorkerPort();
   // recorded instrument samples (decoded on the main thread, installed in the music worker)
@@ -580,7 +581,7 @@ export class AudioEngine implements AudioAPI {
         if (this.wanted) {
           const id = this.wanted;
           this.wanted = null;
-          this.playMusic(id, { fade: this.wantedFade });
+          this.playMusic(id, { fade: this.wantedFade, offset: this.wantedOffset });
         }
       }
       const ctx = this.ctx;
@@ -618,7 +619,7 @@ export class AudioEngine implements AudioAPI {
     this.sfxVol.connect(this.master);
     this.voiceGain = ctx.createGain();
     this.voiceGain.gain.value = VOICE_TRIM;
-    this.voiceGain.connect(this.sfxVol);
+    this.voiceGain.connect(this.master);
     this.applyVolumes(0);
   }
 
@@ -646,8 +647,8 @@ export class AudioEngine implements AudioAPI {
 
   // ------------------------------------------------------------------------------- volumes
 
-  setVolumes(master: number, music: number, sfx: number): void {
-    this.vol = { master: clamp(num(master, 1), 0, 1), music: clamp(num(music, 0.8), 0, 1), sfx: clamp(num(sfx, 0.9), 0, 1) };
+  setVolumes(master: number, music: number, sfx: number, speech = sfx): void {
+    this.vol = { master: clamp(num(master, 1), 0, 1), music: clamp(num(music, 0.8), 0, 1), sfx: clamp(num(sfx, 0.9), 0, 1), speech: clamp(num(speech, 0.8), 0, 1) };
     this.applyVolumes(0.06);
   }
 
@@ -664,6 +665,7 @@ export class AudioEngine implements AudioAPI {
     set(this.master.gain, curve(this.vol.master));
     set(this.musicVol.gain, curve(this.vol.music) * MUSIC_TRIM);
     set(this.sfxVol.gain, curve(this.vol.sfx) * SFX_TRIM);
+    if (this.voiceGain) set(this.voiceGain.gain, curve(this.vol.speech) * VOICE_TRIM);
   }
 
   // ------------------------------------------------------------------------------- music
@@ -700,7 +702,17 @@ export class AudioEngine implements AudioAPI {
     }
   }
 
-  playMusic(id: MusicId, opts?: { fade?: number; restart?: boolean }): void {
+  musicStatus(): MusicStatus | null {
+    if (this.wanted) return { id: this.wanted, position: this.wantedOffset, duration: 0, loading: this.pending.get(this.wanted)?.progress ?? 0 };
+    if (!this.ctx || !this.current) return null;
+    const { id, t0, track } = this.current;
+    const duration = track.loop ? track.loopEnd : track.seconds;
+    let position = Math.max(0, this.ctx.currentTime - t0);
+    if (track.loop && position >= duration) position = track.loopStart + (position - track.loopStart) % Math.max(0.001, duration - track.loopStart);
+    return { id, position: Math.min(position, duration), duration, loading: null };
+  }
+
+  playMusic(id: MusicId, opts?: MusicOptions): void {
     try {
       if (!SONGS[id]) return;
       const fade = clamp(num(opts?.fade, 1), 0, 30);
@@ -713,6 +725,7 @@ export class AudioEngine implements AudioAPI {
       }
       this.wanted = id;
       this.wantedFade = fade;
+      this.wantedOffset = num(opts?.offset, 0);
       if (!this.ctx) {
         void this.ensure(id, true); // warm up; starts on unlock
         return;
@@ -723,7 +736,9 @@ export class AudioEngine implements AudioAPI {
         return;
       }
       void this.ensure(id, true).then((tr) => {
-        if (tr && this.wanted === id && this.ctx) this.startTrack(tr, fade);
+        if (this.wanted !== id) return;
+        if (tr && this.ctx) this.startTrack(tr, fade);
+        else this.wanted = null;
       });
     } catch {
       /* ignore */
@@ -799,9 +814,10 @@ export class AudioEngine implements AudioAPI {
     } else g.gain.value = 1;
     src.connect(g);
     g.connect(this.musicIn);
-    src.start(now + 0.01);
+    const offset = clamp(this.wantedOffset, 0, Math.max(0, (t.loop ? t.loopEnd : t.seconds) - 0.01));
+    src.start(now + 0.01, offset);
     if (this.current) this.fadeOut(this.current, Math.max(0.01, fade));
-    const playing: Playing = { id: t.id, src, gain: g, track: t, t0: now + 0.01 };
+    const playing: Playing = { id: t.id, src, gain: g, track: t, t0: now + 0.01 - offset };
     this.current = playing;
     if (this.wanted === t.id) this.wanted = null;
     src.onended = () => {
@@ -1136,7 +1152,7 @@ export class AudioEngine implements AudioAPI {
 
   sfx(id: SfxId, opts?: SfxOpts): void {
     const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running' || !this.sfxVol) return;
+    if (!ctx || ctx.state !== 'running' || !this.sfxVol || !this.vol.sfx || !this.vol.master) return;
     try {
       const def = SFX[id];
       if (!def) return;
@@ -1251,7 +1267,7 @@ export class AudioEngine implements AudioAPI {
 
   voice(text: string, moodIn: VoiceMood): void {
     const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running' || !this.voiceGain) return;
+    if (!ctx || ctx.state !== 'running' || !this.voiceGain || !this.vol.speech || !this.vol.master) return;
     const mood: VoiceMood = MOODS.includes(moodIn) ? moodIn : 'happy';
     try {
       const now = ctx.currentTime;

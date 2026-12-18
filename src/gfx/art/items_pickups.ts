@@ -300,7 +300,7 @@ pickup('pickup.xp1', 18, 18, (ctx) => {
   rot(ctx, 0, 0, -0.6, () => basilLeaf(ctx, 13.5, { ink: 1.1, stem: true }));
 });
 
-pickup('pickup.xp2', 18, 18, (ctx) => {
+pickup('pickup.xp2', 18, 22, (ctx) => {
   ctx.translate(0, 0.8);
   tomatoBall(ctx, 6.4, { ink: 1.15 });
 });
@@ -329,7 +329,7 @@ export function mozzarella(ctx: Ctx, r: number, ink = 1.2) {
   line(ctx, [[-r * 0.65, r * 0.1], [-r * 0.45, r * 0.5], [-r * 0.05, r * 0.7]], Math.max(0.4, r * 0.08), '#ffffff', true, 0.85);
 }
 
-pickup('pickup.xp3', 22, 22, (ctx) => {
+pickup('pickup.xp3', 22, 26, (ctx) => {
   ctx.translate(0, 1.2);
   mozzarella(ctx, 8, 1.25);
   rot(ctx, 1.8, -8.2, -0.5, () => basilLeaf(ctx, 7.5, { ink: 0.9 }));
@@ -371,7 +371,7 @@ export function parmigianoChunk(ctx: Ctx, s: number, ink = 1.3) {
   ctx.restore();
 }
 
-pickup('pickup.xp4', 26, 26, (ctx) => {
+pickup('pickup.xp4', 30, 26, (ctx) => {
   ctx.translate(0, 1);
   parmigianoChunk(ctx, 20, 1.35);
   sparkle(ctx, 7, -8, 3.2, '#ffffff', 1, 0.1);
@@ -380,7 +380,7 @@ pickup('pickup.xp4', 26, 26, (ctx) => {
 // ===========================================================================
 // Coins
 // ===========================================================================
-pickup('pickup.coin', 16, 16, (ctx, f) => {
+pickup('pickup.coin', 20, 22, (ctx, f) => {
   const r = 6;
   if (f === 0) {
     coinFace(ctx, r, { ink: 1.05 });
@@ -443,7 +443,7 @@ pickup('pickup.coinbag', 28, 30, (ctx) => {
 // ===========================================================================
 // Healing food
 // ===========================================================================
-pickup('pickup.cannolo', 32, 32, (ctx) => {
+pickup('pickup.cannolo', 38, 32, (ctx) => {
   rot(ctx, 0, 0, -0.6, () => {
     const L = 22, R = 4.6;
     // ricotta ends (behind/front)
@@ -580,7 +580,7 @@ pickup('pickup.lasagna', 34, 34, (ctx) => {
 // ===========================================================================
 // Power-ups: bell, spumante, gelato
 // ===========================================================================
-pickup('pickup.bell', 34, 32, (ctx) => {
+pickup('pickup.bell', 40, 38, (ctx) => {
   ctx.translate(0, 1);
   rot(ctx, 0, 0, -0.25, () => {
     // handle
@@ -681,7 +681,7 @@ pickup('pickup.spumante', 32, 38, (ctx) => {
   sparkle(ctx, -11, -14, 2.6, '#ffffff', 0.95);
 });
 
-pickup('pickup.gelato', 26, 36, (ctx) => {
+pickup('pickup.gelato', 26, 42, (ctx) => {
   ctx.translate(0, 0.5);
   // cone
   const cone = (c: Ctx) => {

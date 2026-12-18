@@ -3,6 +3,8 @@ import type { MusicId } from '../audio';
 import type { SongDef } from '../sequencer';
 import { title } from './title';
 import { menu } from './menu';
+import { pomodoro } from './pomodoro';
+import { dolci } from './dolci';
 import { kitchen } from './kitchen';
 import { trattoria } from './trattoria';
 import { streets } from './streets';
@@ -15,6 +17,8 @@ import { gameover } from './gameover';
 export const SONGS: Record<MusicId, SongDef> = {
   title,
   menu,
+  pomodoro,
+  dolci,
   kitchen,
   trattoria,
   streets,

@@ -81,7 +81,7 @@ const K = 1.5;
 /** Largest extent of the painted art (ink included): ±10.8 leaves room for the cream edge and the drop. */
 const FIT = 21.6;
 
-function ingr(id: string, paint: (ctx: Ctx) => void) {
+export function ingr(id: string, paint: (ctx: Ctx) => void) {
   defineSprite({
     id: 'ingr.' + id,
     w: 24,
@@ -221,6 +221,39 @@ ingr('spaghetti', (ctx) => {
       S(ctx, (c) => circlePath(c, 0, -0.3, 0.75), { fill: '#e23a30', ink: 0.6, shadow: 'none' });
     });
   });
+});
+
+// Open ends face the viewer so the three fat hollow strands read even on a HUD badge.
+ingr('bucatini', (ctx) => {
+  rot(ctx, 0, 0, -0.78, () => {
+    for (const [x, y] of [[-8, -5], [-10, -1.6], [-8.4, 1.8], [-9.5, 5]]) {
+      const end = 18 + x;
+      const pts: Pt[] = [[x, y], [x + 7, y * 0.95 - 0.55], [end, y]];
+      inkLine2(ctx, pts, 3.8, '#bb7921', 0.9);
+      line(ctx, pts.map(([a, b]) => [a, b - 0.45]), 2.7, '#f2bd48', true);
+      line(ctx, pts.map(([a, b]) => [a, b - 1.05]), 0.7, '#ffefab', true);
+      S(ctx, c => ellipsePath(c, end, y, 1.6, 2.06, -0.1), { fill: '#fee792', ink: 0.74, shadow: 'none' });
+      ctx.beginPath();
+      ellipsePath(ctx, end + 0.09, y, 0.73, 1.17, -0.1);
+      ctx.fillStyle = '#713819';
+      ctx.fill();
+    }
+  });
+});
+
+// Twists pinched at both ends. The diagonal fold catches light on a different face each time.
+ingr('trofie', (ctx) => {
+  for (const [x, y, angle] of [[-3.1, -3.2, -0.88], [3.8, -1.2, -1.2], [0.2, 4.2, -0.27]]) {
+    rot(ctx, x, y, angle, () => {
+      const edge: Pt[] = [[-9, 0.4], [-5, -2.6], [-1, -2.2], [3, -2.9], [6.8, -1.5], [9, -0.8],
+        [5, 2.4], [1.5, 2.2], [-2.5, 3], [-6, 1.7]];
+      S(ctx, c => smoothPath(c, edge), { fill: '#ffe6a1', ink: 1.24, shadow: '#c2883b', shadowOffset: [-0.6, -1.26] });
+      for (const a of [-4.6, -0.25, 4]) {
+        line(ctx, [[a - 1.55, -1.7], [a + 0.32, -0.55], [a + 1.2, 1.6]], 0.94, '#995024', true);
+        line(ctx, [[a - 2.14, -1.04], [a - 0.58, 0.1], [a + 0.14, 1.1]], 0.76, '#fff8d3', true);
+      }
+    });
+  }
 });
 
 /** Inked line with a custom ink width (thin strings, steam). */

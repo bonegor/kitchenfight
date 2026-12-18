@@ -7,7 +7,7 @@
  * Anchor = centre of the collision circle; feet at y ≈ +radius; face front-right; outline 3–4.
  *
  *   id               box w×h   anchor (ax,ay)  radius  look
- *   boss.pepperoni   252×268   (104,200)       56      Il Salamone Americano: a giant stick of American pepperoni standing
+ *   boss.pepperoni   258×276   (104,208)       56      Il Salamone Americano: a giant stick of American pepperoni standing
  *                                                      upright, brick-red casing freckled with fat, its cut top showing the
  *                                                      slice, grease beading down; white sneakers; a huge pizza cutter in
  *                                                      the near hand. Wind-up: the cutter high over his head, grease
@@ -19,7 +19,7 @@
  *                                                      the near hand. Wind-up: the bag raised and squeezed, cream
  *                                                      bulging. Attack: the bag levelled and squirting (the nozzle at
  *                                                      +92,−86: b_cannolo.ts fires from there).
- *   boss.panettone   258×272   (114,204)       58      Il Panettone Industriale: a giant panettone in its brown paper
+ *   boss.panettone   258×286   (114,218)       58      Il Panettone Industriale: a giant panettone in its brown paper
  *                                                      mould (pleated, scalloped edge), a glossy golden dome with the
  *                                                      cross cut, raisins and candied peel, sealed in cellophane with a
  *                                                      big red bow and a barcode sticker (no text); a tub of margarine in
@@ -257,7 +257,7 @@ function drawPepperoni(ctx: Ctx, p: PepPose) {
 
 const PEP_IDLE = (f: number): PepPose => ({ f, crouch: 0, arm: 'walk', eyes: 'angry', mouth: 'grin', bob: (1 - Math.cos(phase(f) * 2)) / 2, lean: Math.sin(phase(f)) * 0.025 });
 
-registerBoss('pepperoni', 252, 268, 104, 200, (ctx, f, pose: Pose) => {
+registerBoss('pepperoni', 258, 276, 104, 208, (ctx, f, pose: Pose) => {
   if (pose === 'idle') return drawPepperoni(ctx, PEP_IDLE(f));
   if (pose === 'windup') {
     drawPepperoni(ctx, { f: 1, crouch: 5, arm: 'up', eyes: 'slit', mouth: 'clench', bob: 0.5, lean: -0.05 });
@@ -648,7 +648,7 @@ function drawPanettone(ctx: Ctx, p: PanPose) {
 
 const PAN_IDLE = (f: number): PanPose => ({ f, crouch: 0, arm: 'walk', eyes: 'angry', mouth: 'grin', bob: (1 - Math.cos(phase(f) * 2)) / 2, lean: Math.sin(phase(f)) * 0.025, swell: 0, burst: 0 });
 
-registerBoss('panettone', 258, 272, 114, 204, (ctx, f, pose: Pose) => {
+registerBoss('panettone', 258, 286, 114, 218, (ctx, f, pose: Pose) => {
   if (pose === 'idle') return drawPanettone(ctx, PAN_IDLE(f));
   if (pose === 'windup') {
     softGlow(ctx, 0, -100, 96, '#ffb04a', 0.45, 80);

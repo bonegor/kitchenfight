@@ -84,7 +84,7 @@ export class FX {
   }
 
   screenFlash(a: number, color = '#ffffff') {
-    if (!this.flashesEnabled) a *= 0.25;
+    if (!this.flashesEnabled) return;
     this.flash = Math.max(this.flash, a);
     this.flashColor = color;
   }

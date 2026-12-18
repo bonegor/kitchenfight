@@ -7,7 +7,7 @@
  *
  * Every crime owns ONE dominant colour + a silhouette that reads at 1x in a crowd:
  *   spezzato      r10  pale-gold bundle of snapped spaghetti, spiky broken top, red twine belt
- *   ketchup       r14  red squeeze bottle, white pointy nozzle-cap hat, drips
+ *   ketchup       r14  red squeeze bottle with a yellow cap, boxing gloves and a drip
  *   panna         r15  white whipped-cream swirl, blue milk-carton helmet, cream drips
  *   forbici       r13  steel scissors on red finger-loop feet, blades snap like a beak
  *   scotta        r16  saggy pale-yellow blob of swollen noodles, droopy strands
@@ -332,11 +332,11 @@ reg('spezzato', 36, 37, 17, 24, drawSpezzato);
 // 2. SPRUZZATORE ROSSO — r14. Angry red squeeze bottle, pointy nozzle hat.
 // ===========================================================================
 
-const KET = '#dd2a22';
+const KET = '#f93324';
 const KET_SH = '#a3141c';
 const KET_DROP = '#c81a17';
-const CAP = '#fbf6ea';
-const CAP_SH = '#c9cede';
+const CAP = '#ffd335';
+const CAP_SH = '#ed8520';
 
 function bottlePath(c: Ctx) {
   c.moveTo(-5.4, -17.2);
@@ -355,11 +355,18 @@ function bottlePath(c: Ctx) {
 function drawKetchup(ctx: Ctx, f: number) {
   const ph = (f / 4) * TAU;
   const sw = Math.sin(ph);
-  legs(ctx, 0, 4.6, f, { len: 5.6, spread: 9, thick: 3, color: '#7d1717', shoe: SHOE, stride: 3.6 });
+  for (const side of [-1,1]) {
+    const x = side*6+sw*side*4.5;
+    const y = 11-Math.max(0,side*Math.cos(ph))*4;
+    inkLine(ctx,[[side*5,3],[side*6,y-3],[x,y]],3.4, SHOE);
+    shape(ctx, (c) => ellipsePath(c,x+1,y,5.25,3.8,-0.16-sw*side*0.42),{fill:'#fff1d2',ink:1.75,shadow:'#cd8049',shadowOffset:[0,-2.5]});
+  }
   ctx.save();
-  ctx.translate(0, -3.4);
+  ctx.translate(0, -4.5-Math.abs(sw)*1.5);
+  ctx.rotate(-0.06 + sw * 0.095);
+  ctx.scale(1.13,1.05);
   // far arm: shaking fist
-  gloveArm(ctx, -10.5, -4.5, -16, -11 + [0, -1.4, 0, -0.8][f], 2.6, 1.9, -0.2);
+  gloveArm(ctx, -10.5, -4.5, -17, -10 - 5 * sw, 4.1, 2.7, -0.2);
 
   // bottle body
   shape(ctx, bottlePath, {
@@ -407,8 +414,8 @@ function drawKetchup(ctx: Ctx, f: number) {
   const tip: Pt = [4.6 + sw * 0.2, -32.2];
   group(ctx, [
     {
-      build: (c) => roundRectPath(c, -6.8, -21.2, 13.6, 4.6, 1.4),
-      style: { fill: CAP, shadow: CAP_SH, shadowOffset: [-1.6, -1] },
+      build: (c) => roundRectPath(c, -8.4, -22.3, 16.8, 5.7, 1.6),
+      style: { fill: CAP, shadow: CAP_SH, shadowOffset: [-1.6, -1.6] },
     },
     {
       build: (c) => {
@@ -422,7 +429,8 @@ function drawKetchup(ctx: Ctx, f: number) {
       style: { fill: CAP, shadow: CAP_SH, shadowOffset: [-1.8, -0.8], gloss: [{ x: -2.2, y: -24.2, rx: 0.8, ry: 2.4, rot: 0.5, alpha: 0.9 }] },
     },
   ], 1.8);
-  for (let i = -2; i <= 2; i++) line(ctx, [[i * 2.4, -20.4], [i * 2.4, -17.4]], 0.55, '#aeb4c6', false, 0.9);
+  for (let i = -3; i <= 3; i++) line(ctx, [[i * 2.1, -21.4], [i * 2.1, -17.7]], 0.75, '#b85a1d', false, 0.82);
+  line(ctx,[[-6,-21.5],[-1,-21.5]],1.3,'#fff8aa');
   // ketchup smeared on the nozzle tip + hanging drop (animated)
   shape(ctx, (c) => {
     c.moveTo(1.7, -29.8);
@@ -437,15 +445,15 @@ function drawKetchup(ctx: Ctx, f: number) {
   if (f === 3) shape(ctx, (c) => circlePath(c, 3.5, -21.2, 0.95), { fill: KET_DROP, ink: 0.8, shadow: 'none' });
 
   // face
-  eyes(ctx, { x: 1.8, y: -7.2, r: 3.15, sp: 7.6, look: [0.3, 0.12], brow: { ang: 0.48, th: 1.6 } });
-  mouth(ctx, 2.4, -1.6, 7.6, 'snarl', { teeth: true });
+  eyes(ctx, { x: 1.8, y: -8.1, r: 3.9, sp: 8.2, look: [0.2, 0.14], brow: { ang: 0.5, th: 2.15 } });
+  mouth(ctx, 2.4, -1.4, 8.7, f === 1 ? 'shout' : 'snarl', { teeth: true, tongue: true });
 
   // near arm, clenched fist
-  gloveArm(ctx, 10.8, -0.5, 16.2 + sw * 0.8, 4.2 - Math.abs(sw) * 0.6, 2.6, 1.9, 0.3);
+  gloveArm(ctx, 10.8, -3.5, 16.7 - sw * 0.65, -7.8 + sw * 5.1, 4.2, 2.7, 0.3);
   ctx.restore();
 }
 
-reg('ketchup', 46, 55, 23, 40, drawKetchup);
+reg('ketchup', 60, 63, 30, 44, drawKetchup);
 
 // ===========================================================================
 // 3. PANNA INVASORA — r15. Whipped-cream dollop wearing a milk-carton helmet.

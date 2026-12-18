@@ -11,6 +11,7 @@ import { audio } from '../audio/audio';
 
 export class Director {
   private acc = 0;
+  private opened = false;
   private eventIdx = 0;
   private bossIdx = 0;
   private bossWarn = -1;
@@ -80,6 +81,29 @@ export class Director {
     return { x: this.run.player.x + Math.cos(a) * 700, y: this.run.player.y + Math.sin(a) * 500 };
   }
 
+  /** Introduce the featured intruders from this minute's pool within view.
+   * Their starting distance gives a stationary chef time to react, even on a phone. */
+  private openKitchen(wave: WaveMinute) {
+    const run = this.run;
+    const v = run.view;
+    const cx = run.player.x, cy = run.player.y;
+    const rx = Math.min(345, (v.x1 - v.x0) * 0.38);
+    const ry = Math.min(230, (v.y1 - v.y0) * 0.34);
+    const pool = wave.pool.filter(([id]) => !run.recipe?.extras.includes(id));
+    if (!pool.length) return;
+    for (const [i, angle] of [-0.12, 2.9, 0.94, 3.95].entries()) {
+      const def = ENEMIES[pool[i % pool.length][0]];
+      for (let j = 0; j < 12; j++) {
+        const a = angle + (j ? run.rng.range(-0.49, 0.49) : 0);
+        const x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+        if ((x-cx) ** 2 + (y-cy) ** 2 < 174 ** 2 || !run.world.free(x, y, def.radius + 3)) continue;
+        if (run.world.covered(x-15, y-32, x+15, y+8, y)) continue;
+        run.spawnEnemy(def, x, y);
+        break;
+      }
+    }
+  }
+
   update(dt: number) {
     const run = this.run;
     const t = run.time;
@@ -95,6 +119,10 @@ export class Director {
       return;
     }
     const w = this.wave();
+    if (!this.opened) {
+      this.opened = true;
+      if (t < 1) this.openKitchen(w);
+    }
     let alive = 0;
     for (const e of run.enemies) if (e.alive && !e.boss) alive++;
 

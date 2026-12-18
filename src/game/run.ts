@@ -15,6 +15,7 @@ import { Director } from './director';
 import { buffFactor, paceFactor, waveSpeed, type StageDef } from './stages';
 import { STAGE_ENVS } from '../gfx/stageenv';
 import { envForStage } from '../gfx/envvariants';
+import { Service } from './service';
 import { recipeById, intruderIn, FRIEND_OR_FOE, foeLineFor, friendLineFor, RECIPE_COMPLETE, type RecipeDef } from './recipes';
 import { sightingToast, extraToast } from './sightings';
 import { RNG, TAU, clamp } from '../core/math';
@@ -148,6 +149,7 @@ export class Run {
   recipe: RecipeDef | null = null;
   recipeGot: boolean[] = [];
   recipeComplete = false;
+  readonly service = new Service();
   /** stat bonuses from collected ingredients (+ the recipe-complete reward) */
   ingredientMods: StatMod[] = [];
   /** intruders and extras already announced this run (first sighting toast) */
@@ -412,8 +414,8 @@ export class Run {
   }
 
   /**
-   * Place real ingredient #index on the map: 320–520 units from the chef on free ground,
-   * preferably behind him (opposite to where he is walking), so he has to turn back for it.
+   * The first ingredient appears in sight along the chef's path. Subsequent
+   * pickups ask for a detour, increasing the distance as the service goes on.
    * Never behind a shelf, a tree or under an awning if any open spot turns up: its ring must show on the floor.
    */
   spawnIngredient(index: number) {
@@ -421,14 +423,18 @@ export class Run {
     if (!ing || this.recipeGot[index]) return;
     const p = this.player;
     const moving = Math.hypot(p.vx, p.vy) > 20;
-    const base = moving ? Math.atan2(-p.vy, -p.vx) : this.rng.next() * TAU;
-    let x = p.x + Math.cos(base) * 420, y = p.y + Math.sin(base) * 420;
+    const angle = moving ? Math.atan2(p.vy, p.vx) : this.rng.next() * TAU;
+    const base = angle + (index === 0 ? 0.54 : (this.rng.next() < 0.5 ? -1 : 1) * 1.9);
+    const near = index === 0 ? 138 : index === 1 ? 235 : 320;
+    const spread = index === 0 ? 58 : index === 1 ? 125 : 200;
+    let x = p.x + Math.cos(base) * near, y = p.y + Math.sin(base) * near;
     let hidden = false; // a free spot that a prop stands in front of: only if nothing better turns up
     for (let tries = 0; tries < 24; tries++) {
       const a = base + (this.rng.next() - 0.5) * (tries < 12 ? 1.6 : TAU);
-      const d = 320 + this.rng.next() * 200;
+      const d = near + this.rng.next() * spread;
       const tx = p.x + Math.cos(a) * d, ty = p.y + Math.sin(a) * d;
       if (!this.world.free(tx, ty, 26)) continue;
+      if (index === 0 && tries < 16 && !this.onScreen(tx, ty, -65)) continue;
       // the badge floats at ty - 36 … ty + 8, the ring lies around ty + 6
       const covered = this.world.covered(tx - 22, ty - 36, tx + 22, ty + 14, ty);
       if (covered && hidden) continue;
@@ -437,11 +443,13 @@ export class Run {
       if (!covered) break;
       hidden = true;
     }
+    // Never leave an ingredient embedded in a collider, even in a crowded market.
+    if (!this.world.free(x, y, 20)) { x = p.x; y = p.y; }
     this.dropPickup('ingredient', x, y, index, false);
     // the green arrow is only drawn while the badge is off screen (render.ts drawIndicators, same margin):
     // a badge that appears in view is named as what there is to see
     const inView = this.onScreen(x, y, -10);
-    this.hooks.onToast(`${ing.it} is on the map! ${inView ? 'Grab the golden badge.' : 'Follow the green arrow.'}`, 'good', ing.sprite);
+    this.hooks.onToast(`${ing.it} · ${inView ? 'Collect the golden badge' : 'Follow the green arrow'} for ${ing.buff}`, 'good', ing.sprite);
   }
 
   /** How many real ingredients have been collected. */
@@ -589,6 +597,7 @@ export class Run {
     if (!e.alive) return;
     e.alive = false;
     this.kills++;
+    this.service.onKill(this, e);
     if (this.kills === 100 || this.kills === 500 || this.kills === 1000 || this.kills === 2500 || this.kills === 5000 || this.kills === 10000) {
       this.hooks.onToast(`${this.kills.toLocaleString()} crimes stopped! ${['Bravo!', 'Bravissimo!', 'Fantastico!', 'Magnifico!', 'Leggendario!', 'Nonna is crying with joy!'][[100, 500, 1000, 2500, 5000, 10000].indexOf(this.kills)]}`, 'good');
     }
@@ -1096,6 +1105,7 @@ export class Run {
     for (const e of this.enemies) if (e.alive) this.grid.insert(e);
     this.updateEnemies(dt);
     this.updateProjectiles(dt);
+    this.service.update(this);
     this.updateShots(dt);
     this.updateAreas(dt);
     this.updatePickups(dt);
@@ -1736,13 +1746,14 @@ export class Run {
       const dx = pl.x - p.x, dy = pl.y - 10 - p.y;
       const d2 = dx * dx + dy * dy;
       if (p.kind === 'ingredient') {
-        // not magnet-pulled until the chef is right next to it; after 90 s it drifts toward him
+        // A forgotten pickup drifts back, even if a long chase left it several screens behind.
         p.age += dt;
         if (!p.magnet && d2 < 60 * 60) p.magnet = true;
-        else if (!p.magnet && p.age > 90) {
+        else if (!p.magnet && p.age > 60) {
           const d = Math.sqrt(d2) || 1;
-          p.x += (dx / d) * 36 * dt;
-          p.y += (dy / d) * 36 * dt;
+          const speed = Math.min(255, 36 + (p.age - 60) * 1.65 + Math.max(0, d - 640) * 0.3);
+          p.x += (dx / d) * speed * dt;
+          p.y += (dy / d) * speed * dt;
         }
       }
       const autoMag = p.kind !== 'chest' && p.kind !== 'xp' && p.kind !== 'coin' ? 0.6 : 1;
@@ -1830,16 +1841,17 @@ export class Run {
   /** A real ingredient: buff for the rest of the run; all of them = RICETTA COMPLETA. */
   collectIngredient(index: number) {
     const r = this.recipe;
-    if (!r || this.recipeGot[index]) return;
+    if (!r?.ingredients[index] || this.recipeGot[index]) return;
     const ing = r.ingredients[index];
     this.recipeGot[index] = true;
     this.ingredientMods.push(...ing.mods);
     this.recomputeStats();
     const pl = this.player;
     const n = this.ingredientsGot(), m = r.ingredients.length;
-    this.sfx('ui_unlock');
+    // Each new ingredient climbs the same pentatonic scale. The full dish has its own cadence.
+    if (n !== m) this.sfx('ingredient', { pitch: 2 ** ([0, 2, 4, 7, 9, 12, 14][Math.min(n - 1, 6)] / 12) });
     // (the "<ingredient> ✓ n/m" + buff banner comes from hooks.onIngredient, not world text)
-    this.fx.ring(pl.x, pl.y, 10, 170, 0.7, '#7cff8a', 7);
+    this.service.serve(this, index);
     this.fx.burst(pl.x, pl.y - 20, 24, { sprite: 'fx.spark', speed: 220, size: 1, life: 0.8, additive: true });
     this.say([ing.it + '!', 'Questo sì!', 'Ci vuole!', 'Che profumo!', 'Perfetto!'], true, '#e8ffd8');
     const complete = n === m;
@@ -1862,7 +1874,7 @@ export class Run {
     const pl = this.player;
     this.heal(this.stats.maxHp);
     this.coins += RECIPE_COMPLETE.coins;
-    this.sfx('pickup_bell');
+    this.sfx('recipe_complete');
     this.fx.screenFlash(0.45, '#eaffd8');
     this.fx.burst(pl.x, pl.y - 30, 70, { sprite: 'fx.confetti', frames: 6, speed: 520, size: 1, life: 2.2, gravity: 300, up: 380, shrink: false, drag: 1.4, spin: 14 });
     this.fx.bubble(pl, 'Come la faceva la Nonna!', -80, '#fff3b0', 2, true);

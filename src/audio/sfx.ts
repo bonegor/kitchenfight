@@ -274,6 +274,16 @@ const handbell = (f: number, t60 = 1.3): Partial[] => [
 // The library
 // --------------------------------------------------------------------------------------------
 
+function spoon(g: Gen, at: number, amp: number) {
+  g.noise(at, 0.018, ad(0.0004, 0.004, amp), 'bp', () => 2760, 1.2);
+  g.bell(at, [
+    { f: 718, amp: 0.64, t60: 0.15 },
+    { f: 1775, amp: 0.48, t60: 0.089 },
+    { f: 3116, amp: 0.32, t60: 0.092 },
+    { f: 5838, amp: 0.23, t60: 0.055 },
+  ], amp);
+}
+
 export const SFX: Record<SfxId, SfxDef> = {
   // ---------------------------------------------------------------- UI
   ui_hover: {
@@ -495,6 +505,46 @@ export const SFX: Record<SfxId, SfxDef> = {
       stab(0.18, 76, 0.45);
       g.filter(() => Biquad.lp(g.sr, 3500, 0.9));
       g.bell(0.18, glockParts(note(100), 0.8), 0.35);
+    },
+  },
+
+  // A spoon taps the plate. The ceramic attack is shared by the ingredient,
+  // the expanding service wave and the cadence that completes the dish.
+  ingredient: {
+    priority: true, len: 0.79, gain: -7.5, maxVoices: 2, minGap: 0.07, pitchVar: 0, stereo: true,
+    gen(g) {
+      spoon(g, 0, 0.75);
+      g.bell(0.026, glockParts(note(67), 0.52), 0.65, -0.15);
+      g.bell(0.119, glockParts(note(74), 0.64), 0.81, 0.17);
+      g.tone(0.01, 0.3, glide(164, 196, 0.03), ad(0.003, 0.065, 0.6));
+    },
+  },
+  servizio: {
+    priority: true, len: 0.72, gain: -9.5, maxVoices: 1, minGap: 0.4, pitchVar: 0.02, stereo: true,
+    gen(g) {
+      spoon(g, 0, 0.48);
+      // A low thump and two short fans of steam travelling out to the sides.
+      g.tone(0, 0.29, glide(244, 77, 0.033), ad(0.002, 0.075, 0.98));
+      for (const dir of [-1, 1]) {
+        g.noise(0.008, 0.41, lin([0, 0], [0.09, 0.56], [0.18, 0.24], [0.4, 0]), 'bp', expSweep(620, 4200, 0.38), 0.95, dir * 0.51);
+        g.tone(0.026, 0.34, expSweep(220 + dir * 2, 667 + dir * 5, 0.34), ad(0.061, 0.08, 0.27), 'tri', dir * 0.25);
+      }
+      g.bell(0.11, handbell(987.77, 0.59), 0.37);
+    },
+  },
+  recipe_complete: {
+    priority: true, len: 1.65, gain: -6, maxVoices: 1, minGap: 1.1, pitchVar: 0, stereo: true,
+    gen(g) {
+      spoon(g, 0, 0.7);
+      [67, 74, 76, 79, 83, 86].forEach((m, i) => {
+        const t = [0.02, 0.115, 0.181, 0.247, 0.313, 0.432][i];
+        g.bell(t, glockParts(note(m), i === 5 ? 1.2 : 0.76), 0.63, -0.35 + i * 0.14);
+        g.tone(t, 0.42, () => note(m - 12), ad(0.006, 0.104, 0.33), 'tri');
+      });
+      [55, 62, 67, 71, 76].forEach((m, i) => {
+        g.tone(0.43, 1.18, () => note(m), ad(0.044, 0.24, 0.31), 'sine', 0.47 - i * 0.235);
+      });
+      g.noise(0.39, 0.8, ad(0.015, 0.14, 0.19), 'hp', () => 6100);
     },
   },
 

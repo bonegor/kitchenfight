@@ -780,7 +780,7 @@ function drawCrumbs(ctx: Ctx, seed: number, r: number) {
 
 defineSprite({
   id: 'prop.common.crate',
-  w: 68, h: 66, ax: 34, ay: 58,
+  w: 68, h: 68, ax: 34, ay: 60,
   draw: (ctx) => crate(ctx, 54, 30, 26, { open: false, seed: 3 }),
 });
 
@@ -815,7 +815,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.common.crate_lemon',
-  w: 70, h: 72, ax: 35, ay: 62,
+  w: 70, h: 74, ax: 35, ay: 64,
   draw: (ctx) => crate(ctx, 56, 32, 26, {
     seed: 12,
     wood: '#c79a62',
@@ -840,7 +840,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.common.barrel_wine',
-  w: 84, h: 112, ax: 40, ay: 96,
+  w: 84, h: 115, ax: 40, ay: 99,
   draw: (ctx) => barrel(ctx, 27, 74, {
     seed: 9,
     top: (yt) => {
@@ -853,7 +853,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.common.basil_pot',
-  w: 44, h: 54, ax: 22, ay: 46,
+  w: 44, h: 56, ax: 22, ay: 48,
   draw: (ctx) => {
     ao(ctx, 2, -3, 16, 6, 0.45);
     const terra = '#c8673e';

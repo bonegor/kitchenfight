@@ -150,7 +150,7 @@ export class Nav {
 
   private items(): HTMLElement[] {
     if (!this.root) return [];
-    return Array.from(this.root.querySelectorAll<HTMLElement>('[data-nav]')).filter((e) => e.offsetParent !== null || e.getClientRects().length > 0);
+    return Array.from(this.root.querySelectorAll<HTMLElement>('[data-nav]')).filter((e) => !e.hasAttribute('disabled') && (e.offsetParent !== null || e.getClientRects().length > 0));
   }
 
   move(dx: number, dy: number) {

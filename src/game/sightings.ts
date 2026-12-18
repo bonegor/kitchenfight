@@ -20,7 +20,7 @@ import type { RecipeDef, RecipeIntruder } from './recipes';
 /** dish id → enemy id → short reason */
 const SIGHTING: Record<string, Record<string, string>> = {
   pomodoro: {
-    ketchup: "Voted Italy's worst food crime of all.",
+    ketchup: 'Tomatoes simmered in oil make this sauce.',
     polpetta: 'A second course in Italy.',
     pollo: 'In Italy chicken is a second course.',
   },
@@ -104,10 +104,15 @@ const SIGHTING: Record<string, Record<string, string>> = {
     sfoglia: 'The scorza is fried and crunchy.',
     fluo: 'Ricotta-white, not neon.',
   },
+  tiramisu: {
+    panna: 'Mascarpone gives it body.',
+    albume: 'Here only the yolks go in.',
+    liquore: 'Coffee alone at Le Beccherie.',
+  },
   panettone: {
-    margarina: 'The law says butter, or it is a fake.',
-    palma: 'Butter only: Italian law is clear.',
-    lievito: 'The law wants sourdough.',
+    margarina: 'Butter gives this dough its soft crumb.',
+    palma: 'Butter brings the flavour to this dough.',
+    lievito: 'Give the sourdough time to rise.',
     conservante: 'Sourdough keeps it fresh.',
   },
 };
@@ -128,6 +133,7 @@ const GLOSS: Record<string, Record<string, string>> = {
   vongole: { burro: 'butter' },
   diavola: { ananas: 'pineapple', pepperoni: 'peppers' },
   cannoli: { panna: 'whipped cream', sfoglia: 'puff pastry', fluo: 'neon fillings' },
+  tiramisu: { panna: 'cream', albume: 'egg whites', liquore: 'liqueur' },
   panettone: { margarina: 'margarine', palma: 'palm oil', lievito: "baker's yeast", conservante: 'preservatives' },
 };
 
@@ -142,6 +148,11 @@ const SHORT_NAME: Record<string, Record<string, string>> = {
 /** The intruder's Italian name without its explanation: "Panna (crema)" → "Panna". */
 export function shortIntruderName(i: RecipeIntruder, home?: RecipeDef): string {
   return (home && SHORT_NAME[home.id]?.[i.enemy]) ?? i.it.replace(/\s*\(.*\)\s*$/, '');
+}
+
+/** A brief explanation for the pause screen and first encounter. */
+export function sightingReason(home: RecipeDef, i: RecipeIntruder): string {
+  return SIGHTING[home.id]?.[i.enemy] ?? i.line;
 }
 
 /**
@@ -184,11 +195,12 @@ const EXTRA: Record<string, [it: string, reason: string]> = {
   macchiata: ['Ketchup sulla pizza', "The pizza version of Italians' number one food crime."],
   hawaiana: ['Pizza hawaiana', 'Ham and pineapple: born in Ontario, Canada, in 1962.'],
   pepperoni: ['Pizza "pepperoni"', 'In Italian, peperoni are bell peppers. Order a diavola.'],
+  inzuppato: ['Savoiardi fradici', 'A quick dip keeps the layers standing.'],
   ammuddato: ['Cannoli farciti in anticipo', 'Filled ahead, the crunchy shell goes soggy.'],
 };
 
 /** Extras that are crimes of method: how the dish is cooked or eaten, not what is put in it. */
-const METHOD = new Set(['spezzato', 'forbici', 'scotta', 'scotta_mini', 'pentola', 'pentolaunica', 'scatoletta', 'surgelata', 'ammuddato']);
+const METHOD = new Set(['spezzato', 'forbici', 'scotta', 'scotta_mini', 'pentola', 'pentolaunica', 'scatoletta', 'surgelata', 'ammuddato', 'inzuppato']);
 
 /** Are all of these extras crimes of method ("Crimini di metodo"), or a mixed lot ("Altri crimini")? */
 export function allMethodCrimes(extras: string[]): boolean {

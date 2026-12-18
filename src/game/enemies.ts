@@ -430,6 +430,30 @@ E({
 });
 
 // ---------------------------------------------------------------------------
+// Treviso
+// ---------------------------------------------------------------------------
+
+E({
+  id: 'albume', name: 'Albume a Neve', en: 'The Snowy Egg White', sprite: 'enemy.albume',
+  radius: 11, hp: 6, speed: 73, damage: 4, xp: 1, behavior: 'swarm', params: { wobble: 0.95 },
+  color: 'cream', juice: '#e3f7ff', chunk: 'cheese',
+  info: { crime: 'Whipped whites in the Treviso recipe', why: 'At Le Beccherie only the yolks go into the mascarpone cream. Beaten egg whites make it airier, the way some families prefer it at home.', severity: 2 },
+});
+E({
+  id: 'liquore', name: 'Liquore di Troppo', en: 'One Splash Too Many', sprite: 'enemy.liquore',
+  radius: 15, hp: 18, speed: 46, damage: 5, xp: 3, behavior: 'ranged',
+  params: { min: 168, max: 260, cd: 4.3, shot: 'proj.e_liquore', shotSpeed: 155, count: 2, spread: 0.38, muzzle: [4, -37] },
+  color: 'pink', juice: '#bf63b7', chunk: 'glass',
+  info: { crime: 'Spiking the coffee at Le Beccherie', why: 'Some versions of tiramisù use spirits or a sweet wine. In this restaurant’s recipe the savoiardi take a quick dip in plain coffee.', severity: 2 },
+});
+E({
+  id: 'inzuppato', name: 'Savoiardo Subacqueo', en: 'The Diving Ladyfinger', sprite: 'enemy.inzuppato',
+  radius: 13, hp: 19, speed: 58, damage: 6, xp: 2, behavior: 'hopper', params: { rest: 0.67, hop: 0.52, hopSpeed: 160, height: 23 },
+  color: 'yellow', juice: '#994e27', chunk: 'bread',
+  info: { crime: 'Drowning the savoiardi', why: 'A quick dip leaves enough structure to hold up the layers of cream. Leave the biscuits in the coffee too long and they fall apart.', severity: 3 },
+});
+
+// ---------------------------------------------------------------------------
 // Bosses
 // ---------------------------------------------------------------------------
 
@@ -560,6 +584,14 @@ E({
   color: 'yellow', juice: '#f2c24a', chunk: 'bread', shadow: 1.15,
   boss: { title: 'Il Panettone Industriale', taunt: 'Panettone in due ore! Chi ha bisogno del lievito madre?', final: true, pattern: 'panettone' },
   info: { crime: 'The fake factory panettone', why: 'Since 2005 an Italian decree says what may be sold as "panettone": a dough naturally fermented with sourdough, with butter as its only fat, egg yolks, sugar, raisins and candied citrus peel. Margarine, palm fat or a yeast-only dough mean it must be sold under another name.', severity: 4 },
+});
+
+E({
+  id: 'b_inzuppone', name: 'Il Conte Inzuppone', en: 'The Count of Soggy Biscuits', sprite: 'boss.inzuppone',
+  radius: 58, hp: 8500, speed: 42, damage: 18, xp: 0, behavior: 'boss', knockResist: 1,
+  color: 'yellow', juice: '#aa5942', chunk: 'bread', shadow: 1.1,
+  boss: { title: 'Il Conte Inzuppone', taunt: 'Una piscina di caffè per i miei savoiardi!', final: true, pattern: 'inzuppone' },
+  info: { crime: 'A swimming pool of coffee', why: 'This count wants to flood the whole dessert. Dip the savoiardi briefly in cooled coffee so a wedge of tiramisù can still stand on its own.', severity: 5 },
 });
 
 export const REGULAR_ENEMY_IDS = Object.values(ENEMIES)

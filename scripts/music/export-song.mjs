@@ -7,7 +7,7 @@
  *   node scripts/music/export-song.mjs <songId> [options]
  *   node scripts/music/export-song.mjs --file path/to/scratch.ts [--export name] [options]
  *
- *   <songId>            game track id: title menu kitchen trattoria streets foodcourt boss finalboss victory gameover
+ *   <songId>            game track id: title menu pomodoro dolci kitchen trattoria streets foodcourt boss finalboss victory gameover
  *   --file F.ts         a scratch song module (default export or the only exported SongDef; --export picks one)
  *   --channel a[,b]     only these channels (default: all)
  *   --section NAME      only this section, times relative to its start (bars 1-based inside the section)

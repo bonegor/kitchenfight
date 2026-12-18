@@ -28,6 +28,7 @@ const DECOR: Record<NonNullable<StageVariant['decor']>, Decor[]> = {
   diavola: [['prop.common.crate_tomato', 1.4, 'sorted', 2, 'tomato'], ['prop.streets.oil', 1.4, 'floor'], ['prop.kitchen.sauce_b', 1.2, 'floor'], ['prop.common.barrel', 0.7, 'sorted', 3, 'wood']],
   // Cannoli: a Palermo pasticceria at Carnival: dessert carts, Sicilian lemons, flowers, petals
   pasticceria: [['prop.trattoria.dessert_cart', 1.6, 'sorted', 2, 'wood'], ['prop.common.crate_lemon', 1, 'sorted', 2, 'wood'], ['prop.trattoria.flower_vase', 1, 'sorted', 1, 'glass'], ['prop.trattoria.petals', 1.3, 'floor']],
+  treviso: [['prop.trattoria.espresso', 1.8, 'sorted', 2, 'glass'], ['prop.trattoria.candelabra', 1.2, 'sorted', 2, 'glass'], ['prop.trattoria.dessert_cart', 1, 'sorted', 2, 'wood'], ['prop.trattoria.crumbs', 1, 'floor']],
   // Panettone: a Milanese bakery on Christmas Eve: flour on the floor, sacks, strings of lights overhead
   natale: [['prop.kitchen.flour_a', 1.4, 'floor'], ['prop.kitchen.flour_b', 1.2, 'floor'], ['prop.kitchen.sacks', 0.8, 'sorted'], ['prop.streets.festoon_0', 0.7, 'overhead'], ['prop.streets.festoon_1', 0.7, 'overhead']],
 };
@@ -46,6 +47,12 @@ function pick(list: Decor[], r: number): Decor {
     if (x <= 0) return d;
   }
   return list[list.length - 1];
+}
+
+/** A variant borrows props from other environments. Cache those before the first frame too. */
+export function variantSprites(st: StageDef): string[] {
+  const key = st.variant?.decor;
+  return key ? DECOR[key].map(([sprite]) => sprite) : [];
 }
 
 /**

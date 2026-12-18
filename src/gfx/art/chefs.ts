@@ -1,9 +1,9 @@
 /**
  * PLAYABLE CHEFS (Chef Enzo lives in hero.ts — he is the style reference).
  *
- *   chef.<id>      4-frame walk cycle + hit flash. Box 64×92, anchor (32,66), exactly like
- *                  chef.enzo: anchor = centre of the collision circle (r≈14), feet rest at
- *                  y≈+19, facing front-right. Micio is smaller (r≈12, feet at y≈+14).
+ *   chef.<id>      Eight walk frames and hit flash. Anchor at the centre of
+ *                  the collision circle, feet at y≈+19, facing front-right.
+ *                  Micio is smaller (r≈12, feet at y≈+14).
  *   portrait.<id>  same painter, idle frame 0, cached at res 5 for menus / character select.
  *
  * Each chef owns a silhouette + colour identity that must read at 1× in a crowd:
@@ -17,7 +17,7 @@
 import { defineSprite } from '../sprites';
 import {
   Ctx, Pt, INK, shape, group, ellipsePath, circlePath, roundRectPath, smoothPath,
-  line, inkLine, legs, eye, brow, mouth, speckle, glint, rgba,
+  line, inkLine, shade, eye, brow, mouth, speckle, glint, rgba,
 } from '../painter';
 import { toque } from './hero';
 
@@ -32,8 +32,44 @@ const CHEEK = '#ef6c5a';
 // ---------------------------------------------------------------------------
 
 function register(id: string, draw: (ctx: Ctx, f: number) => void) {
-  defineSprite({ id: `chef.${id}`, w: 64, h: 92, ax: 32, ay: 66, frames: 4, flash: true, draw });
-  defineSprite({ id: `portrait.${id}`, w: 64, h: 92, ax: 32, ay: 66, res: 5, draw: (ctx) => draw(ctx, 0) });
+  const box = { w: 76, h: 94, ax: 38, ay: 64 };
+  defineSprite({ id: `chef.${id}`, ...box, frames: 8, res: 3, flash: true, draw });
+  defineSprite({ id: `portrait.${id}`, ...box, res: 5, draw: (ctx) => draw(ctx, 0) });
+}
+
+/** Near knee leads into a bent recovery leg. The far heel lifts half a stride later.
+ * Ribbed soles keep the smaller feet legible over both marble and parquet. */
+function stride(ctx: Ctx, phase: number, height: number, spread: number, step: number, shoe: string, fabric: string, width: number, paws = false) {
+  for (const side of [1, -1]) {
+    const near = side < 0;
+    const t = phase + (near ? 0 : Math.PI);
+    const reach = Math.sin(t);
+    const up = phase === 0 ? 0 : Math.max(0, Math.cos(t)) * (paws ? 3.3 : 4.5);
+    const x = side * spread + reach * step;
+    const y = height - up + (near ? 0.6 : -0.5);
+    const knee = side * spread * 0.8 + reach * step * 0.52 + up * 0.6;
+    inkLine(ctx, [[side * spread * 0.72, 4], [knee, height * 0.63 - up * 0.44], [x, y]], width, fabric, true, 1.4);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-reach * 0.18 + up * 0.055);
+    const w = width * (paws ? 1.04 : 1.14);
+    if (paws) {
+      shape(ctx, c => ellipsePath(c, 0.6, 0, w, w * 0.77), {
+        fill: shoe, ink: 1.5, shadow: '#dca46f', shadowOffset: [-0.5, -1.3],
+        gloss: [{ x: -1, y: -1.8, rx: 1.6, ry: 0.6, alpha: 0.8 }],
+      });
+      for (const x of [1.2, 3.2]) line(ctx, [[x, 1.7], [x - 0.2, 0.1]], 0.58, '#ac673f');
+    } else {
+      shape(ctx, c => smoothPath(c, [
+        [-w, -w * 0.32], [-w * 0.43, -w * 0.84], [w * 0.15, -w * 0.74],
+        [w * 0.95, -w * 0.52], [w * 1.15, w * 0.33], [w * 0.66, w * 0.65],
+        [-w * 0.73, w * 0.65], [-w, w * 0.43],
+      ]), { fill: shoe, ink: 1.4, shadow: shade(shoe, 0.38), shadowOffset: [-0.9, -1.4],
+        gloss: [{ x: w * 0.43, y: -w * 0.29, rx: w * 0.35, ry: 0.7, alpha: 0.56 }] });
+      line(ctx, [[-w * 0.85, w * 0.35], [0, w * 0.42], [w, w * 0.3]], 0.84, '#dfad74', true);
+    }
+    ctx.restore();
+  }
 }
 
 function blush(ctx: Ctx, spots: [number, number, number, number][], color = CHEEK, alpha = 0.4) {
@@ -198,7 +234,7 @@ function slipper(ctx: Ctx, x: number, y: number, rot: number) {
 }
 
 function drawNonna(ctx: Ctx, f: number) {
-  const ph = (f / 4) * TAU;
+  const ph = (f / 8) * TAU;
   const sw = Math.sin(ph);
   const hx = 1.5, hy = -21;
 
@@ -239,7 +275,7 @@ function drawNonna(ctx: Ctx, f: number) {
   ball(ctx, -12.6 - sw * 2.6, 3.2, 2.5, N_SKIN, N_SKIN_SH);
 
   // --- legs: black stockings, little black shoes
-  legs(ctx, 0, 8, f, { len: 11, spread: 7, thick: 3.6, color: '#2f2935', shoe: '#1e181b', stride: 3.6 });
+  stride(ctx, ph, 18.6, 5.2, 3.9, '#442535', '#2f2935', 3.95);
 
   // --- dress (bell shape)
   const dress = (c: Ctx) => {
@@ -311,7 +347,7 @@ function drawNonna(ctx: Ctx, f: number) {
 
   // --- near arm (raised, threatening slipper)
   const shake = Math.sin(ph + 0.6);
-  const hxr = 14.8 + shake * 0.6, hyr = -23.4 - Math.abs(shake) * 0.5;
+  const hxr = 14.8 + shake * 1.25, hyr = -23.4 - Math.abs(shake) * 2.4;
   inkLine(ctx, [[10.5, -8.5], [16.4 + shake * 0.3, -13.5], [hxr, hyr + 1.4]], 4.4, N_DRESS, true, 1.4);
 
   // --- knitted shawl with fringe + cameo brooch
@@ -332,7 +368,7 @@ function drawNonna(ctx: Ctx, f: number) {
     const t = i / 8;
     const [x1, y1] = qpt(shawlL, [-5.6, -4.4], shawlTip, t);
     const [x2, y2] = qpt(shawlTip, [7, -4.4], shawlR, t);
-    const sway = sw * 0.5;
+    const sway = sw * 1.3;
     inkLine(ctx, [[x1, y1], [x1 + sway - 0.2, y1 + 2.2]], 0.7, N_SHAWL, false, 0.6);
     inkLine(ctx, [[x2, y2], [x2 + sway + 0.2, y2 + 2.2]], 0.7, N_SHAWL, false, 0.6);
   }
@@ -408,7 +444,7 @@ function drawNonna(ctx: Ctx, f: number) {
   line(ctx, [[hx + 7.9, hy + 4.7], [hx + 7.2, hy + 6.8]], 0.6, N_SKIN_SH, true, 0.9);
 
   // --- raised hand + slipper
-  slipper(ctx, hxr - 0.4, hyr + 0.8, -1.3 + shake * 0.14);
+  slipper(ctx, hxr - 0.4, hyr + 0.8, -1.3 + shake * 0.22);
   ball(ctx, hxr, hyr, 2.8, N_SKIN, N_SKIN_SH);
 }
 
@@ -445,13 +481,13 @@ function popeyeArm(ctx: Ctx, s: Pt, e: Pt, w: Pt, flour: boolean) {
 }
 
 function drawPeppe(ctx: Ctx, f: number) {
-  const ph = (f / 4) * TAU;
+  const ph = (f / 8) * TAU;
   const sw = Math.sin(ph);
   const hx = 1, hy = -27.5;
 
   // --- pizza peel strapped on his back (blade pokes out above-left)
   inkLine(ctx, [[-10, -33], [8, -6]], 3, P_WOOD, false, 1.3);
-  const bx = -13.5, by = -38.5;
+  const bx = -13.5 - sw * 1.7, by = -38.5 + Math.sin(ph * 2) * 1.2;
   shape(ctx, (c) => ellipsePath(c, bx, by, 12.4, 11.4, -0.5), {
     fill: P_WOOD, shadow: P_WOOD_SH, shadowOffset: [-2.4, -2.4],
     gloss: [{ x: bx - 4, y: by - 5, rx: 4, ry: 1.6, rot: -0.6, alpha: 0.4 }],
@@ -466,10 +502,10 @@ function drawPeppe(ctx: Ctx, f: number) {
   });
 
   // --- far arm
-  popeyeArm(ctx, [-14.5, -11], [-18.5 - sw * 0.8, -2.5], [-18 - sw * 2.8, 4.8], false);
+  popeyeArm(ctx, [-14.5, -11], [-18.5 - sw * 0.8, -2.5], [-18 - sw * 3.2, 3.8 - sw * 3], false);
 
   // --- legs (jeans, brown shoes) + flour dust
-  legs(ctx, 0, 6, f, { len: 13, spread: 10, thick: 5.8, color: P_PANTS, shoe: '#5b3a28', stride: 5 });
+  stride(ctx, ph, 17.6, 7.5, 5.8, '#75402c', P_PANTS, 5.5);
   shape(ctx, (c) => roundRectPath(c, -13.6, 3.4, 27.2, 8.6, [1, 1, 5, 5]), { fill: P_PANTS, shadow: P_PANTS_SH, shadowOffset: [-2, -1.6] });
   speckle(ctx, 0, 9, 12, 3.4, 24, '#ffffff', 0.45, 11, 0.55);
   // floury handprint on the thigh
@@ -620,7 +656,7 @@ function drawPeppe(ctx: Ctx, f: number) {
   ctx.restore();
 
   // --- near arm
-  popeyeArm(ctx, [14.5, -11], [18.8 + sw * 0.8, -2.5], [18.6 + sw * 2.8, 4.8], true);
+  popeyeArm(ctx, [14.5, -11], [18.8 + sw * 0.8, -2.5], [18.6 + sw * 3.2, 3.8 + sw * 3], true);
 }
 
 // ---------------------------------------------------------------------------
@@ -658,13 +694,13 @@ function fork(ctx: Ctx, x: number, y: number, rot: number) {
 }
 
 function drawSofia(ctx: Ctx, f: number) {
-  const ph = (f / 4) * TAU;
+  const ph = (f / 8) * TAU;
   const sw = Math.sin(ph);
   const cw = Math.cos(ph);
   const hx = 1, hy = -26;
 
   // --- high ponytail swinging behind (counter-phase to the walk)
-  const swing = -sw * 1.9;
+  const swing = -Math.sin(ph - 0.44) * 3.4;
   const pony: Pt[] = [
     [hx - 4.6, hy - 10.6], [hx - 8.8, hy - 16.4], [hx - 14.8 + swing * 0.3, hy - 16.6], [hx - 18.8 + swing * 0.6, hy - 11],
     [hx - 20 + swing * 0.9, hy - 3], [hx - 18.6 + swing * 1.1, hy + 4.6], [hx - 15.2 + swing * 1.3, hy + 9.4],
@@ -676,7 +712,7 @@ function drawSofia(ctx: Ctx, f: number) {
   line(ctx, [[hx - 10, hy - 14.6], [hx - 16.6 + swing * 0.5, hy - 10], [hx - 17.6 + swing, hy + 1], [hx - 16.4 + swing * 1.2, hy + 6]], 0.7, '#7a4b38', true, 0.85);
 
   // --- scarf tail fluttering behind
-  const flap = cw * 1.4;
+  const flap = cw * 2.1;
   shape(ctx, (c) => smoothPath(c, ribbon([[-6, -15], [-12, -15.6 + flap * 0.3], [-17.5, -13.6 + flap], [-21, -10 + flap * 1.3]], [4.6, 4.2, 3.8, 3.4]), true), {
     fill: S_SCARF, ink: 1.4, shadow: S_SCARF_SH, shadowOffset: [-1, -1.2],
   });
@@ -688,7 +724,7 @@ function drawSofia(ctx: Ctx, f: number) {
   ball(ctx, -12.4 - sw * 3.2, 4, 2.5, S_SKIN, S_SKIN_SH);
 
   // --- legs: houndstooth chef trousers, white clogs
-  legs(ctx, 0, 6, f, { len: 13, spread: 8, thick: 4.6, color: '#5d5a6b', shoe: '#f4f0e8', stride: 5.2 });
+  stride(ctx, ph, 18.5, 6.4, 5.6, '#f4f0e8', '#5d5a6b', 4.85);
 
   // --- jacket
   const jacket = (c: Ctx) => {
@@ -793,8 +829,8 @@ function drawSofia(ctx: Ctx, f: number) {
   line(ctx, [[hx + 0.2, hy + 7.4], [hx + 3.4, hy + 8], [hx + 7, hy + 5.6]], 1, INK, true);
 
   // --- near arm + fork
-  const hxr = 14.8 + sw * 2.2, hyr = 1.6 - Math.abs(sw) * 0.4;
-  fork(ctx, hxr + 0.4, hyr - 2, 0.14 + sw * 0.06);
+  const hxr = 14.8 + sw * 3.1, hyr = 1.6 - Math.abs(sw) * 2;
+  fork(ctx, hxr + 0.4, hyr - 2, 0.14 + sw * 0.13);
   inkLine(ctx, [[10, -9.5], [14.4 + sw * 0.8, -4], [hxr, hyr]], 4.6, S_JACKET, true, 1.4);
   line(ctx, [[hxr - 2, hyr - 1.2], [hxr + 2, hyr - 1.6]], 1, WHITE, false, 0.9);
   ball(ctx, hxr, hyr + 1, 2.7, S_SKIN, S_SKIN_SH);
@@ -852,7 +888,7 @@ function cheeseWedge(ctx: Ctx, x: number, y: number, rot: number) {
 }
 
 function drawTommaso(ctx: Ctx, f: number) {
-  const ph = (f / 4) * TAU;
+  const ph = (f / 8) * TAU;
   const sw = Math.sin(ph);
   const hx = 1, hy = -25.4;
 
@@ -878,8 +914,8 @@ function drawTommaso(ctx: Ctx, f: number) {
   // --- sandalled feet peeking from under the hem
   for (const side of [-1, 1]) {
     const s = Math.sin(ph + (side < 0 ? 0 : Math.PI));
-    const lift = Math.max(0, -Math.cos(ph + (side < 0 ? 0 : Math.PI))) * 1.8;
-    const fx = side * 5.6 + s * 2.6, fy = 19.6 - lift;
+    const lift = f === 0 ? 0 : Math.max(0, Math.cos(ph + (side < 0 ? 0 : Math.PI))) * 3.2;
+    const fx = side * 6.2 + s * 4.1, fy = 19.9 - lift;
     shape(ctx, (c) => ellipsePath(c, fx + side * 0.6, fy + 0.8, 4.2, 1.6), { fill: '#7a4a2a', ink: 1.2, shadow: 'none' });
     shape(ctx, (c) => ellipsePath(c, fx + side * 0.4, fy - 0.4, 3.4, 2.1), { fill: T_SKIN, ink: 1.2, shadow: T_SKIN_SH, shadowOffset: [-0.6, -0.6] });
     line(ctx, [[fx - 2.4, fy - 1.2], [fx + 2.6, fy - 1.6]], 1.3, '#7a4a2a');
@@ -916,7 +952,7 @@ function drawTommaso(ctx: Ctx, f: number) {
   }, { fill: T_ROPE, ink: 1.3, shadow: T_ROPE_SH, shadowOffset: [-0.8, -0.9] });
   for (let i = -6; i <= 6; i++) line(ctx, [[i * 2.8 - 0.8, 0.4 + Math.abs(i) * -0.35 + 1.6], [i * 2.8 + 0.6, -0.6 + Math.abs(i) * -0.35 + 1.6]], 0.5, T_ROPE_SH, false, 0.9);
   // cord ends with the three Franciscan knots, swinging with the walk
-  const sway = -sw * 1.2;
+  const sway = -sw * 2.2;
   for (const [ox, len] of [[-6.4, 13.4], [-3.4, 11]] as Pt[]) {
     const pts: Pt[] = [[ox, 2.6], [ox + sway * 0.4, 2.6 + len * 0.5], [ox + sway, 2.6 + len]];
     inkLine(ctx, pts, 1.5, T_ROPE, true, 1);
@@ -976,7 +1012,7 @@ function drawTommaso(ctx: Ctx, f: number) {
   line(ctx, [[hx - 4.2, hy - 7.6], [hx + 0.8, hy - 8.4]], 0.5, T_BEARD_SH);
 
   // --- near sleeve + Parmigiano wedge
-  const hxr = 13.6 + sw * 1.2, hyr = -0.4;
+  const hxr = 13.6 + sw * 1.55, hyr = -0.4 + sw * 1.3;
   shape(ctx, (c) => {
     c.moveTo(10.4, -12.4);
     c.quadraticCurveTo(18.6 + sw * 0.6, -10, 18.4 + sw * 1.2, -1.8);
@@ -1044,7 +1080,7 @@ function bigChilli(ctx: Ctx, x: number, y: number, len: number, rot: number, w: 
 }
 
 function drawConcetta(ctx: Ctx, f: number) {
-  const ph = (f / 4) * TAU;
+  const ph = (f / 8) * TAU;
   const sw = Math.sin(ph);
   const hx = 1.5, hy = -25;
 
@@ -1070,7 +1106,7 @@ function drawConcetta(ctx: Ctx, f: number) {
   shape(ctx, (c) => ellipsePath(c, -12, -10.4, 3.6, 2.8, -0.3), { fill: C_DRESS, ink: 1.4, shadow: C_DRESS_SH, shadowOffset: [-1, -1] });
 
   // --- legs (bare, black heels)
-  legs(ctx, 0, 9, f, { len: 10, spread: 7, thick: 3.8, color: C_SKIN, shoe: '#241a1e', stride: 4 });
+  stride(ctx, ph, 18.5, 5.8, 4.5, '#452330', C_SKIN, 4.25);
 
   // --- curvy red dress
   const dress = (c: Ctx) => {
@@ -1128,7 +1164,7 @@ function drawConcetta(ctx: Ctx, f: number) {
   }, { fill: C_SKIN, ink: 1.4, shadow: C_SKIN_SH, shadowOffset: [-1, -1.4] });
 
   // --- chilli necklace (sways)
-  const nsw = -sw * 0.5;
+  const nsw = -Math.sin(ph - 0.45) * 1.25;
   line(ctx, [[-6.6, -13.2], [0.4 + nsw, -8.6], [7, -13.2]], 0.7, INK, true);
   const pods: [number, number][] = [[-5, -11.6], [-2.4, -9.6], [0.6, -8.8], [3.6, -9.8], [6, -11.8]];
   pods.forEach(([x, y], i) => chilli(ctx, x + nsw * (1 - Math.abs(x) / 8), y, 4.6, 0.25 - i * 0.12 + nsw * 0.1, 1.9));
@@ -1193,7 +1229,7 @@ function drawConcetta(ctx: Ctx, f: number) {
   ctx.fill();
 
   // --- near arm brandishing a big chilli
-  const hxr = 16.4 + sw * 1.6, hyr = -2.4 - Math.abs(sw) * 0.6;
+  const hxr = 16.4 + sw * 2.3, hyr = -2.4 - Math.abs(sw) * 2.8;
   inkLine(ctx, [[11.4, -10.4], [15.6 + sw * 0.6, -6], [hxr, hyr]], 3.8, C_SKIN, true, 1.4);
   shape(ctx, (c) => ellipsePath(c, 11.8, -10.6, 3.6, 2.8, 0.3), { fill: C_DRESS, ink: 1.4, shadow: C_DRESS_SH, shadowOffset: [-1, -1] });
   clipped(ctx, (c) => ellipsePath(c, 11.8, -10.6, 3.6, 2.8, 0.3), () => {
@@ -1203,7 +1239,7 @@ function drawConcetta(ctx: Ctx, f: number) {
     circlePath(ctx, 13.6, -9.6, 0.9);
     ctx.fill();
   });
-  bigChilli(ctx, hxr - 0.4, hyr + 3.6, 15.5, Math.PI + 0.22 + sw * 0.08, 4.6);
+  bigChilli(ctx, hxr - 0.4, hyr + 3.6, 15.5, Math.PI + 0.22 + sw * 0.18, 4.6);
   ball(ctx, hxr, hyr, 2.6, C_SKIN, C_SKIN_SH);
   // hand on hip (drawn over the dress)
   ball(ctx, -13.4, 1.4, 2.6, C_SKIN, C_SKIN_SH);
@@ -1216,13 +1252,13 @@ const M_FUR = '#f39a3d', M_FUR_SH = '#cc6a26', M_STRIPE = '#c25a1c';
 const M_CREAM = '#fbe8c8', M_CREAM_SH = '#e2c49a';
 
 function drawMicio(ctx: Ctx, f: number) {
-  const ph = (f / 4) * TAU;
+  const ph = (f / 8) * TAU;
   const sw = Math.sin(ph);
   const cw = Math.cos(ph);
   const hx = 1.5, hy = -13;
 
   // --- tail (swishes with the walk)
-  const tw = sw * 2.4, tw2 = cw * 1.6;
+  const tw = sw * 4.2, tw2 = cw * 3.5;
   const tail: Pt[] = [[-5, 5], [-12, 4.4], [-16.6, -0.6], [-17.4 + tw * 0.5, -7.4], [-15 + tw, -13 + tw2 * 0.4], [-11.4 + tw * 1.1, -14.4 + tw2 * 0.6]];
   const tailPath = (c: Ctx) => smoothPath(c, ribbon(tail, [5, 5, 4.8, 4.6, 4.2, 2.8]), true);
   shape(ctx, tailPath, { fill: M_FUR, shadow: M_FUR_SH, shadowOffset: [-1.4, -1.4] });
@@ -1240,7 +1276,7 @@ function drawMicio(ctx: Ctx, f: number) {
   ball(ctx, -9 - sw * 2.4, 4.4, 2.3, M_CREAM, M_CREAM_SH, 1.3);
 
   // --- stubby legs with cream paws
-  legs(ctx, 0, 5, f, { len: 7.4, spread: 7.4, thick: 4.6, color: M_FUR, shoe: M_CREAM, stride: 3.8 });
+  stride(ctx, ph, 12.6, 5.0, 4.3, M_CREAM, M_FUR, 4.6, true);
 
   // --- body (little pear) + cream belly + stripes
   const body = (c: Ctx) => {
@@ -1267,7 +1303,7 @@ function drawMicio(ctx: Ctx, f: number) {
   }, { fill: RED, ink: 1.4, shadowOffset: [-1.1, -1.1], gloss: [{ x: -1, y: -5, rx: 1.8, ry: 0.7, alpha: 0.45 }] });
 
   // --- near paw holding a basil sprig out to the side
-  const pxr = 11.4 + sw * 1.6, pyr = 4.4;
+  const pxr = 11.4 + sw * 2.1, pyr = 4.4 - Math.abs(sw) * 1.75;
   inkLine(ctx, [[pxr - 0.8, pyr + 1.4], [pxr + 3.4, pyr - 2.8], [pxr + 5.8, pyr - 6.6]], 0.9, '#3c7a2e', true, 0.7);
   for (const [lx2, ly2, rot, sz] of [[pxr + 5.8, pyr - 6.6, -1, 1.15], [pxr + 3.2, pyr - 3, -2.5, 1], [pxr + 3.6, pyr - 2.4, 0.3, 1], [pxr + 5.6, pyr - 6.4, 0.2, 0.8]] as [number, number, number, number][]) {
     shape(ctx, (c) => {

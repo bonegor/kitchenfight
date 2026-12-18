@@ -474,7 +474,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.trattoria.lemon_tree',
-  w: 120, h: 176, ax: 60, ay: 166,
+  w: 120, h: 182, ax: 60, ay: 172,
   draw: (ctx) => {
     ao(ctx, 4, -8, 34, 11, 0.55);
     const terra = '#c56a43';
@@ -527,7 +527,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.trattoria.wine_rack',
-  w: 150, h: 186, ax: 74, ay: 172,
+  w: 150, h: 218, ax: 74, ay: 204,
   draw: (ctx) => {
     const W = 134, RD = 34, RH = 148;
     const x0 = -W / 2;
@@ -581,7 +581,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.trattoria.piano',
-  w: 176, h: 176, ax: 86, ay: 162,
+  w: 176, h: 186, ax: 86, ay: 172,
   draw: (ctx) => {
     const W = 150, PD = 46, PH = 104;
     const x0 = -W / 2;
@@ -674,7 +674,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.trattoria.coat_stand',
-  w: 66, h: 168, ax: 32, ay: 158,
+  w: 66, h: 182, ax: 32, ay: 172,
   draw: (ctx) => {
     ao(ctx, 3, -4, 22, 7, 0.55);
     const wood = '#5a3422';
@@ -849,7 +849,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.trattoria.flower_vase',
-  w: 52, h: 84, ax: 26, ay: 76,
+  w: 52, h: 90, ax: 26, ay: 82,
   draw: (ctx) => {
     ao(ctx, 2, -4, 18, 6, 0.5);
     // tall ceramic amphora vase with sunflowers & lavender
@@ -878,7 +878,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.trattoria.candelabra',
-  w: 56, h: 136, ax: 28, ay: 128,
+  w: 56, h: 141, ax: 28, ay: 133,
   draw: (ctx) => {
     ao(ctx, 2, -3, 18, 6, 0.55);
     const brass = '#c9973a';
@@ -917,7 +917,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.trattoria.amphora',
-  w: 56, h: 84, ax: 28, ay: 76,
+  w: 56, h: 87, ax: 28, ay: 79,
   draw: (ctx) => {
     ao(ctx, 3, -4, 20, 7, 0.55);
     const terra = '#c56a43';

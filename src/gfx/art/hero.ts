@@ -4,15 +4,28 @@
  */
 import { defineSprite } from '../sprites';
 import {
-  Ctx, shape, group, ellipsePath, circlePath, line, inkLine, legs, eye, brow,
+  Ctx,
+  shape,
+  group,
+  ellipsePath,
+  circlePath,
+  line,
+  inkLine,
+  eye,
+  brow,
+  glint,
+  smoothPath,
+  roundRectPath,
+  polyPath,
+  INK,
 } from '../painter';
 
-const SKIN = '#f3c29a';
-const SKIN_SH = '#e0a07e';
-const WHITE = '#fbf6ea';
-const WHITE_SH = '#c9cede';
-const GREEN = '#2f9a52';
-const RED = '#dc3439';
+const SKIN = '#ffbb81';
+const SKIN_SH = '#de7558';
+const WHITE = '#fff9e7';
+const WHITE_SH = '#acaecf';
+const GREEN = '#14855a';
+const RED = '#f33423';
 const HAIR = '#3d2418';
 
 /** Classic tall toque. (x,y) = bottom centre of the hat band. */
@@ -30,7 +43,12 @@ export function toque(ctx: Ctx, x: number, y: number, s = 1, tilt = -0.08) {
         circlePath(c, 8, -21, 7.5);
         ellipsePath(c, 0, -17, 13, 6);
       },
-      style: { fill: WHITE, shadow: WHITE_SH, shadowOffset: [-2.4, -2.4], gloss: [{ x: -5, y: -27, rx: 4, ry: 2.2, rot: -0.4, alpha: 0.9 }] },
+      style: {
+        fill: WHITE,
+        shadow: WHITE_SH,
+        shadowOffset: [-2.4, -2.4],
+        gloss: [{ x: -5, y: -27, rx: 4, ry: 2.2, rot: -0.4, alpha: 0.9 }],
+      },
     },
     // pleated cylinder
     {
@@ -47,155 +65,524 @@ export function toque(ctx: Ctx, x: number, y: number, s = 1, tilt = -0.08) {
   ]);
   // pleats
   for (let i = -2; i <= 2; i++) {
-    line(ctx, [[i * 3.6, -1], [i * 4.2, -14.5]], 0.9, '#b9bfd0', false, 0.9);
+    line(
+      ctx,
+      [
+        [i * 3.6, -1],
+        [i * 4.2, -14.5],
+      ],
+      0.9,
+      '#b9bfd0',
+      false,
+      0.9,
+    );
   }
   // band
-  shape(ctx, (c) => {
-    c.moveTo(-9.8, -4.5);
-    c.quadraticCurveTo(0, -2.6, 9.8, -4.5);
-    c.lineTo(9.6, 0.4);
-    c.quadraticCurveTo(0, 2.2, -9.6, 0.4);
-    c.closePath();
-  }, { fill: '#efe8d8', ink: 1.6, shadow: '#cdc6b6', shadowOffset: [-1.5, -1] });
+  shape(
+    ctx,
+    (c) => {
+      c.moveTo(-9.8, -4.5);
+      c.quadraticCurveTo(0, -2.6, 9.8, -4.5);
+      c.lineTo(9.6, 0.4);
+      c.quadraticCurveTo(0, 2.2, -9.6, 0.4);
+      c.closePath();
+    },
+    { fill: '#efe8d8', ink: 1.6, shadow: '#cdc6b6', shadowOffset: [-1.5, -1] },
+  );
   ctx.restore();
 }
 
 /** Big handlebar moustache centred at (x,y). */
 export function moustache(ctx: Ctx, x: number, y: number, w: number, color = HAIR) {
-  shape(ctx, (c) => {
-    // left lobe
-    c.moveTo(x, y - w * 0.12);
-    c.bezierCurveTo(x - w * 0.25, y - w * 0.32, x - w * 0.55, y - w * 0.18, x - w * 0.62, y + w * 0.02);
-    c.bezierCurveTo(x - w * 0.72, y - w * 0.12, x - w * 0.82, y - w * 0.22, x - w * 0.74, y - w * 0.34);
-    c.bezierCurveTo(x - w * 0.98, y - w * 0.2, x - w * 0.86, y + w * 0.2, x - w * 0.58, y + w * 0.2);
-    c.bezierCurveTo(x - w * 0.36, y + w * 0.2, x - w * 0.14, y + w * 0.08, x, y + w * 0.04);
-    // right lobe
-    c.bezierCurveTo(x + w * 0.14, y + w * 0.08, x + w * 0.36, y + w * 0.2, x + w * 0.58, y + w * 0.2);
-    c.bezierCurveTo(x + w * 0.86, y + w * 0.2, x + w * 0.98, y - w * 0.2, x + w * 0.74, y - w * 0.34);
-    c.bezierCurveTo(x + w * 0.82, y - w * 0.22, x + w * 0.72, y - w * 0.12, x + w * 0.62, y + w * 0.02);
-    c.bezierCurveTo(x + w * 0.55, y - w * 0.18, x + w * 0.25, y - w * 0.32, x, y - w * 0.12);
-    c.closePath();
-  }, { fill: color, ink: 1.5, shadow: '#1e100a', shadowOffset: [-0.8, -1.2], gloss: [{ x: x - w * 0.35, y: y - w * 0.08, rx: w * 0.14, ry: w * 0.05, rot: -0.3, alpha: 0.35 }, { x: x + w * 0.3, y: y - w * 0.08, rx: w * 0.14, ry: w * 0.05, rot: 0.3, alpha: 0.35 }] });
+  shape(
+    ctx,
+    (c) => {
+      // left lobe
+      c.moveTo(x, y - w * 0.12);
+      c.bezierCurveTo(x - w * 0.25, y - w * 0.32, x - w * 0.55, y - w * 0.18, x - w * 0.62, y + w * 0.02);
+      c.bezierCurveTo(x - w * 0.72, y - w * 0.12, x - w * 0.82, y - w * 0.22, x - w * 0.74, y - w * 0.34);
+      c.bezierCurveTo(x - w * 0.98, y - w * 0.2, x - w * 0.86, y + w * 0.2, x - w * 0.58, y + w * 0.2);
+      c.bezierCurveTo(x - w * 0.36, y + w * 0.2, x - w * 0.14, y + w * 0.08, x, y + w * 0.04);
+      // right lobe
+      c.bezierCurveTo(x + w * 0.14, y + w * 0.08, x + w * 0.36, y + w * 0.2, x + w * 0.58, y + w * 0.2);
+      c.bezierCurveTo(x + w * 0.86, y + w * 0.2, x + w * 0.98, y - w * 0.2, x + w * 0.74, y - w * 0.34);
+      c.bezierCurveTo(x + w * 0.82, y - w * 0.22, x + w * 0.72, y - w * 0.12, x + w * 0.62, y + w * 0.02);
+      c.bezierCurveTo(x + w * 0.55, y - w * 0.18, x + w * 0.25, y - w * 0.32, x, y - w * 0.12);
+      c.closePath();
+    },
+    {
+      fill: color,
+      ink: 1.5,
+      shadow: '#1e100a',
+      shadowOffset: [-0.8, -1.2],
+      gloss: [
+        { x: x - w * 0.35, y: y - w * 0.08, rx: w * 0.14, ry: w * 0.05, rot: -0.3, alpha: 0.35 },
+        { x: x + w * 0.3, y: y - w * 0.08, rx: w * 0.14, ry: w * 0.05, rot: 0.3, alpha: 0.35 },
+      ],
+    },
+  );
 }
 
-function drawEnzo(ctx: Ctx, f: number) {
-  const ph = (f / 4) * Math.PI * 2;
-  const sw = Math.sin(ph);
-
-  // --- far arm (behind body)
-  inkLine(ctx, [[-10, -7], [-14 - sw * 1.5, -1], [-13 - sw * 3.5, 4]], 5, WHITE, true, 1.4);
-  shape(ctx, (c) => circlePath(c, -13 - sw * 3.5, 5, 2.9), { fill: SKIN, ink: 1.4, shadow: SKIN_SH, shadowOffset: [-0.9, -1] });
-
-  // --- legs (charcoal chef trousers, black clogs)
-  legs(ctx, 0, 5, f, { len: 14, spread: 9, thick: 5, color: '#3d3d4f', shoe: '#2b2522', stride: 5 });
-
-  // --- body: white double-breasted jacket
-  shape(ctx, (c) => {
-    c.moveTo(-9.5, -13);
-    c.quadraticCurveTo(-14.5, -11, -14.5, -4);
-    c.lineTo(-13.5, 7);
-    c.quadraticCurveTo(0, 11, 13.5, 7);
-    c.lineTo(14.5, -4);
-    c.quadraticCurveTo(14.5, -11, 9.5, -13);
-    c.quadraticCurveTo(0, -16, -9.5, -13);
-    c.closePath();
-  }, { fill: WHITE, shadow: WHITE_SH, shadowOffset: [-3, -2], gloss: [{ x: -7.5, y: -7, rx: 2.6, ry: 4, rot: 0.2, alpha: 0.6 }] });
-
-  // jacket centre overlap line + double-breasted buttons
-  line(ctx, [[2.5, -11.5], [3.2, -2]], 1, '#b4bacb');
-  for (const by of [-9, -5]) {
-    for (const bx of [-2.5, 7.5]) {
-      shape(ctx, (c) => circlePath(c, bx, by, 1.25), { fill: '#3b2a24', ink: 0.6, shadow: 'none', gloss: [{ x: bx - 0.4, y: by - 0.45, rx: 0.5, ry: 0.35, alpha: 0.7 }] });
-    }
+/** A shorter, broad three-lobed toque with a stitched band. */
+function chefHat(c: Ctx, swing: number) {
+  c.save();
+  c.translate(-2.2, -15.1);
+  c.rotate(-0.065 + 0.04 * swing);
+  shape(
+    c,
+    (p) => {
+      p.moveTo(-14, 2);
+      p.lineTo(-16, -6);
+      p.bezierCurveTo(-29, -7, -25, -24, -12, -21);
+      p.bezierCurveTo(-10, -33, 8, -31, 10, -22);
+      p.bezierCurveTo(23, -26, 28, -10, 16, -7);
+      p.lineTo(14, 2);
+      p.quadraticCurveTo(1, -2, -14, 2);
+    },
+    { fill: WHITE, shadow: '#c4c0db', ink: 2.45, shadowOffset: [-2.4, -4.1], rim: '#fffdf8' },
+  );
+  // Rounded folds turn into pleats as the linen meets the band.
+  line(
+    c,
+    [
+      [-19, -9],
+      [-15, -8],
+      [-11, -10],
+      [-8, -5],
+    ],
+    1.65,
+    '#d4ae99',
+    true,
+  );
+  line(
+    c,
+    [
+      [-10, -20],
+      [-7, -23],
+      [-4, -25],
+    ],
+    2.1,
+    '#ffffff',
+    true,
+  );
+  line(
+    c,
+    [
+      [4, -6],
+      [8, -13],
+      [12, -15],
+    ],
+    1.55,
+    '#cab5b7',
+    true,
+  );
+  line(
+    c,
+    [
+      [-1, -5],
+      [-3, -11],
+      [-3, -15],
+    ],
+    1.2,
+    '#c6b7c8',
+    true,
+  );
+  shape(
+    c,
+    (p) => {
+      p.moveTo(-15.5, -4);
+      p.quadraticCurveTo(-1, -9, 15.3, -4.8);
+      p.lineTo(15, 2.8);
+      p.quadraticCurveTo(1, 0, -13.6, 4.2);
+      p.closePath();
+    },
+    { fill: '#fff6db', shadow: '#dfb597', ink: 1.7, shadowOffset: [-3.1, -1.7] },
+  );
+  for (let i = 0; i < 3; i++) {
+    line(
+      c,
+      [
+        [-12 + i * 2.7, -3.3 - i * 0.46],
+        [-11.3 + i * 2.7, 1.9 - i * 0.48],
+      ],
+      2.6,
+      [GREEN, '#ffffff', RED][i],
+    );
   }
-
-  // --- green apron (tricolore: green apron, white jacket, red neckerchief)
-  shape(ctx, (c) => {
-    c.moveTo(-12.8, -2);
-    c.quadraticCurveTo(0, -3.8, 12.8, -2);
-    c.lineTo(13.2, 9);
-    c.quadraticCurveTo(0, 13, -13.2, 9);
-    c.closePath();
-  }, { fill: GREEN, shadowOffset: [-2.8, -2], gloss: [{ x: -7, y: 1.5, rx: 2.2, ry: 3.6, rot: 0.15, alpha: 0.28 }] });
-  line(ctx, [[-12.8, -2], [12.8, -2]], 1.5, '#1f6b39');
-  // stitched hem
-  ctx.save();
-  ctx.setLineDash([1.3, 1.3]);
-  line(ctx, [[-12, 7.4], [-6, 9.3], [0, 10], [6, 9.3], [12, 7.4]], 0.7, '#8fe0aa', true, 0.9);
-  ctx.restore();
-  // kitchen towel tucked in the apron string (red/white stripes)
-  shape(ctx, (c) => {
-    c.moveTo(-11.5, -2.5);
-    c.lineTo(-7, -2.5);
-    c.lineTo(-7.6, 7.5);
-    c.quadraticCurveTo(-9.6, 8.6, -11.8, 7.5);
-    c.closePath();
-  }, { fill: '#f7f2e6', ink: 1.2, shadow: '#cfd2df', shadowOffset: [-1.2, -0.6] });
-  line(ctx, [[-11.3, 1], [-7.3, 1]], 1.1, RED);
-  line(ctx, [[-11.4, 4.2], [-7.5, 4.2]], 1.1, RED);
-
-  // --- head (chibi proportions: big head reads well at gameplay scale)
-  const hx = 1, hy = -24.5;
-  shape(ctx, (c) => ellipsePath(c, hx - 11.6, hy + 1.5, 2.6, 3.4), { fill: SKIN, ink: 1.6, shadow: SKIN_SH, shadowOffset: [-0.8, -0.8] });
-  shape(ctx, (c) => circlePath(c, hx, hy, 12.2), {
-    fill: SKIN,
-    shadow: SKIN_SH,
-    shadowOffset: [-2.6, -2.2],
-    gloss: [{ x: hx - 5, y: hy - 5.5, rx: 3.8, ry: 2.2, rot: -0.5, alpha: 0.45 }],
-  });
-  // sideburns + hair under the hat
-  shape(ctx, (c) => {
-    c.moveTo(hx - 11.8, hy - 5);
-    c.quadraticCurveTo(hx - 13, hy + 2.5, hx - 8.8, hy + 3.2);
-    c.lineTo(hx - 8.2, hy - 5);
-    c.closePath();
-  }, { fill: HAIR, ink: 1.2, shadow: 'none' });
-  // cheeks blush
-  ctx.save();
-  ctx.globalAlpha = 0.38;
-  ctx.fillStyle = '#ef6c5a';
-  ctx.beginPath();
-  ellipsePath(ctx, hx - 4.6, hy + 4.4, 2.8, 1.7);
-  ellipsePath(ctx, hx + 9, hy + 4.2, 2.4, 1.7);
-  ctx.fill();
-  ctx.restore();
-  // eyes (determined, looking right)
-  eye(ctx, hx - 1.5, hy - 2.4, 3, { look: [0.32, 0.08], lid: 'angry-l', pupil: 0.56, iris: '#6b4423' });
-  eye(ctx, hx + 6.8, hy - 2.4, 3, { look: [0.32, 0.08], lid: 'angry-r', pupil: 0.56, iris: '#6b4423' });
-  brow(ctx, hx - 1.8, hy - 7.2, 5.4, 0.2, 1.7, HAIR);
-  brow(ctx, hx + 7.2, hy - 7.2, 5.4, -0.2, 1.7, HAIR);
-  // nose
-  shape(ctx, (c) => ellipsePath(c, hx + 3.8, hy + 2.4, 3, 2.5), { fill: '#f0a986', ink: 1.3, shadow: '#d98a6a', shadowOffset: [-1, -1], gloss: [{ x: hx + 2.9, y: hy + 1.5, rx: 1, ry: 0.7, alpha: 0.85 }] });
-  // smile under moustache
-  line(ctx, [[hx + 0.5, hy + 8.2], [hx + 3.4, hy + 9.2], [hx + 6.4, hy + 8]], 1.1, '#7a2e22', true);
-  moustache(ctx, hx + 3.6, hy + 5.8, 9.6);
-
-  // --- toque (squashed a touch so its puffy top stays inside the 92-unit-tall box)
-  ctx.save();
-  ctx.translate(hx - 0.5, hy - 9.6);
-  ctx.scale(1, 0.88);
-  toque(ctx, 0, 0, 1, -0.07);
-  ctx.restore();
-
-  // --- red neckerchief (over the collar)
-  shape(ctx, (c) => {
-    c.moveTo(-6.5, -13.8);
-    c.quadraticCurveTo(0, -10.8, 7.5, -13.8);
-    c.quadraticCurveTo(6, -9.8, 2.5, -9.3);
-    c.lineTo(4.6, -5.8);
-    c.lineTo(0.6, -7.6);
-    c.lineTo(-1.5, -9.1);
-    c.quadraticCurveTo(-5.5, -10.2, -6.5, -13.8);
-    c.closePath();
-  }, { fill: RED, ink: 1.4, shadowOffset: [-1.2, -1.2], gloss: [{ x: -2, y: -12.4, rx: 2, ry: 0.8, alpha: 0.45 }] });
-
-  // --- near arm (in front)
-  const hxr = 14.5 + sw * 3.4, hyr = 4.5 - Math.abs(sw) * 0.6;
-  inkLine(ctx, [[10.5, -8.5], [15.5 + sw * 1.4, -2], [hxr, hyr]], 5.4, WHITE, true, 1.4);
-  shape(ctx, (c) => circlePath(c, hxr, hyr + 1, 3), { fill: SKIN, ink: 1.4, shadow: SKIN_SH, shadowOffset: [-1, -1], gloss: [{ x: hxr - 1, y: hyr, rx: 0.9, ry: 0.6, alpha: 0.6 }] });
+  c.restore();
 }
 
-defineSprite({ id: 'chef.enzo', w: 64, h: 92, ax: 32, ay: 66, frames: 4, flash: true, draw: drawEnzo });
+function shoe(c: Ctx, side: number, swing: number, lift: number) {
+  const x = side * 8.2 + swing * 5.2;
+  const y = 16.4 + (side < 0 ? 1 : -0.5) - lift * 4.2;
+  inkLine(
+    c,
+    [
+      [side * 6, 2],
+      [side * 7 + swing * 5, 9 - lift * 2],
+      [x, y],
+    ],
+    8.6,
+    '#2b3347',
+    true,
+    2,
+  );
+  c.save();
+  c.translate(x, y);
+  c.rotate(-swing * 0.18 + lift * 0.26);
+  shape(
+    c,
+    (p) =>
+      smoothPath(p, [
+        [-6.2, -4],
+        [-1, -5.7],
+        [8, -4.7],
+        [11.3, 1],
+        [9, 4],
+        [-4, 4],
+        [-6.4, 2],
+      ]),
+    {
+      fill: '#53312a',
+      shadow: '#28171a',
+      shadowOffset: [-3, -3],
+      ink: 2.1,
+    },
+  );
+  line(
+    c,
+    [
+      [-5, 1.5],
+      [1, 2.1],
+      [9.3, 1.6],
+    ],
+    1.65,
+    '#d79654',
+    true,
+  );
+  glint(c, 5, -2.3, 2.6, 1, 0.2, 0.58);
+  c.restore();
+}
 
-/** Bigger, idle pose for portraits (same painter, scaled up by the cache via res). */
-defineSprite({ id: 'portrait.enzo', w: 64, h: 92, ax: 32, ay: 66, res: 5, draw: (ctx) => drawEnzo(ctx, 0) });
+function fist(c: Ctx, x: number, y: number, tilt: number) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(tilt);
+  shape(
+    c,
+    (p) =>
+      smoothPath(p, [
+        [-6.9, -1],
+        [-5.7, -5.5],
+        [-2, -6.8],
+        [2, -6.6],
+        [5.4, -5.1],
+        [7.2, -1],
+        [6, 3.8],
+        [0, 6],
+        [-5.4, 4.8],
+      ]),
+    { fill: SKIN, shadow: SKIN_SH, ink: 2, shadowOffset: [-1.6, -2.7] },
+  );
+  for (let i = 0; i < 2; i++)
+    line(
+      c,
+      [
+        [-1 + i * 3, -6.3],
+        [-1 + i * 3, -3],
+      ],
+      0.96,
+      '#a75038',
+    );
+  shape(c, (p) => ellipsePath(p, -2.6, -0.5, 4, 2.6, -0.5), { fill: SKIN, shadow: '#f29262', ink: 1.15, shadowOffset: [0, -1] });
+  glint(c, -3.1, -1.5, 1.85, 0.7, -0.55, 0.5);
+  c.restore();
+}
+
+function scarf(c: Ctx, swing: number, wave: number) {
+  const y = -16 - swing * 5;
+  shape(
+    c,
+    (p) => {
+      p.moveTo(-9, -16);
+      p.bezierCurveTo(-23, -20, -26, y - 11, -38, y - 4);
+      p.quadraticCurveTo(-39, y + 2, -43, y + 4);
+      p.bezierCurveTo(-32, y + 3, -29, y - 1, -24, y + 3);
+      p.quadraticCurveTo(-29, -9 + wave * 3, -34, -5 + wave * 3);
+      p.quadraticCurveTo(-19, 0, -9, -16);
+      p.closePath();
+    },
+    { fill: RED, shadow: '#af1226', ink: 1.85, shadowOffset: [2, -3] },
+  );
+  line(
+    c,
+    [
+      [-36, y - 2],
+      [-29, y - 4],
+      [-20, y],
+    ],
+    1.45,
+    '#ffb749',
+    true,
+  );
+}
+
+function drawEnzo(c: Ctx, f: number) {
+  const phase = (f * Math.PI) / 4;
+  const swing = Math.sin(phase),
+    wave = Math.sin(phase - 0.9);
+  shoe(c, 1, -swing, f === 0 ? 0 : Math.max(0, -Math.cos(phase)));
+  shoe(c, -1, swing, f === 0 ? 0 : Math.max(0, Math.cos(phase)));
+  c.translate(0, -Math.abs(swing) * 1.3);
+  scarf(c, swing, wave);
+  // Far arm. The shoulder turns in opposition to the advancing foot.
+  const rightX = 21 + swing * 5,
+    rightY = -4 - swing * 5;
+  inkLine(
+    c,
+    [
+      [9, -13],
+      [17, -7],
+      [rightX, rightY],
+    ],
+    10.4,
+    WHITE,
+    true,
+    2.1,
+  );
+  fist(c, rightX, rightY, swing * 0.5);
+  shape(
+    c,
+    (p) =>
+      smoothPath(p, [
+        [-14, -12],
+        [-9, -18],
+        [9, -19],
+        [16, -11],
+        [17, 0],
+        [12, 7],
+        [-8, 8.7],
+        [-17, 4],
+      ]),
+    { fill: WHITE, shadow: WHITE_SH, ink: 2.25, shadowOffset: [-3, -3] },
+  );
+  line(
+    c,
+    [
+      [-6, -16],
+      [-8, -11],
+      [-9, -4],
+    ],
+    4.1,
+    GREEN,
+    true,
+  );
+  line(
+    c,
+    [
+      [9, -16],
+      [11, -11],
+      [13, -4],
+    ],
+    3.8,
+    GREEN,
+    true,
+  );
+  shape(
+    c,
+    (p) => {
+      p.moveTo(-15, -4);
+      p.quadraticCurveTo(4, -2, 16, -7);
+      p.lineTo(18, 6);
+      p.quadraticCurveTo(2, 13, -16, 8);
+      p.closePath();
+    },
+    { fill: GREEN, shadow: '#065043', ink: 1.9, shadowOffset: [-3, -3] },
+  );
+  line(
+    c,
+    [
+      [-12, 6],
+      [1, 7],
+      [14, 5],
+    ],
+    1,
+    '#80da81',
+    true,
+  );
+  for (const x of [-7, 11]) shape(c, (p) => circlePath(p, x, x < 0 ? -2 : -3.8, 1.6), { fill: '#ffd350', ink: 0.9, shadow: 'none' });
+  shape(c, (p) => roundRectPath(p, -12, 0, 6.6, 10, 1.2), { fill: WHITE, shadow: WHITE_SH, ink: 1.1 });
+  line(
+    c,
+    [
+      [-11.5, 6.6],
+      [-6, 6.6],
+    ],
+    1.7,
+    RED,
+  );
+  // Neckerchief knot and short folded tail over the coat.
+  shape(
+    c,
+    (p) =>
+      smoothPath(p, [
+        [-13, -19],
+        [10, -17],
+        [14, -12],
+        [9, -10],
+        [2, -8],
+        [-12, -11],
+      ]),
+    { fill: RED, shadow: '#ad1322', ink: 1.7 },
+  );
+  shape(
+    c,
+    (p) =>
+      polyPath(p, [
+        [8, -13],
+        [13, -12],
+        [17, -5],
+        [9, -7],
+        [6, -10],
+      ]),
+    { fill: RED, ink: 1.2 },
+  );
+  glint(c, 10, -10.7, 2.3, 1.3, 0.1, 0.5);
+
+  // The head and the hat have separate follow-through.
+  c.save();
+  c.translate(1 + swing * 0.65, -28.5);
+  c.rotate(-0.08 + wave * 0.035);
+  shape(
+    c,
+    (p) =>
+      smoothPath(p, [
+        [-17, -10],
+        [-9, -16],
+        [9, -16],
+        [16, -10],
+        [15, 5],
+        [6, 12],
+        [-12, 12],
+        [-20, 6],
+      ]),
+    { fill: HAIR, shadow: INK, ink: 2.3 },
+  );
+  shape(
+    c,
+    (p) =>
+      smoothPath(p, [
+        [-13, -12],
+        [2, -17],
+        [15, -13],
+        [17, -2],
+        [19, 4],
+        [13, 12],
+        [2, 15],
+        [-9, 12],
+        [-15, 5],
+      ]),
+    { fill: SKIN, shadow: SKIN_SH, ink: 1.95, shadowOffset: [-2.7, -3.8] },
+  );
+  shape(c, (p) => ellipsePath(p, -14, 2, 5.9, 6.2, -0.4), { fill: SKIN, shadow: SKIN_SH, ink: 1.7 });
+  line(
+    c,
+    [
+      [-16.1, 1.8],
+      [-14, 0],
+      [-12, 3],
+    ],
+    1.35,
+    '#c45c45',
+    true,
+  );
+  shape(
+    c,
+    (p) =>
+      smoothPath(p, [
+        [-15, -12],
+        [-5, -14],
+        [-3, -11],
+        [-8, -10],
+        [-11, -2],
+        [-13, -6],
+      ]),
+    { fill: '#4b2821', ink: 1.5 },
+  );
+  line(
+    c,
+    [
+      [-17, -6],
+      [-15, -10],
+      [-8, -12],
+    ],
+    1.6,
+    '#a45137',
+    true,
+  );
+  chefHat(c, wave);
+  for (const s of [-1, 1]) {
+    const x = s < 0 ? -2.1 : 11.5;
+    eye(c, x, -3.6, s < 0 ? 5.25 : 4.95, { look: [0.26, 0.03], iris: '#994b24', pupil: 0.48, ink: 1.14, squash: 1.04 });
+    brow(c, x, -9.15, s < 0 ? 10 : 8.6, -s * 0.34, 2.55, INK);
+  }
+  // Smile with a visible row of teeth under the swept moustache.
+  shape(
+    c,
+    (p) => {
+      p.moveTo(-2, 6);
+      p.quadraticCurveTo(5, 9, 13, 5);
+      p.quadraticCurveTo(9, 15, 2, 11);
+      p.closePath();
+    },
+    { fill: '#762321', shadow: 'none', ink: 1.4 },
+  );
+  line(
+    c,
+    [
+      [0, 7.8],
+      [5.2, 9.3],
+      [10.6, 7.7],
+    ],
+    1.9,
+    '#fffcdd',
+    true,
+  );
+  shape(c, (p) => ellipsePath(p, -6, 4.2, 3.7, 1.8, 0.08), { fill: '#ff7a56', ink: 0, shadow: 'none' });
+  moustache(c, 5.8, 6.1, 14.4, '#46201c');
+  shape(c, (p) => ellipsePath(p, 7.8, 2.6, 5.8, 4.0, -0.14), {
+    fill: '#ff925b',
+    shadow: '#df493f',
+    ink: 1.55,
+    shadowOffset: [-1.25, -2.2],
+    gloss: [{ x: 6.4, y: 1, rx: 2.35, ry: 1, rot: -0.28, alpha: 0.76 }],
+  });
+  c.restore();
+
+  // Rolled cuff and front fist. Draw last so the hand reads against the apron.
+  const handX = -16 - swing * 6,
+    handY = -1 + swing * 4;
+  shape(c, (p) => ellipsePath(p, -14, -8, 7.45, 8.45, 0.28), { fill: WHITE, shadow: WHITE_SH, ink: 2.25, shadowOffset: [-2.2, -2.4] });
+  shape(c, (p) => ellipsePath(p, -15, -5, 7.7, 3.35, 0.13 + swing * 0.3), {
+    fill: WHITE,
+    shadow: '#e4c4a0',
+    ink: 1.8,
+    shadowOffset: [-1, -1.8],
+  });
+  inkLine(
+    c,
+    [
+      [-15, -4],
+      [handX, handY],
+    ],
+    6.8,
+    SKIN,
+    true,
+    1.5,
+  );
+  fist(c, handX, handY, 0.22 - swing * 0.68);
+}
+
+const bounds = { w: 86, h: 111, ax: 47, ay: 84 };
+defineSprite({ id: 'chef.enzo', ...bounds, res: 3, frames: 8, flash: true, draw: drawEnzo });
+defineSprite({ id: 'portrait.enzo', ...bounds, res: 5, draw: (ctx) => drawEnzo(ctx, 0) });

@@ -36,6 +36,7 @@ export class Input {
   // touch joystick
   touchActive = false;
   touchId: number | null = null;
+  private pointerId: number | null = null;
   touchOX = 0;
   touchOY = 0;
   touchX = 0;
@@ -61,7 +62,26 @@ export class Input {
     ts.addEventListener('touchmove', (e) => this.onTouchMove(e), { passive: false });
     ts.addEventListener('touchend', (e) => this.onTouchEnd(e), { passive: false });
     ts.addEventListener('touchcancel', (e) => this.onTouchEnd(e), { passive: false });
-    // pointer (mouse) drag joystick fallback is not needed — keyboard on desktop.
+    // Mouse and pen can steer with one hand too. Native touch keeps the
+    // thumb handoff and two-finger taps. Don't also adopt its pointer events.
+    ts.addEventListener('pointerdown', (ev) => {
+      if (!this.joystickEnabled || ev.pointerType === 'touch' || ev.button !== 0 || this.touchActive) return;
+      ts.setPointerCapture(ev.pointerId);
+      this.setDevice('mouse');
+      this.pointerId = ev.pointerId;
+      this.touchActive = true;
+      this.touchOX = this.touchX = ev.clientX;
+      this.touchOY = this.touchY = ev.clientY;
+    });
+    ts.addEventListener('pointermove', (ev) => {
+      if (ev.pointerId !== this.pointerId) return;
+      if (!(ev.buttons & 1)) this.releaseTouch();
+      else this.steer(ev.clientX, ev.clientY);
+    });
+    const lift = (ev: PointerEvent) => { if (ev.pointerId === this.pointerId) this.releaseTouch(); };
+    ts.addEventListener('pointerup', lift);
+    ts.addEventListener('pointercancel', lift);
+    ts.addEventListener('lostpointercapture', lift);
   }
 
   private setDevice(d: Device) {
@@ -99,7 +119,7 @@ export class Input {
 
   private onTouchStart(e: TouchEvent) {
     this.setDevice('touch');
-    if (!this.joystickEnabled) return;
+    if (!this.joystickEnabled || this.pointerId !== null) return;
     e.preventDefault();
     // the stick's finger is no longer on the glass (its touchend was lost): the new one takes over
     if (this.touchId !== null && !Array.from(e.touches).some((t) => t.identifier === this.touchId)) this.releaseTouch();
@@ -117,18 +137,22 @@ export class Input {
     e.preventDefault();
     for (const t of Array.from(e.changedTouches)) {
       if (t.identifier !== this.touchId) continue;
-      this.touchX = t.clientX;
-      this.touchY = t.clientY;
-      // drag the origin along if the finger goes far (floating stick)
-      const dx = this.touchX - this.touchOX, dy = this.touchY - this.touchOY;
-      const d = Math.hypot(dx, dy);
-      const max = this.touchRadius * 1.25;
-      if (d > max) {
-        this.touchOX = this.touchX - (dx / d) * max;
-        this.touchOY = this.touchY - (dy / d) * max;
-      }
+      this.steer(t.clientX, t.clientY);
+      break;
     }
   }
+
+  private steer(x: number, y: number) {
+    this.touchX = x;
+    this.touchY = y;
+    const dx = x - this.touchOX, dy = y - this.touchOY;
+    const d = Math.hypot(dx, dy), max = this.touchRadius * 1.25;
+    if (d > max) {
+      this.touchOX = x - (dx / d) * max;
+      this.touchOY = y - (dy / d) * max;
+    }
+  }
+
   private onTouchEnd(e: TouchEvent) {
     let lifted = false;
     for (const t of Array.from(e.changedTouches)) {
@@ -144,6 +168,7 @@ export class Input {
   }
 
   releaseTouch() {
+    this.pointerId = null;
     this.touchId = null;
     this.touchActive = false;
   }

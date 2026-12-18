@@ -63,7 +63,7 @@ export interface StageVariant {
   /** darkness ramp over the run (overrides darkness) */
   nightRamp?: [number, number];
   /** extra decor made of existing props (see src/gfx/envvariants.ts) */
-  decor?: 'morning' | 'tomatoes' | 'basil' | 'lemons' | 'sea' | 'osteria' | 'bologna' | 'embers' | 'pantry' | 'diavola' | 'pasticceria' | 'natale';
+  decor?: 'morning' | 'tomatoes' | 'basil' | 'lemons' | 'sea' | 'osteria' | 'bologna' | 'embers' | 'pantry' | 'diavola' | 'pasticceria' | 'natale' | 'treviso';
 }
 
 export type TierId = 'T1' | 'T2' | 'T3' | 'T4' | 'T5' | 'T6';
@@ -372,13 +372,13 @@ const bosses = (tier: TierId, ids: [string, string, string], mul: [number, numbe
 const MUSIC: Record<string, MusicId> = { kitchen: 'kitchen', trattoria: 'trattoria', streets: 'streets', foodcourt: 'foodcourt' };
 
 /**
- * Ingredient events: evenly spaced between 70 s and 830 s, never within ±20 s of a boss
- * (300 / 600). The director spawns them one at a time.
+ * The first two pickups teach the mechanic early. Spread the rest across the
+ * service, leaving room around each boss and two minutes for the last step.
  */
 export function ingredientTimes(n: number): number[] {
   const out: number[] = [];
   for (let i = 0; i < n; i++) {
-    let t = n > 1 ? 70 + (i * (830 - 70)) / (n - 1) : 450;
+    let t = i === 0 ? 9 : 85 + (i - 1) * 695 / Math.max(1, n - 2);
     for (const b of [300, 600]) if (Math.abs(t - b) < 20) t = t < b ? b - 21 : b + 21;
     out.push(Math.round(t));
   }
@@ -387,6 +387,7 @@ export function ingredientTimes(n: number): number[] {
 
 interface StageSpec {
   id: string;
+  music?: MusicId;
   env: string;
   variant?: StageVariant;
   tier: TierId;
@@ -422,7 +423,7 @@ function stage(num: number, s: StageSpec): StageDef {
     recipe: r.id,
     env: s.env,
     variant: s.variant,
-    music: MUSIC[s.env] ?? 'kitchen',
+    music: s.music ?? MUSIC[s.env] ?? 'kitchen',
     tier: s.tier,
     hpBase: T.hpBase,
     hpGrowth: T.hpGrowth,
@@ -448,7 +449,7 @@ const E = (at: number, kind: EventKind, enemy: string, count?: number): StageEve
 const SPECS: StageSpec[] = [
   // ------------------------------------------------------------------ 1 · Le Basi
   {
-    id: 'pomodoro', env: 'kitchen', tier: 'T1', bosses: ['b_scatolone', 'b_microonde', 'b_ketchup'], unlock: null, accent: '#e8442f',
+    id: 'pomodoro', music: 'pomodoro', env: 'kitchen', tier: 'T1', bosses: ['b_scatolone', 'b_microonde', 'b_ketchup'], unlock: null, accent: '#e8442f',
     variant: { label: 'morning', tint: '#eef4ff', darkness: 0, vignette: 0.15, particles: 'dust', decor: 'morning' },
     minutes: [
       // gentle opening: a few squeeze bottles and as many rolling meatballs; the leaping chicken waits for minute 3.
@@ -887,7 +888,7 @@ const SPECS: StageSpec[] = [
   },
   // ------------------------------------------------------------------ I Dolci
   {
-    id: 'cannoli', env: 'trattoria', tier: 'T4', bosses: ['b_panna', 'b_campanile', 'b_cannolo'], bossHpMul: [0.75, 1, 0.7], rateMul: 1.1, speedMul: 1.1, unlock: { anyOf: ['marinara', 'cacioepepe'] }, accent: '#e8a0b8',
+    id: 'cannoli', music: 'dolci', env: 'trattoria', tier: 'T4', bosses: ['b_panna', 'b_campanile', 'b_cannolo'], bossHpMul: [0.75, 1, 0.7], rateMul: 1.1, speedMul: 1.1, unlock: { anyOf: ['marinara', 'cacioepepe'] }, accent: '#e8a0b8',
     variant: { label: 'Palermo pasticceria, Carnival', tint: '#fff0f2', darkness: 0.05, darkColor: '#2a1420', vignette: 0.3, particles: 'confetti', decor: 'pasticceria' },
     minutes: [
       // the whipped cream leads; the puff-pastry fakes (three layers to flake off) and the neon cannoli
@@ -927,7 +928,7 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
-    id: 'panettone', env: 'kitchen', tier: 'T5', bosses: ['b_scatolone', 'b_influencer', 'b_panettone'], bossHpMul: [0.6, 0.75, 0.85], rateMul: 1.5, speedMul: 1.3, unlock: { anyOf: ['cannoli', 'pesto'] }, accent: '#e8b04a',
+    id: 'panettone', music: 'dolci', env: 'kitchen', tier: 'T5', bosses: ['b_scatolone', 'b_influencer', 'b_panettone'], bossHpMul: [0.6, 0.75, 0.85], rateMul: 1.5, speedMul: 1.3, unlock: { anyOf: ['cannoli', 'pesto'] }, accent: '#e8b04a',
     variant: { label: 'Milan, Christmas Eve', tint: '#e6ecff', darkness: 0.4, darkColor: '#0c1430', vignette: 0.45, particles: 'snow', decor: 'natale' },
     minutes: [
       // margarine leads (slicks underfoot), palm fat lobs its globs, the yeast comes in clumps and the
@@ -968,22 +969,64 @@ const SPECS: StageSpec[] = [
   },
   // ------------------------------------------------------------------ Il Gran Finale
   {
+    id: 'tiramisu', music: 'dolci', env: 'trattoria', tier: 'T6',
+    bosses: ['b_panna', 'b_campanile', 'b_inzuppone'], bossHpMul: [1, 1.15, 1.25],
+    unlock: { wins: 6 }, accent: '#e09a53',
+    variant: { label: 'Treviso at dusk', tint: '#ffe2c8', nightRamp: [0.12, 0.48], darkColor: '#231436', vignette: 0.36, particles: 'dust', decor: 'treviso' },
+    minutes: [
+      // A dense filling, clouds of whipped whites, then careful footwork between decanters.
+      M([['panna', 4], ['albume', 1]], [], 0, 0.82),
+      M([['panna', 4], ['albume', 2]], ['inzuppato'], 0.12),
+      M([['panna', 4], ['albume', 2], ['liquore', 1]], ['inzuppato']),
+      M([['panna', 4], ['albume', 2.5], ['liquore', 1]], ['inzuppato']),
+      M([['panna', 5], ['albume', 3], ['liquore', 2]], ['inzuppato'], 0.18),
+      M([['panna', 4], ['albume', 1]], [], 0, 0.9),
+      M([['panna', 5], ['albume', 3], ['liquore', 2]], ['inzuppato']),
+      M([['panna', 4], ['albume', 2], ['liquore', 2.5]], ['inzuppato']),
+      M([['panna', 4], ['albume', 3.5], ['liquore', 1]], ['inzuppato'], 0.18),
+      M([['panna', 5], ['albume', 3], ['liquore', 2.5]], ['inzuppato']),
+      M([['panna', 4], ['albume', 2]], ['inzuppato'], 0.12, 0.9),
+      M([['panna', 4], ['albume', 2], ['liquore', 2.5]], ['inzuppato']),
+      M([['panna', 5], ['albume', 3], ['liquore', 2]], ['inzuppato'], 0.18),
+      M([['panna', 4], ['albume', 3.5], ['liquore', 2]], ['inzuppato']),
+      M([['panna', 5], ['albume', 3], ['liquore', 2.5]], ['inzuppato'], 0.18),
+      M([['panna', 5], ['albume', 1.8]], ['inzuppato'], 0.2, 0.8),
+    ],
+    events: [
+      T(20, 'Treviso at dusk. Six ingredients, two layers and one very quick dip.'),
+      E(100, 'ring', 'albume', 18),
+      E(160, 'elite', 'panna'),
+      E(220, 'stampede', 'inzuppato', 14),
+      E(275, 'elite', 'liquore'),
+      E(400, 'wall', 'panna', 14),
+      E(460, 'elite', 'albume'),
+      E(520, 'ring', 'inzuppato', 18),
+      E(570, 'elite', 'liquore'),
+      T(660, 'A fleet of savoiardi has been lost at sea!', 'warn'),
+      E(662, 'stampede', 'inzuppato', 22),
+      E(760, 'elite', 'panna'),
+      E(820, 'ring', 'albume', 36),
+      E(865, 'elite', 'inzuppato'),
+    ],
+  },
+  // ------------------------------------------------------------------ Fuori menù
+  {
     id: 'foodcourt', env: 'foodcourt', tier: 'T6', bosses: ['b_campanile', 'b_influencer', 'b_fusione'], unlock: { wins: 6 }, accent: '#d93fd0',
     minutes: [
       // every crime of the menu turns up at least once (stageRuleProblems checks the listed ones)
       M([['spezzato', 3], ['pastachips', 3], ['piselli', 2], ['anacardo', 2], ['scotta_mini', 1.5]]),
-      M([['pastachips', 3], ['fantasma', 2], ['spezzato', 2], ['panna', 2], ['bacon', 2], ['lievito', 1.5]]),
+      M([['pastachips', 3], ['fantasma', 2], ['spezzato', 2], ['panna', 2], ['bacon', 2], ['lievito', 1.5], ['albume', 1.2]]),
       M([['pentola', 1], ['fantasma', 2], ['macchiata', 1], ['panna', 2], ['spezzato', 3], ['burro', 2], ['scotta', 1.5]]),
       M([['surgelata', 0.5], ['glassa', 2], ['frappe', 1], ['scatoletta', 0.5], ['panna', 2], ['ketchup', 1.5], ['margarina', 1.5]]),
       M([['pentola', 1], ['fantasma', 2], ['smartphone', 2], ['ananas', 2], ['parmesan', 2], ['cheddar', 2]]),
       M([['scatoletta', 3], ['ketchup', 3], ['pastachips', 3], ['pollo', 2], ['salame_usa', 2]]),
       M([['surgelata', 2], ['pentolaunica', 0.5], ['alfredo', 2], ['forbici', 2], ['bbq', 2], ['sfoglia', 1.5]]),
-      M([['fantasma', 3], ['scatoletta', 2], ['cipolla', 2], ['polpetta', 2], ['pentola', 1], ['aglio', 1]]),
+      M([['fantasma', 3], ['scatoletta', 2], ['cipolla', 2], ['polpetta', 2], ['pentola', 1], ['aglio', 1], ['liquore', 1.5]]),
       M([['surgelata', 2], ['ananas', 3], ['macchiata', 2], ['frappe', 3], ['gamberi', 2], ['bacon', 1.5], ['fluo', 1.5]]),
       M([['vongola', 2], ['scatoletta', 3], ['smartphone', 3], ['glassa', 2], ['pentolaunica', 0.5], ['funghi', 2]]),
       M([['ananas', 3], ['hawaiana', 3], ['pepperoni', 3], ['salame_usa', 2]]),
       M([['cappuccino', 3], ['surgelata', 2], ['fantasma', 2], ['pentola', 1], ['macchiata', 2], ['prosciutto', 2], ['pollo', 2], ['palma', 1]]),
-      M([['cappuccino', 3], ['scatoletta', 3], ['alfredo', 2], ['pentolaunica', 0.5], ['forbici', 2], ['olio', 2], ['aglio', 1], ['ammuddato', 1.5]]),
+      M([['cappuccino', 3], ['scatoletta', 3], ['alfredo', 2], ['pentolaunica', 0.5], ['forbici', 2], ['olio', 2], ['aglio', 1], ['ammuddato', 1.5], ['inzuppato', 1.5]]),
       M([['cappuccino', 3], ['surgelata', 3], ['ananas', 3], ['smartphone', 3], ['glassa', 2], ['broccoli', 2], ['conservante', 1]]),
       M([['cappuccino', 3], ['surgelata', 3], ['fantasma', 3], ['pentola', 2], ['alfredo', 2], ['frappe', 2], ['filante', 2], ['bacon', 2]]),
       M([['panna', 2], ['ketchup', 3], ['ananas_pezzo', 3], ['pastachips', 3]]),
@@ -1010,6 +1053,9 @@ const SPECS: StageSpec[] = [
 
 export const STAGES: StageDef[] = SPECS.map((s, i) => stage(i + 1, s));
 
+/** The mixed food court is a separate challenge and has no recipe of its own. */
+export const DISHES = STAGES.filter((s) => s.id !== 'foodcourt');
+
 export function stageById(id: string): StageDef {
   return STAGES.find((s) => s.id === id) ?? STAGES[0];
 }
@@ -1017,7 +1063,7 @@ export function stageById(id: string): StageDef {
 export const STAGE_LENGTH = 900;
 
 /** The order the menu lists its courses in. */
-export const COURSES: Course[] = ['Le Basi', 'Primi Romani', 'Le Pizze', 'Dal Nord', 'Dal Sud e dal Mare', 'I Dolci', 'Il Gran Finale'];
+export const COURSES: Course[] = ['Le Basi', 'Primi Romani', 'Le Pizze', 'Dal Nord', 'Dal Sud e dal Mare', 'I Dolci', 'Il Gran Finale', 'Fuori menù'];
 
 // -------------------------------------------------------------------------------------
 // progression helpers (unlock rules)
@@ -1042,7 +1088,7 @@ export function dishWon(save: WinsSource, id: string): boolean {
 
 /** How many different dishes of the menu have been won. */
 export function dishesWon(save: WinsSource): number {
-  return STAGES.filter((s) => dishWon(save, s.id)).length;
+  return DISHES.filter((s) => dishWon(save, s.id)).length;
 }
 
 /** Is the unlock rule of this dish satisfied by the save's wins? */
@@ -1093,11 +1139,11 @@ export function unlockText(st: StageDef): string {
 
 /**
  * The wave rules (empty = OK).
- * - Every dish but the finale: every minute's pool draws ≥ 80 % of its weight, and ≥ 80 % of its heads (a swarm
+ * - Every recipe: every minute's pool draws ≥ 80 % of its weight, and ≥ 80 % of its heads (a swarm
  *   pick brings a clump: meanClump), from the dish's intruders and
  *   the rest from its extras; event enemies are intruders or extras; the intruders' shares follow
  *   the recipe's order (ORDER_EXEMPT aside); every intruder spawns.
- * - The finale is mixed by hand from the whole menu (exempt from the 80 % and order rules), but
+ * - The bonus challenge is mixed by hand from the whole menu (exempt from the 80 % and order rules), but
  *   every intruder and every extra its recipe lists must spawn in some minute or event.
  */
 export function stageRuleProblems(): string[] {

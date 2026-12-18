@@ -326,7 +326,7 @@ function machineBase(ctx: Ctx, W: number, MD: number, MH: number, body: string) 
 
 defineSprite({
   id: 'prop.foodcourt.soda',
-  w: 124, h: 168, ax: 60, ay: 156,
+  w: 124, h: 171, ax: 60, ay: 159,
   draw: (ctx) => {
     const W = 104, MD = 40, MH = 44;
     machineBase(ctx, W, MD, MH, '#2a2f3a');
@@ -386,7 +386,7 @@ function slushDraw(ctx: Ctx, f: number) {
   flat(ctx, (p) => blobPath(p, -18, -14, 7, 2.6, 0.3, 8, 5), rgba('#3fa0ff', 0.35), 0);
 }
 
-defineSprite({ id: 'prop.foodcourt.slush', w: 124, h: 182, ax: 60, ay: 168, frames: 3, draw: slushDraw });
+defineSprite({ id: 'prop.foodcourt.slush', w: 124, h: 187, ax: 60, ay: 173, frames: 3, draw: slushDraw });
 
 // ---------------------------------------------------------------------------
 // Breakables + decor: bins, wet-floor sign, plastic plant, boxes

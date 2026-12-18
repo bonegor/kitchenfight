@@ -2211,7 +2211,7 @@ const DISHES: [string, (ctx: Ctx) => void][] = [
   ['pesto', drawPesto],
   ['vongole', drawVongole],
   ['foodcourt', drawFoodcourt],
-  ['diavola', drawDiavola],
+  ['diavola', (ctx) => { ctx.translate(0, 1.5); drawDiavola(ctx); }],
   ['cannoli', drawCannoli],
   ['panettone', drawPanettone],
 ];

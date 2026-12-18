@@ -3,26 +3,26 @@
  * (Imported before placeholders.ts, like the other Il Menù art files.)
  *
  *   id                  box w×h   anchor (ax,ay)  radius  behaviour   look
- *   enemy.salame_usa    54×40     (27,26)         13      charger     a stubby stick of American pepperoni lying on its side on
+ *   enemy.salame_usa    66×44     (33,26)         13      charger     a stubby stick of American pepperoni lying on its side on
  *                                                                     little legs: brick-red casing freckled with fat, the cut
  *                                                                     front showing the slice, a tied string at the back, orange
  *                                                                     grease beading off it; it charges like a torpedo
- *   enemy.sfoglia       58×66     (27,44)         14      chase       a golden puff-pastry horn (the Venice fake cannolo): flaky
+ *   enemy.sfoglia       60×66     (27,44)         14      chase       a golden puff-pastry horn (the Venice fake cannolo): flaky
  *                     (+_peel1, _peel2)                               spiral bands, its open end heaped with piped whipped cream
  *                                                                     and a candied cherry. Layers: the two peel sprites lose
  *                                                                     bands and cream as it flakes apart
- *   enemy.fluo          56×42     (28,24)         13      burster     a floating cannolo shell stuffed with NEON fillings (hot pink
+ *   enemy.fluo          56×46     (28,28)         13      burster     a floating cannolo shell stuffed with NEON fillings (hot pink
  *                                                                     one end, electric cyan the other), rainbow sprinkles, a
  *                                                                     glow; it spins on a timer and bursts neon blobs
- *   enemy.ammuddato     52×44     (26,28)         15      hopper      the soggy pre-filled cannolo: a pale, limp shell sagging in
+ *   enemy.ammuddato     52×48     (26,28)         15      hopper      the soggy pre-filled cannolo: a pale, limp shell sagging in
  *                                                                     an arch, ricotta oozing from both ends, drips of whey,
  *                                                                     droopy eyes; 1 = squashed on landing, 3 = in the air
- *   enemy.margarina     46×54     (23,38)         14      puddler     a plastic tub of margarine in a butter disguise (fake glasses
+ *   enemy.margarina     50×54     (25,38)         14      puddler     a plastic tub of margarine in a butter disguise (fake glasses
  *                                                                     with a nose and moustache), the lid pushed up like a cap
  *                                                                     on a swirl of yellow spread, a green leaf label (no text)
  *   enemy.palma         48×64     (24,46)         14      lobber      a waxy block of orange palm fat in torn paper, a little palm
  *                                                                     tree sprouting from its head; one hand up with a glob
- *   enemy.lievito       30×30     (15,17)         9       swarm       a small cube of fresh baker's yeast, beige and crumbly, half
+ *   enemy.lievito       30×38     (15,25)         9       swarm       a small cube of fresh baker's yeast, beige and crumbly, half
  *                                                                     unwrapped from silver foil, puffing bubbles
  *   enemy.conservante   46×60     (23,42)         14      aura        a lab flask of fizzing acid-green preservative with a cork,
  *                                                                     a hazard-diamond label (no text) and a mad grin; its aura
@@ -156,7 +156,7 @@ function drawSalameUsa(ctx: Ctx, f: number) {
   hoseArm(ctx, 9, -2 + dy, ax, ay + dy, { bend: 0.35, thick: 1.9, handR: 2.3 });
 }
 
-enemy('salame_usa', 54, 40, 26, drawSalameUsa);
+enemy('salame_usa', 66, 44, 26, drawSalameUsa);
 
 // ===========================================================================
 // 2. CANNOLO DI SFOGLIA — r14, chase with 3 layers. The puff-pastry horn of Venice.
@@ -287,9 +287,9 @@ function drawSfoglia(ctx: Ctx, f: number, lost: number) {
   hoseArm(ctx, 8.6, -4, hx, hy, { bend: 0.3, thick: 1.9, handR: 2.3 });
 }
 
-enemy('sfoglia', 58, 66, 44, (ctx, f) => drawSfoglia(ctx, f, 0), 27);
-enemy('sfoglia_peel1', 58, 66, 44, (ctx, f) => drawSfoglia(ctx, f, 1), 27);
-enemy('sfoglia_peel2', 58, 66, 44, (ctx, f) => drawSfoglia(ctx, f, 2), 27);
+enemy('sfoglia', 60, 66, 44, (ctx, f) => drawSfoglia(ctx, f, 0), 27);
+enemy('sfoglia_peel1', 60, 66, 44, (ctx, f) => drawSfoglia(ctx, f, 1), 27);
+enemy('sfoglia_peel2', 60, 66, 44, (ctx, f) => drawSfoglia(ctx, f, 2), 27);
 
 // ===========================================================================
 // 3. CANNOLO FLUO — r13, burster. A floating cannolo stuffed with neon fillings.
@@ -383,7 +383,7 @@ function drawFluo(ctx: Ctx, f: number) {
   hoseArm(ctx, 7, -3, 13, 4 + Math.cos(ph), { bend: 0.3, thick: 1.8, handR: 2.3 });
 }
 
-enemy('fluo', 56, 42, 24, drawFluo);
+enemy('fluo', 56, 46, 28, drawFluo);
 
 // ===========================================================================
 // 4. CANNOLO AMMUDDATO — r15, hopper. The soggy pre-filled cannolo, sagging in an arch.
@@ -472,7 +472,7 @@ function drawAmmuddato(ctx: Ctx, f: number) {
   ctx.restore();
 }
 
-enemy('ammuddato', 52, 44, 28, drawAmmuddato);
+enemy('ammuddato', 52, 48, 28, drawAmmuddato);
 
 // ===========================================================================
 // 5. MARGARINA — r14, puddler (butter slicks). A tub of margarine in a butter disguise.
@@ -570,7 +570,7 @@ function drawMargarina(ctx: Ctx, f: number) {
   hoseArm(ctx, 12.5, -3, hx, hy, { bend: 0.35, thick: 1.9, handR: 2.3 });
 }
 
-enemy('margarina', 46, 54, 38, drawMargarina);
+enemy('margarina', 50, 54, 38, drawMargarina);
 
 // ===========================================================================
 // 6. GRASSO DI PALMA — r14, lobber. A block of orange palm fat with a palm tree on its head.
@@ -734,7 +734,7 @@ function drawLievito(ctx: Ctx, f: number) {
   }
 }
 
-enemy('lievito', 30, 30, 17, drawLievito);
+enemy('lievito', 30, 38, 25, drawLievito);
 
 // ===========================================================================
 // 8. CONSERVANTE — r14, aura. A lab flask of fizzing green preservative.

@@ -6,7 +6,7 @@ import type { Enemy, Projectile, Pickup, Area } from './entities';
 import type { PropInst } from './world';
 import { getSprite, drawSprite, getTinted, getTintedSparingGreen, hasSprite, drawSpriteCanvas, setFastBase, clearFastBase } from '../gfx/sprites';
 import { TAU, clamp } from '../core/math';
-import { rgba } from '../gfx/painter';
+import { rgba, roundRectPath } from '../gfx/painter';
 import type { Input } from '../core/input';
 
 export const FONT = "'Lilita One', 'Trebuchet MS', system-ui, sans-serif";
@@ -114,6 +114,7 @@ export class Renderer {
   }
   camX = 0;
   camY = 0;
+  needsFrame = true;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -125,6 +126,7 @@ export class Renderer {
   }
 
   resize() {
+    this.needsFrame = true;
     const dprCap = this.quality === 'low' ? 1 : 2;
     this.dpr = Math.min(window.devicePixelRatio || 1, dprCap);
     this.W = window.innerWidth;
@@ -174,6 +176,7 @@ export class Renderer {
 
   /** @param hud what the DOM HUD covers: boss taunts and edge arrows keep out of it */
   render(run: Run, dt: number, input: Input | null, hud: HudCover = NO_HUD) {
+    this.needsFrame = false;
     this.t += dt;
     const ctx = this.ctx;
     const env = run.world.env;
@@ -203,6 +206,17 @@ export class Renderer {
     run.world.update(v.x0, v.y0, v.x1, v.y1, dt);
     const vis = run.world.visible;
     for (const p of vis) if (p.layer === 'floor') this.drawProp(p);
+    // The glaze catches the colour of the room. Keep food and character
+    // colours independent of the tile wash so they stay readable at dusk.
+    if (env.ambient.tint && env.ambient.tint !== '#ffffff') {
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.globalAlpha = 0.68;
+      ctx.fillStyle = env.ambient.tint;
+      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    if (this.quality === 'high') this.castShadows(vis, z, ox, oy);
     // decals
     run.fx.drawDecals(ctx, x0, y0, x1, y1);
     // areas
@@ -224,7 +238,7 @@ export class Renderer {
     this.mark('ground');
 
     // ------------------------------------------------ shadows
-    ctx.fillStyle = 'rgba(30,16,10,0.26)';
+    ctx.fillStyle = 'rgba(38,19,30,0.34)';
     ctx.beginPath();
     let phased = false;
     for (const e of run.enemies) {
@@ -239,8 +253,8 @@ export class Renderer {
       ctx.ellipse(e.x, e.y + e.r * 0.92, sh * 1.05 * k, sh * 0.4 * k, 0, 0, TAU);
     }
     const pl = run.player;
-    ctx.moveTo(pl.x + 16, pl.y + 19);
-    ctx.ellipse(pl.x, pl.y + 19, 16, 6, 0, 0, TAU);
+    ctx.moveTo(pl.x + 21, pl.y + 19);
+    ctx.ellipse(pl.x, pl.y + 19, 21, 7, 0, 0, TAU);
     ctx.fill();
     // a phased-out boss (the Bolognese "doesn't exist") loses its shadow as it fades
     if (phased) {
@@ -269,7 +283,7 @@ export class Renderer {
     items.sort((a, b) => a.y - b.y);
     this.mark('shadows+sort');
     for (const it of items) {
-      if (it.k === 0) this.drawProp(it.ref);
+      if (it.k === 0) this.drawProp(it.ref, false, run);
       else if (it.k === 1) this.drawEnemy(run, it.ref);
       else if (it.k === 2) this.drawPlayer(run);
       else this.drawProjectile(run, it.ref);
@@ -280,7 +294,7 @@ export class Renderer {
     for (const p of run.projectiles) if (p.alive && p.layer === 1) this.drawProjectile(run, p);
     this.drawShots(run);
     run.fx.drawParticles(ctx, 1, x0, y0, x1, y1);
-    for (const p of vis) if (p.layer === 'overhead') this.drawProp(p, true);
+    for (const p of vis) if (p.layer === 'overhead') this.drawProp(p, true, run);
     // real ingredients float above every prop: a shelf, a tree or an awning never hides the one thing to find
     for (const p of run.pickups) if (p.alive && p.kind === 'ingredient' && p.x > x0 - 30 && p.x < x1 + 30 && p.y > y0 - 30 && p.y < y1 + 40) this.drawIngredient(p);
     this.emitPropFx(run, vis, dt);
@@ -291,16 +305,9 @@ export class Renderer {
     const ramp = run.stage.nightRamp;
     if (ramp) darkness = ramp[0] + (ramp[1] - ramp[0]) * clamp(run.time / 900, 0, 1);
     run.darkness = darkness;
-    // ambient tint (multiply)
     clearFastBase();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (env.ambient.tint && env.ambient.tint !== '#ffffff') {
-      ctx.globalCompositeOperation = 'multiply';
-      ctx.fillStyle = env.ambient.tint;
-      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-      ctx.globalCompositeOperation = 'source-over';
-    }
-    if (darkness > 0.01) this.drawLighting(run, vis, darkness, env.ambient.darkColor);
+    if (darkness > 0.01) this.drawLighting(run, vis, darkness * 0.84, env.ambient.darkColor);
 
     this.mark('lighting');
     // texts & bubbles (world space, above lighting)
@@ -311,7 +318,10 @@ export class Renderer {
     // screens) and under toasts at the top that leave it no room below the band. A boss's taunt keeps out of the
     // band and finds a place clear of the toasts and the banner.
     const band = hud.top / this.zoom;
-    const below = hud.toastTop > this.H / 2 ? (this.H - hud.toastTop) / this.zoom : 0;
+    const below = Math.max(
+      hud.toastTop > this.H / 2 ? this.H - hud.toastTop : 0,
+      hud.bannerTop > this.H / 2 ? this.H - hud.bannerTop : 0,
+    ) / this.zoom;
     const busy: Box[] = [];
     if (hud.toastBottom > hud.toastTop) busy.push([v.x0 + hud.toastLeft / this.zoom, v.y0 + hud.toastTop / this.zoom, v.x0 + hud.toastRight / this.zoom, v.y0 + hud.toastBottom / this.zoom]);
     this.drawIndicators(run, band, below, below ? undefined : busy[0]);
@@ -352,12 +362,38 @@ export class Renderer {
 
   // =====================================================================
 
-  private drawProp(p: PropInst, overhead = false) {
+  /** Project standing props down and to the right from their actual footprint.
+   * Each silhouette is cached, including for props with an animated flame. */
+  private castShadows(vis: PropInst[], z: number, ox: number, oy: number) {
+    const ctx = this.ctx;
+    ctx.globalAlpha = 0.17;
+    for (const p of vis) {
+      if (p.layer && p.layer !== 'sorted') continue;
+      const s = getSprite(p.sprite);
+      if (s.ay < 26) continue;
+      const x = p.x + (p.flip ? -2 : 2);
+      ctx.setTransform(p.flip ? -z : z, 0, -z * 0.34, -z * 0.19, ox + x * z, oy + (p.y - 4) * z);
+      ctx.drawImage(getTinted(p.sprite, '#412338'), -s.ax, -s.ay, s.w, s.h);
+    }
+    ctx.setTransform(z, 0, 0, z, ox, oy);
+    ctx.globalAlpha = 1;
+  }
+
+  private drawProp(p: PropInst, overhead = false, run?: Run) {
     const ctx = this.ctx;
     let frame = p.frame ?? 0;
     if (p.animFps) frame = Math.floor(this.t * p.animFps + Math.abs(p.x * 0.013)) + frame;
     const shake = p.shake > 0 ? Math.sin(this.t * 70) * p.shake * 2.5 : 0;
     if (overhead) ctx.globalAlpha = 0.92;
+    // Never lose the chef behind a chimney or a market awning. Use
+    // distance into the overlap to feather the fade over the last 16px.
+    if (run && (overhead || p.y + (p.sortOffset ?? 0) > run.player.y)) {
+      const s = getSprite(p.sprite);
+      const dx = (run.player.x - p.x) * (p.flip ? -1 : 1) + s.ax;
+      const dy = run.player.y - p.y + s.ay;
+      const overlap = Math.min(dx+20, s.w-dx+20, dy+18, s.h-dy+59);
+      if (overlap > 0) ctx.globalAlpha = 1 - 0.74 * clamp(overlap / 16, 0, 1);
+    }
     drawSprite(ctx, p.sprite, frame, p.x + shake, p.y, p.flip ? -1 : 1, 1);
     if (p.hitFlash > 0) {
       const s = getSprite(p.sprite);
@@ -396,12 +432,15 @@ export class Renderer {
     }
     if (!hasSprite(sid)) sid = def.sprite;
     const s = getSprite(sid);
-    let scx = e.scale * e.face;
-    let scy = e.scale;
+    // A little extra screen space for the smallest intruders, particularly
+    // on touch screens. Their collision circles stay in world units.
+    const size = e.scale * (e.boss ? 1 : this.zoom < 0.85 ? 1.15 : 1.08);
+    let scx = size * e.face;
+    let scy = size;
     // spawn pop
     let alpha = 1;
     if (e.spawnT > 0) {
-      const k = 1 - e.spawnT / 0.35;
+      const k = clamp(1 - e.spawnT / (e.boss ? 0.6 : e.elite ? 0.5 : 0.35), 0, 1);
       const b = k < 1 ? 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2) : 1;
       scx *= Math.max(0.05, b);
       scy *= Math.max(0.05, b);
@@ -489,7 +528,7 @@ export class Renderer {
     const sid = run.char.sprite;
     if (!hasSprite(sid)) return;
     const s = getSprite(sid);
-    const frame = p.moving ? Math.floor(p.anim) & 3 : 0;
+    const frame = p.moving ? Math.floor(p.anim * s.frames.length / 4) % s.frames.length : 0;
     const breathe = p.moving ? 0 : Math.sin(this.t * 3) * 0.015;
     const bob = p.moving ? -Math.abs(Math.sin(p.anim * Math.PI * 0.5)) * 2 : 0;
     const tilt = p.moving ? Math.sin(p.anim * Math.PI * 0.5) * 0.04 + p.vx * 0.0003 : 0;
@@ -508,13 +547,18 @@ export class Renderer {
       drawSpriteCanvas(ctx, s, getTinted(sid, '#ff3b2f', frame % s.frames.length), p.x, p.y + bob, p.face, 1 + breathe, tilt);
     }
     ctx.globalAlpha = 1;
-    // small hp bar under the chef
-    const w = 34;
+    if (p.hp >= run.stats.maxHp) return;
+    // The HUD carries exact numbers. Show a short local gauge while hurt.
+    const w = 42;
     const hpk = clamp(p.hp / run.stats.maxHp, 0, 1);
-    ctx.fillStyle = 'rgba(30,14,10,0.8)';
-    ctx.fillRect(p.x - w / 2 - 1.5, p.y + 25, w + 3, 6);
-    ctx.fillStyle = hpk > 0.5 ? '#5fd35a' : hpk > 0.25 ? '#ffc23a' : '#ff4b3e';
-    ctx.fillRect(p.x - w / 2, p.y + 26.5, w * hpk, 3);
+    ctx.fillStyle = '#2c1a21';
+    ctx.beginPath();
+    roundRectPath(ctx, p.x - w / 2 - 2, p.y + 25, w + 4, 8, 4);
+    ctx.fill();
+    ctx.fillStyle = hpk > 0.5 ? '#91e967' : hpk > 0.25 ? '#ffc23a' : '#ff4b3e';
+    ctx.beginPath();
+    roundRectPath(ctx, p.x - w / 2, p.y + 27, Math.max(2, w * hpk), 4, 2);
+    ctx.fill();
   }
 
   private drawPickup(p: Pickup) {
@@ -863,7 +907,8 @@ export class Renderer {
     ctx.globalAlpha = 0.55 * fade;
     const grad = ctx.createRadialGradient(0, 0, reach * 0.25, 0, 0, reach);
     grad.addColorStop(0, 'rgba(255,255,255,0)');
-    grad.addColorStop(0.6, 'rgba(255,250,230,0.45)');
+    grad.addColorStop(0.6, 'rgba(255,199,62,0.38)');
+    grad.addColorStop(0.92, 'rgba(255,241,185,0.85)');
     grad.addColorStop(1, 'rgba(255,255,255,0.95)');
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -871,6 +916,16 @@ export class Renderer {
     ctx.ellipse(0, 0, reach * 0.42, reach * 0.24, 0, ang, a0, true);
     ctx.closePath();
     ctx.fill();
+    ctx.globalAlpha = 0.92 * fade;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const r = reach * (1.01 - i * 0.074);
+      ctx.strokeStyle = i === 1 ? '#ffb52e' : '#fffcde';
+      ctx.lineWidth = i === 0 ? 2.8 : 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r, r * 0.55, 0, a0 + (ang-a0) * (i === 0 ? 0.07 : i === 1 ? 0.42 : 0.24), ang);
+      ctx.stroke();
+    }
     ctx.restore();
     // rolling pin at the swing tip
     const tipX = px + dir * Math.cos(ang) * reach * 0.62;
@@ -1077,7 +1132,7 @@ export class Renderer {
     for (const p of run.pickups) if (p.alive && p.kind === 'chest' && !run.onScreen(p.x, p.y, -10)) targets.push({ x: p.x, y: p.y, c: '#ffd34d', big: false });
     // real ingredients: the biggest arrow on screen; it stays while the badge is in view but under the HUD's
     // top band, and then points at the badge from just below it
-    for (const p of run.pickups) if (p.alive && p.kind === 'ingredient' && (!run.onScreen(p.x, p.y, -10) || p.y - 31 < v.y0 + top)) targets.push({ x: p.x, y: p.y - 14, c: '#7cff8a', big: true, size: 16, gap: 17 });
+    for (const p of run.pickups) if (p.alive && p.kind === 'ingredient' && (!run.onScreen(p.x, p.y, -10) || p.y - 31 < v.y0 + top || p.y > v.y1 - bottom)) targets.push({ x: p.x, y: p.y - 14, c: '#7cff8a', big: true, size: 16, gap: 17 });
     for (const t of targets) {
       const a = Math.atan2(t.y - cy, t.x - cx);
       const ca = Math.cos(a), sa = Math.sin(a);

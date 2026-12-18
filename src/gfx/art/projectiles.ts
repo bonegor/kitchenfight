@@ -73,7 +73,7 @@ projectile('proj.olive_oro', 20, 18, (ctx) => olive(ctx, 5.1, { ink: 1.1, gold: 
 
 // --- Forchette --------------------------------------------------------------
 projectile('proj.forchetta', 32, 14, (ctx) => fork(ctx, 26, { ink: 1.05, tines: 4 }));
-projectile('proj.tridente', 46, 24, (ctx) => trident(ctx, 38, { ink: 1.25 }), {
+projectile('proj.tridente', 46, 28, (ctx) => trident(ctx, 38, { ink: 1.25 }), {
   glow: GOLD_GLOW, glowR: 2.8, glowA: 0.8, edge: '#fff6c8',
 });
 
@@ -141,7 +141,7 @@ projectile('proj.forma_oro', 62, 62, (ctx) => cheeseDisc(ctx, 26, { ink: 1.9, go
 });
 
 // --- Basilico ---------------------------------------------------------------
-projectile('proj.basilico', 22, 14, (ctx) => basilLeaf(ctx, 16, { ink: 1.0, stem: true }), {
+projectile('proj.basilico', 28, 14, (ctx) => basilLeaf(ctx, 16, { ink: 1.0, stem: true }), {
   under: (ctx) => {
     // little green swirl behind (homing leaf feels alive)
     swoosh(ctx, -1, 0, 6.5, Math.PI * 0.6, Math.PI * 1.4, 1.1, '#bff5a0', 0.55);

@@ -21,28 +21,63 @@ const TS = 128;
 const CHUNK = 768;
 
 // ---------------------------------------------------------------------------
-// Floor tiles — warm cream / charcoal ceramic checks with grout, wear, glaze
+// Glazed Campanian floor tiles with hand-painted corner flowers and sunbursts
 // ---------------------------------------------------------------------------
 
-const CREAM = '#d2c4aa';
-const CHAR = '#82766b';
-const GROUT = '#a69884';
+const CREAM = '#edd7ae';
+const CLAY = '#d7ae8f';
+const GROUT = '#a58169';
 const CHECK = 64;
 const TILE_VARIANTS = 6;
 
+/** Four adjacent corners form a flower. The pigment stops at the grout,
+ * and the second pass never quite matches the first, like a painted glaze. */
+function maiolica(c: Ctx, x: number, y: number, a: number, R: () => number) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(a);
+  c.globalAlpha = 0.72;
+  const blue = R() < 0.5 ? '#34748b' : '#336880';
+  c.fillStyle = blue;
+  c.beginPath();
+  c.moveTo(2, 1);
+  c.lineTo(24, 1);
+  c.quadraticCurveTo(13, 6, 12, 12);
+  c.quadraticCurveTo(5, 14, 1, 24);
+  c.lineTo(1, 2);
+  c.fill();
+  c.fillStyle = '#fff2cd';
+  c.beginPath();
+  c.moveTo(2, 2);
+  c.bezierCurveTo(15, 4, 17, 7, 9.5, 9.5);
+  c.bezierCurveTo(8, 15, 4, 16, 2, 2);
+  c.fill();
+  c.fillStyle = '#e28f35';
+  c.beginPath();
+  circlePath(c, 2.2, 2, 5);
+  c.fill();
+  line(c, [[3,3],[8,8]], 1.6, blue);
+  line(c, [[2,26],[8,17],[16,13],[25,2]], 1.6, blue, true, 0.68);
+  c.fillStyle = blue;
+  for (const [px,py] of [[5,27],[27,5],[16,17]]) {
+    c.beginPath(); ellipsePath(c, px, py, 1.4, 1.9, Math.PI / 4); c.fill();
+  }
+  c.restore();
+}
+
 function kitchenTile(ctx: Ctx, v: number) {
   const R = rng(9001 + v * 131);
-  const g = 2.2; // grout width
+  const g = 1.8; // grout width
   ctx.fillStyle = v === 4 ? shade(GROUT, 0.08) : GROUT;
   ctx.fillRect(0, 0, TS, TS);
   for (let j = 0; j < 2; j++) {
     for (let i = 0; i < 2; i++) {
       const dark = (i + j) % 2 === 1;
-      const base = dark ? CHAR : CREAM;
+      const base = dark ? CLAY : CREAM;
       const t = R();
       const c = dark
-        ? mix(base, t < 0.5 ? '#786c63' : '#8a7d71', R() * 0.7)
-        : mix(base, t < 0.5 ? '#cbbda2' : '#dbd0bb', R() * 0.8);
+        ? mix(base, t < 0.5 ? '#ce9b78' : '#e5c193', R() * 0.76)
+        : mix(base, t < 0.5 ? '#e5bfa2' : '#ffe9be', R() * 0.86);
       const x = i * CHECK + g / 2, y = j * CHECK + g / 2, w = CHECK - g;
       const build = (p: Ctx) => roundRectPath(p, x, y, w, w, 2.2);
       ctx.beginPath();
@@ -50,6 +85,16 @@ function kitchenTile(ctx: Ctx, v: number) {
       ctx.fillStyle = c;
       ctx.fill();
       clipped(ctx, build, () => {
+        // The large flower marks the centre of every other pair of tiles.
+        maiolica(ctx, CHECK, CHECK, (i ? (j ? 0 : -1) : (j ? 1 : 2)) * Math.PI / 2, R);
+        ctx.save();
+        ctx.translate(i ? TS : 0, j ? TS : 0);
+        ctx.scale(i ? -1 : 1, j ? -1 : 1);
+        ctx.fillStyle = '#b76436';
+        ctx.globalAlpha = 0.47;
+        ctx.beginPath(); ctx.arc(0,0,9,0,Math.PI / 2); ctx.lineTo(0,0); ctx.fill();
+        line(ctx,[[1,12],[8,9],[12,1]],1.3,'#9b5b3c',true,0.5);
+        ctx.restore();
         // glaze: soft pillow highlight from the upper-left + darker lower-right
         ctx.fillStyle = lgrad(ctx, x, y, x + w, y + w, [[0, rgba('#fff8ea', dark ? 0.08 : 0.2)], [0.45, rgba('#ffffff', 0)], [1, rgba('#2a1a10', dark ? 0.1 : 0.07)]]);
         ctx.fillRect(x, y, w, w);
@@ -94,9 +139,9 @@ function kitchenTile(ctx: Ctx, v: number) {
           line(ctx, [[x + 3, y + 12], [x + 16, y + 20], [x + 24, y + 18], [x + 36, y + 31], [x + 42, y + 30], [x + w - 1, y + 46]], 0.8, '#5a4e44', false, 0.6);
           line(ctx, [[x + 24, y + 18.6], [x + 26, y + 26]], 0.6, '#5a4e44', false, 0.5);
         }
-        // grime toward edges on worn tiles
+        // tea-coloured glaze pooling along the edges
         if (v === 4) {
-          ctx.strokeStyle = rgba('#3a2a1a', 0.14);
+          ctx.strokeStyle = rgba('#8b441d', 0.08);
           ctx.lineWidth = 5;
           ctx.strokeRect(x, y, w, w);
         }
@@ -527,7 +572,7 @@ defineSprite({ id: 'prop.kitchen.stove', w: 164, h: 150, ax: 82, ay: 128, frames
 
 defineSprite({
   id: 'prop.kitchen.sink',
-  w: 144, h: 160, ax: 72, ay: 128,
+  w: 144, h: 163, ax: 72, ay: 131,
   draw: (ctx) => {
     const w = 130;
     counterBody(ctx, w, 'doors', 51);
@@ -815,7 +860,7 @@ function rgrad2(ctx: Ctx, x: number, y: number, r: number, stops: [number, strin
   return g;
 }
 
-defineSprite({ id: 'prop.kitchen.oven', w: 212, h: 290, ax: 100, ay: 282, frames: 3, draw: ovenDraw });
+defineSprite({ id: 'prop.kitchen.oven', w: 212, h: 293, ax: 100, ay: 282, frames: 3, draw: ovenDraw });
 
 defineSprite({
   id: 'prop.kitchen.woodpile',
@@ -935,8 +980,8 @@ function shelfDraw(ctx: Ctx, variant: number) {
   }
 }
 
-defineSprite({ id: 'prop.kitchen.shelf', w: 150, h: 186, ax: 74, ay: 172, draw: (ctx) => shelfDraw(ctx, 0) });
-defineSprite({ id: 'prop.kitchen.shelf_b', w: 156, h: 186, ax: 74, ay: 172, draw: (ctx) => shelfDraw(ctx, 1) });
+defineSprite({ id: 'prop.kitchen.shelf', w: 150, h: 191, ax: 74, ay: 177, draw: (ctx) => shelfDraw(ctx, 0) });
+defineSprite({ id: 'prop.kitchen.shelf_b', w: 156, h: 191, ax: 74, ay: 177, draw: (ctx) => shelfDraw(ctx, 1) });
 
 // ---------------------------------------------------------------------------
 // Breakables: flour sacks, olive-oil tins (+ common tomato crates)
@@ -1050,7 +1095,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.kitchen.parmigiano',
-  w: 70, h: 66, ax: 34, ay: 58,
+  w: 70, h: 70, ax: 34, ay: 62,
   draw: (ctx) => {
     ao(ctx, 3, -9, 32, 11, 0.5);
     for (let i = 0; i < 3; i++) {
@@ -1174,7 +1219,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.kitchen.chillies',
-  w: 36, h: 118, ax: 18, ay: 250,
+  w: 36, h: 123, ax: 18, ay: 250,
   draw: (ctx) => {
     const top = -250;
     line(ctx, [[0, top], [0, top + 108]], 1.2, '#8a7a50');
@@ -1459,7 +1504,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.kitchen.basket',
-  w: 62, h: 56, ax: 30, ay: 48,
+  w: 62, h: 63, ax: 30, ay: 55,
   draw: (ctx) => {
     ao(ctx, 3, -5, 28, 9, 0.5);
     const body = (p: Ctx) => { p.moveTo(-23, -26); p.lineTo(23, -26); p.lineTo(18, -1); p.quadraticCurveTo(0, 3, -18, -1); p.closePath(); };
@@ -1511,7 +1556,7 @@ defineSprite({
 
 defineSprite({
   id: 'prop.kitchen.bucket',
-  w: 60, h: 96, ax: 26, ay: 88,
+  w: 60, h: 99, ax: 26, ay: 91,
   draw: (ctx) => {
     ao(ctx, 3, -4, 22, 8, 0.45);
     // mop handle leaning
@@ -1596,7 +1641,7 @@ function jarTop(ctx: Ctx, x: number, y: number) {
 
 defineSprite({
   id: 'prop.kitchen.cart',
-  w: 96, h: 88, ax: 46, ay: 80,
+  w: 96, h: 98, ax: 46, ay: 90,
   draw: (ctx) => {
     ao(ctx, 3, -10, 42, 13, 0.45);
     const W = 78, CD = 30;
@@ -1644,13 +1689,19 @@ defineSprite({
 /** Window light falling on the floor (four panes), floor layer. */
 defineSprite({
   id: 'prop.kitchen.sunpatch',
-  w: 260, h: 200, ax: 130, ay: 100,
+  w: 480, h: 318, ax: 240, ay: 159,
   draw: (ctx) => {
-    const sk = 0.55; // skew of the light shaft
+    const sk = 0.62; // skew of the light shaft
     ctx.save();
     ctx.transform(1, 0, sk, 1, 0, 0);
-    for (const [px, py] of [[-62, -70], [4, -70], [-62, 4], [4, 4]] as const) {
-      softShape(ctx, (p) => roundRectPath(p, px - 30, py, 58, 66, 4), 9, 'rgba(255,238,196,0.3)');
+    // Each arch casts a cross of shadow in the sun, with a much softer penumbra.
+    softShape(ctx, (p) => roundRectPath(p, -124, -119, 248, 238, [99,99,4,4]), 26, 'rgba(255,215,132,0.21)');
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side, 1);
+      softShape(ctx, (p) => roundRectPath(p, 5, -12, 106, 130, 4), 5, 'rgba(255,249,195,0.41)');
+      softShape(ctx, (p) => roundRectPath(p, 5, -114, 106, 91, [5,86,4,4]), 5, 'rgba(255,248,213,0.47)');
+      ctx.restore();
     }
     ctx.restore();
   },
@@ -1887,5 +1938,5 @@ registerStageEnv({
   tile: (tx, ty) => `tile.kitchen.${pickWeighted(hash2(tx, ty, 17), TILE_W)}`,
   chunkSize: CHUNK,
   populate: populateKitchen,
-  ambient: { tint: '#fff1dc', darkness: 0, darkColor: '#2a1a12', vignette: 0.28, particles: 'flour' },
+  ambient: { tint: '#fff3da', darkness: 0, darkColor: '#2a1a12', vignette: 0.28, particles: 'flour' },
 });

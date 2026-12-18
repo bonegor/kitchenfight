@@ -19,6 +19,7 @@ const ORIGIN: Record<string, string> = {
   diavola: 'All over Italy',
   cannoli: 'Sicily',
   panettone: 'Milan, Lombardy',
+  tiramisu: 'Treviso, Veneto',
   foodcourt: 'The food court',
 };
 
@@ -41,6 +42,7 @@ const SHORT_DISH: Record<string, string> = {
   diavola: 'Diavola',
   cannoli: 'Cannoli',
   panettone: 'Panettone',
+  tiramisu: 'Tiramisù',
   foodcourt: 'Menù degli Orrori',
 };
 
@@ -56,6 +58,7 @@ export const COURSE_EN: Record<Course, string> = {
   'Dal Sud e dal Mare': 'From the South and the sea',
   'I Dolci': 'The desserts',
   'Il Gran Finale': 'The grand finale',
+  'Fuori menù': 'Bonus challenge',
 };
 
 /** "https://www.dissapore.com/…" → "dissapore.com" (shown next to a source link). */

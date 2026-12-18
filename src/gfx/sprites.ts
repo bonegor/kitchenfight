@@ -42,12 +42,16 @@ export interface Sprite {
 
 const specs = new Map<string, SpriteSpec>();
 const cache = new Map<string, Sprite>();
+// The menu uses frame zero. Avoid painting an entire animation strip to
+// show a single recipe thumbnail, then reuse that canvas when its dish loads.
+const stills = new Map<string, HTMLCanvasElement>();
 const tintCache = new Map<string, HTMLCanvasElement>();
 
 export function defineSprite(spec: SpriteSpec): void {
   if (specs.has(spec.id)) console.warn('[sprites] duplicate sprite id', spec.id);
   specs.set(spec.id, spec);
   cache.delete(spec.id);
+  stills.delete(spec.id);
 }
 
 export function hasSprite(id: string): boolean {
@@ -78,6 +82,21 @@ function renderFrame(spec: SpriteSpec, frame: number, res: number): HTMLCanvasEl
   ctx.translate(spec.ax ?? spec.w / 2, spec.ay ?? spec.h / 2);
   try {
     spec.draw(ctx, frame);
+    // Warm cut-paper edges separate actors from patterned tile and deep
+    // shadow. Baked once at sprite resolution, never filtered per frame.
+    const hero = spec.id.startsWith('chef.');
+    const boss = spec.id.startsWith('boss.');
+    if (hero || boss || spec.id.startsWith('enemy.')) {
+      const rim = silhouette(c, hero ? '#fff1be' : '#fff5db');
+      ctx.resetTransform();
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.globalAlpha = hero ? 0.94 : boss ? 0.56 : 0.63;
+      const radius = res * (hero ? 1.8 : boss ? 1.25 : 0.85);
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        ctx.drawImage(rim, Math.cos(a) * radius, Math.sin(a) * radius);
+      }
+    }
   } catch (e) {
     console.error('[sprites] draw failed for', spec.id, e);
     ctx.fillStyle = '#ff00ff';
@@ -121,7 +140,9 @@ export function getSprite(id: string): Sprite {
   const res = spec.res ?? RES;
   const n = Math.max(1, spec.frames ?? 1);
   const frames: HTMLCanvasElement[] = [];
-  for (let i = 0; i < n; i++) frames.push(renderFrame(spec, i, res));
+  frames.push(stills.get(id) ?? renderFrame(spec, 0, res));
+  stills.delete(id);
+  for (let i = 1; i < n; i++) frames.push(renderFrame(spec, i, res));
   s = {
     id,
     w: spec.w,
@@ -178,9 +199,51 @@ export function getTintedSparingGreen(id: string, color: string, frame = 0): HTM
   return c;
 }
 
+function frameCanvas(id: string, frame: number): HTMLCanvasElement {
+  const spec = specs.get(id);
+  if (!spec || frame !== 0 || cache.has(id)) {
+    const s = getSprite(id);
+    return s.frames[frame % s.frames.length];
+  }
+  let still = stills.get(id);
+  if (!still) {
+    still = renderFrame(spec, 0, spec.res ?? RES);
+    stills.set(id, still);
+  }
+  return still;
+}
+
+/**
+ * Give idle menu time to the dishes index and likely first run. Stop the
+ * moment play is requested. The foreground loader reuses any work done.
+ */
+export function warmInMenu(icons: Iterable<string>, prefixes: string[]): () => void {
+  const queue: (() => void)[] = [];
+  for (const id of new Set(icons)) {
+    if (specs.has(id)) queue.push(() => { if (id.startsWith('enemy.')) spriteIconURL(id); else spriteURL(id); });
+  }
+  for (const id of specs.keys()) {
+    if (!cache.has(id) && prefixes.some(p => id.startsWith(p))) queue.push(() => { getSprite(id); });
+  }
+  let active = true;
+  let index = 0;
+  const schedule = () => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(work, { timeout: 250 });
+    else setTimeout(work, 24);
+  };
+  function work(deadline?: IdleDeadline) {
+    if (!active || index >= queue.length) return;
+    const until = performance.now() + Math.min(5, deadline?.timeRemaining() ?? 5);
+    do queue[index++](); while (index < queue.length && performance.now() < until);
+    if (index < queue.length) schedule();
+  }
+  schedule();
+  return () => { active = false; };
+}
+
 /** Render all (or some) sprites up-front, yielding to the browser between batches. */
 export async function prerenderAll(prefixes: string[] | null, onProgress?: (p: number) => void): Promise<void> {
-  const ids = [...specs.keys()].filter((id) => !prefixes || prefixes.some((p) => id.startsWith(p)));
+  const ids = [...specs.keys()].filter((id) => !cache.has(id) && (!prefixes || prefixes.some((p) => id.startsWith(p))));
   let i = 0;
   let last = performance.now();
   for (const id of ids) {
@@ -261,8 +324,7 @@ export function spriteURL(id: string, frame = 0, pad = 0): string {
   const key = id + '#' + frame + '#' + pad;
   let u = urlCache.get(key);
   if (u) return u;
-  const s = getSprite(id);
-  const src = s.frames[frame % s.frames.length];
+  const src = frameCanvas(id, frame);
   if (pad) {
     const c = makeCanvas(src.width + pad * 2, src.height + pad * 2);
     c.getContext('2d')!.drawImage(src, pad, pad);
@@ -283,8 +345,7 @@ export function spriteIconURL(id: string, frame = 0): string {
   const key = id + '#' + frame + '#trim';
   let u = urlCache.get(key);
   if (u) return u;
-  const s = getSprite(id);
-  const src = s.frames[frame % s.frames.length];
+  const src = frameCanvas(id, frame);
   const w = src.width, h = src.height;
   const data = src.getContext('2d')?.getImageData(0, 0, w, h).data;
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
