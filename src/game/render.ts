@@ -370,6 +370,7 @@ export class Renderer {
         const radius = e.contactRange(pl.r);
         this.warningRing(e.ax, e.ay, radius, radius, 1 - e.timer / e.aux, paused);
       }
+      if (e.def.behavior === 'burster') this.burstDirections(e, paused);
       if (e.def.behavior === 'charger') this.chargeLane(e, paused);
       if (e.def.behavior === 'kamikaze') {
         const k = clamp(1 - e.timer / (e.def.params?.fuse ?? 0.8), 0, 1);
@@ -547,6 +548,7 @@ export class Renderer {
    * arc and inner fill travel the distance remaining on the actual timer. */
   private warningRing(x: number, y: number, radiusX: number, radiusY: number, elapsed: number, paused = false) {
     const c = this.ctx;
+    this.protect(x, y, radiusX + 2, radiusY + 2, radiusY + 2, -Infinity);
     c.beginPath();
     c.ellipse(x, y, radiusX, radiusY, 0, 0, TAU);
     c.strokeStyle = paused ? '#264756' : 'rgba(80,10,26,0.84)';
@@ -570,6 +572,38 @@ export class Renderer {
     c.fill();
   }
 
+  /** An arrow for each spore, sauce drop or sprinkle about to fly. */
+  private burstDirections(e: Enemy, paused: boolean) {
+    const c = this.ctx;
+    const k = clamp(1 - e.timer / e.aux, 0, 1);
+    const reach = 2 * e.r + 10 + k * 11;
+    const length = 6 + k * 5;
+    this.protect(e.x, e.y - e.z - e.r * .5, reach, reach, reach, -Infinity);
+    c.save();
+    c.translate(e.x, e.y - e.z - e.r * .5);
+    c.beginPath();
+    for (let i = 0; i < (e.def.params?.count ?? 8); i++) {
+      const a = e.burstAngle(i);
+      const u = Math.cos(a), v = Math.sin(a);
+      const x = u * (reach - length), y = v * (reach - length);
+      c.moveTo(u * reach, v * reach);
+      c.lineTo(x - v * 4.7, y + u * 4.7);
+      c.lineTo(x + u * 2.4, y + v * 2.4);
+      c.lineTo(x + v * 4.7, y - u * 4.7);
+      c.closePath();
+    }
+    c.lineJoin = 'round';
+    c.lineWidth = 4;
+    c.strokeStyle = paused ? '#123548' : '#611323';
+    c.stroke();
+    c.lineWidth = 1.65;
+    c.strokeStyle = paused ? '#c1f7ff' : '#fff3d4';
+    c.stroke();
+    c.fillStyle = paused ? '#4dcbee' : k > .65 ? '#ff4427' : '#ffa52c';
+    c.fill();
+    c.restore();
+  }
+
   /** A locked direction with a visible end. Chevrons count down on the
    * attack clock, so this is readable without colour, sound or flashing. */
   private chargeLane(e: Enemy, paused: boolean) {
@@ -578,6 +612,9 @@ export class Renderer {
     const track = (p?.dash ?? 400) * (p?.dashTime ?? 0.4);
     const half = e.r * 0.85;
     const len = track + half;
+    // A diagonal lane should only fade furniture on the route itself.
+    const spacing = Math.max(12, half * 1.65);
+    for (let d = 0; d < len; d += spacing) this.protect(e.x + e.ax*d, e.y + e.ay*d, half, half, half, -Infinity);
     const k = clamp(1 - e.timer / (p?.windup ?? 0.5), 0, 1);
     c.save();
     c.translate(e.x, e.y);
@@ -646,7 +683,7 @@ export class Renderer {
       sid = sid + '.attack';
       frame = e.telegraph > 0 ? 0 : 1;
     }
-    const throwing = (def.behavior === 'ranged' || def.behavior === 'lobber') && (e.telegraph > 0 || e.attackPose > 0);
+    const throwing = (def.behavior === 'ranged' || def.behavior === 'lobber' || def.behavior === 'burster') && (e.telegraph > 0 || e.attackPose > 0);
     if (throwing) {
       sid += '.attack';
       frame = e.telegraph > 0 ? (e.telegraph > e.aux * 0.46 ? 0 : 1) : 2;

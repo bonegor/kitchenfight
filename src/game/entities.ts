@@ -68,6 +68,12 @@ export class Enemy {
   slowDebt = 0;
   leapT = 0; // remaining flight time
   leapDur = 0; // total flight time, excluding the crouch
+  /** Preview and fire the same radial pattern. Each volley rotates by
+   * 0.4 radians, so the gap from the previous volley is no longer safe. */
+  burstAngle(index: number) {
+    return this.bossT + .4 + index * (2 * Math.PI / (this.def.params?.count ?? 8));
+  }
+
   /** A regular jumper has committed to a landing at (ax, ay). */
   get pouncing() { return this.state === 1 && this.def.behavior === 'leaper'; }
   /** Distance between the two centres that counts as a touch. */

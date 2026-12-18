@@ -459,7 +459,7 @@ function coppola(ctx: Ctx, x: number, y: number, tilt: number) {
   });
 }
 
-function drawFunghi(ctx: Ctx, f: number) {
+function drawFunghi(ctx: Ctx, f: number, pose: ThrowPose) {
   const { ph, s } = cyc(f);
   // drifting spore puffs behind: each fades in, rises a little and fades out (no snap at the loop)
   const puff = (bx: number, by: number, i: number, off: number, r0: number) => {
@@ -507,8 +507,24 @@ function drawFunghi(ctx: Ctx, f: number) {
   line(ctx, [[-13.0, 5.4], [-11.6, 4.6], [-10.0, 5.3]], 0.9, INK, true);
 
   // the boss (middle)
-  mushroom(ctx, -0.6, -13.6 + bob, 12.4, 8.0, 13.0, 7.6, 0.04 + s * 0.03, 11, 2.4);
-  coppola(ctx, -0.4, -19.6 + bob, -0.1 + s * 0.03);
+  // The middle mushroom inhales. Its cap fills with spores, and the
+  // little cap on top lifts free when the pressure is released.
+  const swell = [0,1.8,3.8,-1][pose];
+  const cap = -13.6 + bob - swell * .65;
+  mushroom(ctx, -.6, cap, 12.4+swell, 8+swell*.68, 13+swell, 7.6, .04+s*.03, 11, 2.4);
+  const brim = cap - 6 - swell * .7 - (pose === 3 ? 10.1 : 0);
+  coppola(ctx, -.4 + (pose === 3 ? -3.4 : 0), brim, pose === 3 ? -.55 : -.1+s*.03);
+  if (pose) {
+    for (let i=0; i<7; i++) {
+      const a = i * Math.PI / 6;
+      const x = -.6+(13.5+swell+(pose === 3 ? 7 : 0))*Math.cos(a);
+      const y = cap - Math.sin(a)*(9+swell+(pose === 3 ? 5 : 0));
+      if (i===3 && pose!==3) continue;
+      const r = (pose === 2 ? 2.36 : 1.55) - (i%2)*.5;
+      ball(ctx, x, y, r, '#ffe872', '#a97a15', .96, .8);
+      if (pose===3) line(ctx, [[x*.77, y+1.6],[x*.86,y+.5]],.91,'#fffaaf');
+    }
+  }
   // face on the stem: heavy-lidded don
   const fy = -5.8 + bob * 0.5;
   eye(ctx, -3.6, fy, 2.6, { look: [0.45, 0.15], lid: 'half', pupil: 0.62 });
@@ -522,7 +538,9 @@ function drawFunghi(ctx: Ctx, f: number) {
     c.quadraticCurveTo(-0.2, fy + 3.5, -4.0, fy + 4.0);
     c.closePath();
   }, { fill: '#3a2418', ink: 0.7, shadow: 'none' });
-  line(ctx, [[-3.0, fy + 6.6], [0.0, fy + 5.2], [3.0, fy + 6.4]], 1.15, INK, true);
+  if (pose === 3) shape(ctx, c => ellipsePath(c, .3, fy+6.4, 2.46, 1.86),
+    { fill: '#8f2f28', ink: 1.14, shadow: 'none' });
+  else line(ctx, [[-3.0, fy + 6.6], [0.0, fy + 5.2], [3.0, fy + 6.4]], 1.15, INK, true);
   line(ctx, [[-5.4, fy + 4.6], [-4.6, fy + 7.0]], 0.6, STEM_SH, true, 0.9);
   line(ctx, [[5.2, fy + 4.4], [4.6, fy + 6.8]], 0.6, STEM_SH, true, 0.9);
 
@@ -541,7 +559,7 @@ function drawFunghi(ctx: Ctx, f: number) {
   puff(9.0, -24, 2, 0.17, 1.1);
 }
 
-enemySprite('funghi', 46, 50, 34, drawFunghi);
+thrower('funghi', 46, 50, 34, drawFunghi);
 
 // ===========================================================================
 // 3. PROSCIUTTO IMPOSTORE — r14. Plain cooked ham pretending to be guanciale:

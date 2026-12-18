@@ -376,9 +376,9 @@ function fillingEnd(ctx: Ctx, cx: number, cy: number, r: number, col: string, di
   });
 }
 
-function drawFluo(ctx: Ctx, f: number) {
+function drawFluo(ctx: Ctx, f: number, pose: ThrowPose) {
   const ph = (f / 4) * TAU;
-  const tilt = -0.18 + Math.sin(ph) * 0.06;
+  const tilt = pose ? [0,.24,.05,-.42][pose] : -0.18 + Math.sin(ph) * 0.06;
   // the neon glow pulses
   softGlow(ctx, -12, -8, 14 + Math.sin(ph) * 1.5, NEON_PINK, 0.38);
   softGlow(ctx, 13, -10, 14 + Math.cos(ph) * 1.5, NEON_CYAN, 0.38);
@@ -387,12 +387,25 @@ function drawFluo(ctx: Ctx, f: number) {
   ctx.save();
   ctx.translate(0, -9);
   ctx.rotate(tilt);
-  fillingEnd(ctx, -13.5, 0, 7.6, NEON_PINK, -1, 41 + f);
-  fillingEnd(ctx, 13.5, 0, 7.6, NEON_CYAN, 1, 51 + f);
+  const filling = [7.6, 9.2, 11.6, 5.7][pose];
+  fillingEnd(ctx, -13.5, 0, filling, NEON_PINK, -1, 41 + f);
+  fillingEnd(ctx, 13.5, 0, filling, NEON_CYAN, 1, 51 + f);
+  if (pose) {
+    // Stretch the two fillings like taffy until they burst into sprinkles.
+    for (const dir of [-1,1]) {
+      const col = dir < 0 ? NEON_PINK : NEON_CYAN;
+      for (let i=-1; i<=1; i++) {
+        const x = dir * ([0,22.2,24.3,30][pose] - Math.abs(i)*2.65);
+        const y = i*(pose===3 ? 10.1 : 6.2);
+        inkLine(ctx, [[x, y],[x+dir*(pose===3?4.7:2.1), y+i*2.7]], pose===2 ? 3.5 : 2.14, col, false, .82);
+        if (pose===3) twinkle(ctx, x-dir*2, y+2.4, 2.45, '#fff3a7', 1);
+      }
+    }
+  }
   shell(ctx, 28, 7.8, 61);
   // face on the shell: a flashy tourist-trap grin
   eyePair(ctx, 1.6, -1.6, 2.6, { sp: 7.4, look: [0.3, 0.2], lidL: 'none', lidR: 'none', near: 1.08, brow: -0.2, browDy: 1.6, browTh: 1.2 });
-  mouth(ctx, 2.2, 3.6, 7, 'grin', { teeth: true, open: 0.8 });
+  mouth(ctx, 2.2, 3.6, 7, pose === 2 ? 'snarl' : 'grin', { teeth: true, open: pose ? 1.52 : .8 });
   ctx.restore();
   // sparkles of artificial colour
   const tw: Pt[] = [[-20, -21], [21, -23], [-2, -24], [16, 0]];
@@ -401,10 +414,10 @@ function drawFluo(ctx: Ctx, f: number) {
     twinkle(ctx, x, y, i === 0 ? 2.6 : 1.8, i % 2 ? '#bff8ff' : '#ffd0ef', 0.95);
   }
   // near arm: thumbs up ("authentic!")
-  hoseArm(ctx, 7, -3, 13, 4 + Math.cos(ph), { bend: 0.3, thick: 1.8, handR: 2.3 });
+  hoseArm(ctx, 7, -3, pose ? [0,8,7.6,16][pose] : 13, pose ? [0,3,-2,7][pose] : 4 + Math.cos(ph), { bend: 0.3, thick: 1.8, handR: 2.3 });
 }
 
-enemy('fluo', 56, 46, 28, drawFluo);
+thrower('fluo', 56, 46, 28, drawFluo);
 
 // ===========================================================================
 // 4. CANNOLO AMMUDDATO — r15, hopper. The soggy pre-filled cannolo, sagging in an arch.

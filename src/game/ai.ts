@@ -439,14 +439,13 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
       else if (t.d < min) steer(e, -t.dx * e.speed, -t.dy * e.speed, dt);
       else steer(e, -t.dy * e.speed * 0.4, t.dx * e.speed * 0.4, dt, 3);
       e.z = 8 + Math.sin(run.time * 3 + e.id) * 3;
-      e.aux += dt * 6;
-      e.timer -= dt;
-      if (e.timer <= 0 && run.onScreen(e.x, e.y, -20)) {
+      if (readyToThrow(run, e, dt, true, .43)) {
         e.timer = P.cd ?? 3;
-        const n = P.count ?? 8;
-        e.bossT = (e.bossT + 0.4) % TAU;
-        for (let i = 0; i < n; i++) shoot(run, e, e.bossT + (i / n) * TAU, P.shotSpeed ?? 150, P.shot ?? 'proj.e_ketchup', e.damage * SHOT_DMG.burster!);
-        e.attackPose = 0.3;
+        for (let i = 0; i < (P.count ?? 8); i++) {
+          const s = shoot(run, e, e.burstAngle(i), P.shotSpeed ?? 150, P.shot ?? 'proj.e_ketchup', e.damage * SHOT_DMG.burster!);
+          s.y -= e.z;
+        }
+        e.bossT = (e.bossT + .4) % TAU;
         run.sfx('enemy_shoot', { volume: 0.35, pitch: 1.2 }, e.x);
       }
       break;

@@ -332,10 +332,10 @@ const res = await page.evaluate(async () => {
     fx.number(44, 44, 4, false, 0);
     if (fx.texts.at(-1).text !== '−4') problems.push('Personal damage lost in a crowd');
   }
-  // Both types of shooter have to face the chef during the wind-up,
+  // All three types of shooter face the chef during the wind-up,
   // even when moving away. An off-screen cooldown cannot skip the tell.
   for (const def of Object.values(ENEMIES)) {
-    if (!['ranged', 'lobber'].includes(def.behavior)) continue;
+    if (!['ranged', 'lobber', 'burster'].includes(def.behavior)) continue;
     need.add(def.sprite + '.attack');
     if (S.getSprite(def.sprite + '.attack').frames.length !== 3) problems.push(def.id + ': missing throw poses');
     for (const side of [-1, 1]) {
@@ -359,12 +359,21 @@ const res = await page.evaluate(async () => {
       if (e.telegraph || r.shots.length) problems.push(def.id + ': fired outside the frame');
       r.view.x0 = x - 500;
       r.view.x1 = x + 500;
+      const angles = Array.from({length: def.params.count ?? 1}, (_,i) => e.burstAngle(i));
       for (let i=0;i<45 && !r.shots.length;i++) {
         r.updateEnemies(1/60);
         if (!i && e.telegraph !== wind) problems.push(def.id + ': did not re-arm');
       }
       if (e.telegraph || !e.attackPose || r.shots.length !== (def.params.count ?? 1)) problems.push(def.id + ': wrong release');
-      for (const s of r.shots) {
+      for (const [i,s] of r.shots.entries()) {
+        if (def.behavior === 'burster') {
+          const dx = Math.cos(angles[i]), dy = Math.sin(angles[i]);
+          const error = Math.hypot(s.vx - dx*def.params.shotSpeed, s.vy - dy*def.params.shotSpeed);
+          const origin = Math.hypot(s.x - e.x - dx*e.r*.6, s.y - e.y + e.z + e.r*.5 - dy*e.r*.6);
+          if (error + origin > 1e-5 || angles[i] === e.burstAngle(i))
+            problems.push(def.id + ': shot did not follow its arrow or pattern did not rotate');
+          continue;
+        }
         const [mx,my] = def.params.muzzle;
         if (s.x !== e.x - side*mx*e.scale || s.y !== e.y + my*e.scale || s.vx*side >= 0)
           problems.push(def.id + ': wrong shot origin or direction');

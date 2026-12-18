@@ -1,6 +1,7 @@
 /**
  * ENEMIES B — pizza crimes: Fetta Hawaiana, Margherita Macchiata.
  */
+import { thrower, type ThrowPose } from './throws';
 import {
   Ctx, Pt, shape, group, line, inkLine, ellipsePath, circlePath, smoothPath, blobPath, speckle, glint,
   legs, eye, mouth, shade, rng,
@@ -176,7 +177,7 @@ const KETCHUP_SH = '#b30f2c';
 const UFO = '#a3adc2';
 const UFO_SH = '#626d86';
 
-function drawMacchiata(ctx: Ctx, f: number) {
+function drawMacchiata(ctx: Ctx, f: number, pose: ThrowPose) {
   const cx = 0, cy = -4.4;
   const RX = 17.4, RY = 11.2;
   const spin = (f / 4) * (Math.PI / 2); // 4-fold toppings (2-fold ketchup turns at 2×) → seamless loop
@@ -203,8 +204,8 @@ function drawMacchiata(ctx: Ctx, f: number) {
     const sn = Math.sin(a);
     if (sn < 0.12) continue;
     const x = cx + Math.cos(a) * (RX - 2.6), y = cy + 6.2 + sn * (RY - 3.4);
-    const lit = (i + f) % 4 === 0;
-    const col = i % 2 ? '#ffe45c' : '#7ff3ff';
+    const lit = pose ? pose === 2 || (pose === 1 && i % 2 === 0) : (i + f) % 4 === 0;
+    const col = pose ? pose === 3 ? '#374764' : '#ff5529' : i % 2 ? '#ffe45c' : '#7ff3ff';
     if (lit) {
       ctx.save();
       ctx.globalAlpha = 0.55;
@@ -278,6 +279,32 @@ function drawMacchiata(ctx: Ctx, f: number) {
     shape(ctx, (c) => blobPath(c, x, y, 1.3, 0.9, 0.3, 7, k + 3), { fill: KETCHUP, ink: 0.55, shadow: KETCHUP_SH, shadowOffset: [-0.3, -0.3] });
   }
 
+  // Three pressure settings. Ketchup wells up around the outer crust,
+  // then leaves the taps open and the lights dark for the recoil.
+  if (pose) {
+    for (let i=0; i<8; i++) {
+      const a = i * Math.PI / 4;
+      const x = 16.4 * Math.cos(a), y = cy + 10 * Math.sin(a);
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(a);
+      inkLine(ctx, [[.8,0],[4,0]], 2.3, '#92bfda', false, .94);
+      shape(ctx, c => ellipsePath(c, 4.2,0,1.3,2.4),
+        { fill: '#3e546b', shadow: 'none', ink: .95 });
+      if (pose < 3) {
+        const r = pose === 2 ? 3.2 : 1.94;
+        shape(ctx, c => circlePath(c, 4.3+r*.6, 0, r),
+          { fill: '#fb2424', shadow: '#a6081b', ink: 1.05, shadowOffset: [-1.4,-1.12],
+            gloss:[{x:4.7,y:-r*.32,rx:r*.36,ry:r*.24,alpha:1}] });
+      } else {
+        for (const dir of [-1,1]) {
+          line(ctx, [[6,dir*.4],[8.8,dir*1.35]],.95,'#fff6b8');
+          glint(ctx,9.3,dir*1.45,.64,.64);
+        }
+      }
+      ctx.restore();
+    }
+  }
   // central melted-mozzarella pool carrying the face (stays upright)
   const pool = (c: Ctx) => {
     const pts: Pt[] = [];
@@ -297,11 +324,12 @@ function drawMacchiata(ctx: Ctx, f: number) {
   inkLine(ctx, [[cx + 1.6, cy - 5.6], [cx + 7.6, cy - 7.6]], 1.3, KETCHUP, false, 0.6);
   const zz: Pt[] = [];
   for (let i = 0; i <= 7; i++) zz.push([cx - 4.2 + i * 1.35, cy + 2.4 + (i % 2 ? 1.3 : -0.2) + (i === 0 || i === 7 ? -0.9 : 0)]);
-  inkLine(ctx, zz, 1.35, KETCHUP, false, 0.6);
+  if (pose === 2) mouth(ctx, cx+.5, cy+2.6, 8.6, 'snarl', { teeth: true, open: 1.46 });
+  else inkLine(ctx, zz, 1.35, KETCHUP, false, 0.6);
   glint(ctx, cx - 4.6, cy - 6.4, 0.5, 0.25, 0.3, 0.9);
   // a drip of ketchup running off the snarl
   shape(ctx, (c) => dripPath(c, cx + 4.6, cy + 3.2, 1, 2.2 + (f % 2) * 0.6), { fill: KETCHUP, ink: 0.55, shadow: 'none' });
 }
 
-enemySprite('macchiata', 46, 42, 24, drawMacchiata);
+thrower('macchiata', 46, 42, 24, drawMacchiata);
 
