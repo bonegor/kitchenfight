@@ -706,6 +706,23 @@ export class Run {
     }
   }
 
+  /** Delay speech until the roar has had its moment. Fast kills can
+   * recycle this actor or push it into the next phase before the reply. */
+  bossLine(e: Enemy, text: string) {
+    const { id, bossPhase } = e;
+    const current = () => e.id === id && e.bossPhase === bossPhase && this.leadBoss === e;
+    this.fx.bubble(e, text, -e.r * 2.45, bossPhase ? '#ffd0c8' : '#ffe1d6', bossPhase ? 2.3 : 2.7, true, true);
+    if (!current()) return;
+    if (!bossPhase) this.sfx('boss_roar');
+    else if (this.time - e.born > 4.9) this.sfx('boss_roar', { volume: 0.82, pitch: 1.14 }, e.x);
+    this.schedule(bossPhase ? 0.75 : 1.2, () => {
+      if (current() && !this.muted) audio.voice(text, 'boss', e.def.id);
+    });
+    if (!bossPhase) this.schedule(3.4, () => {
+      if (current()) this.say(this.char.lines.retort, true, '#ffd0c8');
+    });
+  }
+
   private sayT = 0;
   /** Chef exclamation: speech bubble + voice babble (rate limited). */
   say(lines: string[], force = false, color = '#fff3d6') {

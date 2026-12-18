@@ -93,6 +93,29 @@ export const ENCOUNTERS: Record<string, Record<string, Encounter>> = {
   },
 };
 
+/** Half health. The corresponding change in costume is visible with speech off. */
+export const SECOND_ACT: Record<string, string> = {
+  b_scatolone: 'Salta il coperchio!',
+  b_microonde: 'Altri sette secondi!',
+  b_ketchup: 'Il mio cilindro!',
+  b_influencer: 'Il mio schermo!',
+  b_alfredo: 'Giù le mani dalla corona!',
+  b_panna: 'È scoppiato il cartone!',
+  b_aglio: 'Via la buccia!',
+  b_burro: 'Mi sciolgo!',
+  b_deepdish: 'Ancora più formaggio!',
+  b_ananas: 'Secondo round!',
+  b_grattugiato: 'Nevica formaggio!',
+  b_campanile: 'È già mezzogiorno?!',
+  b_pepperoni: 'Ancora un giro!',
+  b_bolognese: 'Mi sto sfilacciando!',
+  b_frullatore: 'A tutta lama!',
+  b_cannolo: 'Troppa pressione!',
+  b_panettone: 'Addio, fiocco!',
+  b_inzuppone: 'Doppio espresso!',
+  b_fusione: 'Tutto insieme!',
+};
+
 /** A single readable tactic for the pause screen. */
 export const BOSS_TACTICS: Record<string, string> = {
   b_scatolone: 'Sidestep the can. Its dashed lane can turn.',

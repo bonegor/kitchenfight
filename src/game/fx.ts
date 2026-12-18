@@ -36,7 +36,7 @@ export interface FloatText {
 }
 
 export interface Bubble {
-  text: string; life: number; max: number; target: { x: number; y: number; z?: number; id?: number }; speaker?: number; oy: number; color: string; big: boolean;
+  text: string; life: number; max: number; target: { x: number; y: number; z?: number; id?: number }; speaker?: number; oy: number; color: string; big: boolean; spoken: boolean;
 }
 
 const MAX_PARTICLES = 900;
@@ -226,11 +226,13 @@ export class FX {
     this.texts.push({ x, y, vx: 0, vy: -38, text, color, stroke, size, life, max: life, pop: 1.5 });
   }
 
-  bubble(target: { x: number; y: number; z?: number; id?: number }, text: string, oy = -70, color = '#ffffff', life = 1.8, big = false) {
+  bubble(target: { x: number; y: number; z?: number; id?: number }, text: string, oy = -70, color = '#ffffff', life = 1.8, big = false, spoken = false) {
     if (!this.bubblesEnabled) return;
-    // one bubble per target
+    // Keep the words above a talking boss in sync with its voice.
+    // A passing attack caption can wait. A new phase takes precedence.
+    if (!spoken && this.bubbles.some(b => b.target === target && b.speaker === target.id && b.spoken)) return;
     this.bubbles = this.bubbles.filter((b) => b.target !== target);
-    this.bubbles.push({ text, life, max: life, target, speaker: target.id, oy, color, big });
+    this.bubbles.push({ text, life, max: life, target, speaker: target.id, oy, color, big, spoken });
   }
 
   // ------------------------------------------------------------------ update

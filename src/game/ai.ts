@@ -7,7 +7,7 @@ import { DEVOUR, ENEMIES, LOB_CLOUD_DMG, SHOT_DMG } from './enemies';
 import { TAU } from '../core/math';
 import { BOSS_PATTERNS } from './bosses';
 import { beginDash, dashStep } from './bosses/signals';
-import { ENCOUNTERS } from './bosses/encounters';
+import { ENCOUNTERS, SECOND_ACT } from './bosses/encounters';
 
 const tmp: Enemy[] = [];
 
@@ -650,8 +650,7 @@ export function brain(run: Run, e: Enemy, dt: number, attacks: string[], walkMul
   const enraged = e.hp < e.maxHp * 0.5;
   if (enraged && e.bossPhase === 0) {
     e.bossPhase = 1;
-    run.fx.bubble(e, 'MAMMA MIA!!', -e.r * 2.2, '#ffd0c8', 1.6, true);
-    run.sfx('boss_roar', {}, e.x);
+    run.bossLine(e, SECOND_ACT[e.def.id]);
     run.fx.shake(0.4);
   }
   if (e.state === 50) {

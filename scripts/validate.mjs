@@ -22,7 +22,7 @@ const res = await page.evaluate(async () => {
   const { STAGES, DISHES, stageRuleProblems, tastingStage, TASTING_SECONDS } = await import('/src/game/stages.ts');
   const { RECIPES, INGREDIENTS, intruderIn } = await import('/src/game/recipes.ts');
   const { sightingToast, extraToast, extraReason } = await import('/src/game/sightings.ts');
-  const { ENCOUNTERS, BOSS_TACTICS } = await import('/src/game/bosses/encounters.ts');
+  const { ENCOUNTERS, BOSS_TACTICS, SECOND_ACT } = await import('/src/game/bosses/encounters.ts');
   const { Run } = await import('/src/game/run.ts');
   const { updateEnemy, shoot, lobShot, hazard, danger } = await import('/src/game/ai.ts');
   const { dodgeTip } = await import('/src/game/tactics.ts');
@@ -42,6 +42,9 @@ const res = await page.evaluate(async () => {
   const problems = [];
   const { inspectVoices } = await import('/scripts/audio/voice_check.mjs');
   const voices = await inspectVoices(problems);
+  const responses = Object.values(ENEMIES).filter(e => e.boss).map(e => SECOND_ACT[e.id]);
+  if (responses.some(text => !text) || new Set(responses).size !== responses.length)
+    problems.push('Missing or repeated second-phase dialogue');
   for (const e of Object.values(ENEMIES)) {
     need.add(e.sprite);
     if (e.boss) need.add(e.sprite + '.attack');
@@ -493,11 +496,18 @@ const res = await page.evaluate(async () => {
       r.time = slot.at;
       const boss = r.spawnEnemy(ENEMIES[id], 140, 0);
       boss.spawnT = 0;
+      r.fx.bubblesEnabled = true;
       const dt = 1/30;
       for (let k = 0; k < 1500; k++) {
         r.time += dt;
         if (k === 720) boss.hp = boss.maxHp * 0.45;
+        r.fx.update(dt);
         updateEnemy(r, boss, dt);
+        if (k === 720) {
+          r.fx.bubble(boss, 'Test attack');
+          if (!r.fx.bubbles.some(b => b.target === boss && b.text === SECOND_ACT[id]))
+            problems.push(label + ': lost second-phase reaction');
+        }
         // Keep the body on screen for attacks with visual cues.
         if (boss.state !== 50 && !boss.bossAttack) { boss.x = 140; boss.y = 0; }
       }
@@ -518,6 +528,9 @@ const res = await page.evaluate(async () => {
           if (!intruderIn(r.recipe, type) && !r.recipe.extras.includes(type)) problems.push(label + ': unrelated enemy ' + type);
         }
       }
+      r.fx.bubble(boss, 'Afterwards');
+      if (!r.fx.bubbles.some(b => b.target === boss && b.text === 'Afterwards'))
+        problems.push(label + ': boss dialogue stalled');
       if (!boss.bossStep || !boss.bossPhase) problems.push(label + ': boss did not attack or enrage');
       helpers += spawned.length;
       duels++;

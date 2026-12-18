@@ -2,7 +2,7 @@
 // real worker against the synchronous fallback using the same phrase for each role.
 import { CHARACTERS, NONNA_INTRO } from '../../src/game/passives.ts';
 import { ENEMIES } from '../../src/game/enemies.ts';
-import { ENCOUNTERS } from '../../src/game/bosses/encounters.ts';
+import { ENCOUNTERS, SECOND_ACT } from '../../src/game/bosses/encounters.ts';
 import { CAST } from '../../src/audio/cast.ts';
 import { renderVoice } from '../../src/audio/voice.ts';
 import RenderWorker from '../../src/audio/worker.ts?worker&inline';
@@ -17,6 +17,7 @@ export async function inspectVoices(problems) {
         'boss',
         Object.values(ENCOUNTERS)
           .map((table) => table[e.id]?.taunt)
+          .concat(SECOND_ACT[e.id])
           .filter(Boolean),
       ]),
   ];

@@ -7,7 +7,6 @@ import { dmgFactor, HP_RAMP, speedFactor, type StageDef, type WaveMinute } from 
 import { ENEMIES, SWARM_CLUMP } from './enemies';
 import { ENCOUNTERS } from './bosses/encounters';
 import { TAU } from '../core/math';
-import { audio } from '../audio/audio';
 
 export class Director {
   private acc = 0;
@@ -199,20 +198,9 @@ export class Director {
     e.isFinal = final;
     if (final) this.finalSpawned = true;
     run.fx.shake(0.5);
-    run.sfx('boss_roar');
     // Tie every boast to a specific mistake in the current dish.
     const taunt = ENCOUNTERS[this.stage.recipe]?.[id]?.taunt ?? def.boss?.taunt ?? '!!!';
-    run.fx.bubble(e, taunt, -e.r * 2.3, '#ffe1d6', 2.6, true);
-    // the taunt is spoken once the roar (1.0-1.4 s) has had its moment: boss speech cuts the roar
-    // A very fast defeat can return this actor to the pool before the
-    // voice cue. Only the opponent still on the health bar gets to speak.
-    const arrival = e.id;
-    run.schedule(1.2, () => {
-      if (e.id === arrival && run.leadBoss === e && !run.muted) audio.voice(taunt, 'boss', id);
-    });
-    run.schedule(3.4, () => {
-      if (e.id === arrival && run.leadBoss === e) run.say(run.char.lines.retort, true, '#ffd0c8');
-    });
+    run.bossLine(e, taunt);
     run.hooks.onBoss(e, final);
   }
 
