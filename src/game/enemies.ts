@@ -167,7 +167,7 @@ E({
   id: 'cipolla', name: 'Cipolla Clandestina', en: 'Stowaway Onion', sprite: 'enemy.cipolla',
   radius: 15, hp: 34, speed: 44, damage: 8, xp: 3, behavior: 'chase', layers: 3, knockResist: 0.3,
   color: 'pink', juice: '#e8c9e8', chunk: 'cheese',
-  info: { crime: 'Onion in carbonara or amatriciana', why: "Roman carbonara is guanciale, egg, Pecorino and pepper, and the 2020 EU Amatriciana STG excludes onion too (though old Roman amatriciane often used it). The onions in a viral 2016 French \"carbonara\" were among its most mocked ingredients. In Bologna, mind you, onion belongs in the soffritto of a ragù.", severity: 4 },
+  info: { crime: 'Onion in carbonara or amatriciana', why: "This onion is a few pans early. In our Carbonara and Amatriciana, the guanciale goes in first to render its fat. Save the onion for the soffritto in Bologna.", severity: 4 },
 });
 E({
   id: 'aglio', name: 'Aglio in Camicia', en: 'Garlic in Its Shirt', sprite: 'enemy.aglio',
@@ -197,7 +197,7 @@ E({
   id: 'ananas_pezzo', name: "Pezzo d'Ananas", en: 'Pineapple Chunk', sprite: 'enemy.ananas_pezzo',
   radius: 9, hp: 8, speed: 92, damage: 4, xp: 1, behavior: 'chase',
   color: 'yellow', juice: '#ffd23f', chunk: 'pineapple',
-  info: { crime: 'Tinned pineapple chunks', why: 'Even in small pieces. Especially in small pieces.', severity: 4 },
+  info: { crime: 'Tinned pineapple chunks', why: 'The king has sent reinforcements, one tin at a time. Fish out the chunks before the syrup runs into the tomato sauce.', severity: 4 },
 });
 E({
   id: 'pollo', name: 'Pollo Infiltrato', en: 'Undercover Chicken', sprite: 'enemy.pollo',
@@ -209,19 +209,19 @@ E({
   id: 'pepperoni', name: 'Peperone Equivoco', en: 'The Misunderstood Pepper', sprite: 'enemy.pepperoni',
   radius: 11, hp: 10, speed: 120, damage: 6, xp: 2, behavior: 'orbiter', params: { r: 150, shrink: 14 }, flying: true,
   color: 'red', juice: '#c8321e', chunk: 'tomato',
-  info: { crime: '"Pepperoni" pizza', why: 'In Italian, peperoni are bell peppers. Order a pepperoni pizza in Rome and you get peppers — the spicy salami is salame piccante, on a pizza diavola.', severity: 2 },
+  info: { crime: 'Two words, one extra P', why: 'In Italian, peperoni are peppers. One extra P on an American menu turns those peppers into sausage. Ask for salame piccante on a Diavola.', severity: 2 },
 });
 E({
   id: 'polpetta', name: 'Polpetta Rotolante', en: 'Rolling Meatball', sprite: 'enemy.polpetta',
   radius: 14, hp: 22, speed: 118, damage: 7, xp: 3, behavior: 'roller', params: { accel: 150, turn: 2.2 }, knockResist: 0.4,
   color: 'brown', juice: '#8a4a2a', chunk: 'bread',
-  info: { crime: "Meatballs on plain spaghetti al pomodoro", why: "Small meatballs belong in a number of regional dishes. These great rolling polpette have chased us into the wrong kitchen. Serve them separately or break the meat up for ragù.", severity: 2 },
+  info: { crime: "Giant meatballs on this Pomodoro", why: "This rolling polpetta has escaped from the second course. Our spaghetti need a light coat of tomato sauce. In the ragù, break up the meat as it browns.", severity: 2 },
 });
 E({
   id: 'hawaiana', name: 'Fetta Hawaiana', en: 'Hawaiian Slice', sprite: 'enemy.hawaiana',
   radius: 15, hp: 22, speed: 56, damage: 8, xp: 2, behavior: 'chase',
   color: 'orange', juice: '#f2a33a', chunk: 'pineapple',
-  info: { crime: 'Ham & pineapple "Hawaiian" pizza', why: 'Born in Ontario, Canada, in 1962 and named after a tin of pineapple. Naples has filed a formal complaint with the universe.', severity: 4 },
+  info: { crime: 'Delivering a Hawaiian to the wrong table', why: 'The pineapple and ham have booked a table together. Someone switched their ticket with a Margherita. Look for red tomatoes, white mozzarella and green basil.', severity: 4 },
 });
 E({
   id: 'cappuccino', name: 'Cappuccino Ritardatario', en: 'Latecomer Cappuccino', sprite: 'enemy.cappuccino',
@@ -239,7 +239,7 @@ E({
   id: 'parmesan', name: 'Spargipolvere', en: 'The Dust-Sprinkler', sprite: 'enemy.parmesan',
   radius: 14, hp: 20, speed: 46, damage: 3, xp: 3, behavior: 'lobber', params: { min: 140, max: 250, cd: 6, shot: 'proj.e_cheese', muzzle: [6, -23], area: 'cheese', r: 22, slow: 0.25 },
   color: 'cream', juice: '#f5ecc8', chunk: 'plastic',
-  info: { crime: 'Powdered "parmesan", or Parmigiano where it does not belong', why: 'Parmigiano Reggiano is a protected cheese aged at least 12 months, and it is the hero of Alfredo and pesto. But Rome\'s carbonara, amatriciana and cacio e pepe want Pecorino Romano, seafood pasta wants no cheese at all, and some shelf-stable "parmesan" isn\'t even the same cheese: US lab tests in 2016 found up to 8.8% cellulose (wood pulp) in "100% parmesan".', severity: 4 },
+  info: { crime: 'Giving every dish the same dusting', why: 'Use freshly grated Parmigiano on our Alfredo and in pesto. On Carbonara, Amatriciana and Cacio e Pepe, the sharper bite comes from Pecorino Romano.', severity: 4 },
 });
 E({
   id: 'macchiata', name: 'Margherita Macchiata', en: 'Stained Margherita', sprite: 'enemy.macchiata',
@@ -293,13 +293,13 @@ E({
   id: 'pastachips', name: 'Patatine di Pasta', en: 'Pasta Crisps', sprite: 'enemy.pastachips',
   radius: 9, hp: 6, speed: 96, damage: 3, xp: 1, behavior: 'swarm', params: { wobble: 1.1 },
   color: 'yellow', juice: '#f0c25a', chunk: 'bread',
-  info: { crime: 'Air-fried "pasta chips"', why: 'A 2021 trend: boil pasta, then air-fry it into crisps. By Italian standards a minor crime — fried pasta already exists in Italian home cooking.', severity: 2 },
+  info: { crime: 'Air-fried pasta chips', why: 'A crunchy snack has wandered onto the pasta menu. For a first course, get the pasta into its sauce while it still has a little bite.', severity: 2 },
 });
 E({
   id: 'scatoletta', name: 'Scatoletta Maledetta', en: 'The Cursed Little Can', sprite: 'enemy.scatoletta',
   radius: 14, hp: 16, speed: 80, damage: 16, xp: 3, behavior: 'kamikaze', params: { trigger: 62, fuse: 0.8, blast: 72 },
   color: 'cream', juice: '#f3e2b5', chunk: 'glass',
-  info: { crime: 'Canned carbonara', why: 'Carbonara is an emulsion made to order. A shelf-stable tin is its exact opposite — yet one launched in the UK in 2024.', severity: 4 },
+  info: { crime: 'Canned carbonara', why: 'Twist off the lid and the sauce is already made. Half the pleasure of this Carbonara is watching yolks and Pecorino turn glossy as you toss the pasta off the heat.', severity: 4 },
 });
 E({
   id: 'fantasma', name: 'Spaghetti Fantasma', en: 'Ghost Spaghetti', sprite: 'enemy.fantasma',
@@ -330,7 +330,7 @@ E({
   id: 'prosciutto', name: 'Prosciutto Impostore', en: 'Impostor Ham', sprite: 'enemy.prosciutto',
   radius: 14, hp: 20, speed: 58, damage: 7, xp: 2, behavior: 'chase', knockResist: 0.3,
   color: 'pink', juice: '#f2a8a8', chunk: 'tomato',
-  info: { crime: 'Cooked ham instead of guanciale', why: 'Cooked ham in place of guanciale is a British-style shortcut. Italian food media list ham carbonara among the common recipe "horrors", and an Italian TV chef rejected it on live British TV.', severity: 2 },
+  info: { crime: 'Cooked ham instead of guanciale', why: 'Cooked ham will give you a very different pan. Crisp the guanciale gently and keep the fat it releases to coat the spaghetti.', severity: 2 },
 });
 E({
   id: 'broccoli', name: 'Broccolo Americano', en: 'American Broccoli', sprite: 'enemy.broccoli',
@@ -348,25 +348,25 @@ E({
   id: 'anacardo', name: 'Anacardo Abusivo', en: 'Bootleg Cashew', sprite: 'enemy.anacardo',
   radius: 8, hp: 5, speed: 84, damage: 3, xp: 2, behavior: 'swarm', params: { wobble: 0.8 },
   color: 'yellow', juice: '#e9d3a2', chunk: 'bread',
-  info: { crime: 'Cashews in pesto', why: 'Pesto genovese is made with pine nuts. Cheap industrial jars often replace them with cashews, and Italian food media treat that as the mark of an imitation "alla genovese" pesto.', severity: 3 },
+  info: { crime: 'Cashews in pesto', why: 'A cashew can make a smooth paste. We want the soft texture and delicate flavour of pine nuts crushed into the basil in a mortar.', severity: 3 },
 });
 E({
   id: 'olio', name: 'Olio Sbagliato', en: 'Wrong Oil', sprite: 'enemy.olio',
   radius: 13, hp: 18, speed: 50, damage: 6, xp: 2, behavior: 'puddler', params: { puddle: 'oil', interval: 2.2, r: 24, life: 4.5, slow: 0.25 },
   color: 'yellow', juice: '#f3e27a', chunk: 'plastic',
-  info: { crime: 'The wrong oil', why: 'Pesto genovese wants extra-virgin olive oil, ideally Ligurian, yet many commercial pestos swap in sunflower or other seed oils. And in cacio e pepe the fat comes from the cheese: purists call any oil there a misstep (even if Rome is split).', severity: 3 },
+  info: { crime: 'Oil from the wrong bottle', why: 'Choose a mild extra-virgin olive oil for Genoese pesto. In our Cacio e Pepe the cheese supplies the fat, so the oil bottle can stay on the shelf.', severity: 3 },
 });
 E({
   id: 'filante', name: 'La Filante Abusiva', en: 'Rogue Cheese Pull', sprite: 'enemy.filante',
   radius: 14, hp: 18, speed: 62, damage: 7, xp: 2, behavior: 'slither', params: { amp: 1.1, freq: 4 },
   color: 'cream', juice: '#fff6dc', chunk: 'cheese',
-  info: { crime: 'Cheese on a Marinara', why: 'The pizza marinara is defined with no cheese at all: tomato, garlic, oregano and olive oil, the oldest classic Neapolitan pizza. Adding mozzarella makes it a different pizza.', severity: 2 },
+  info: { crime: 'A cheese pull on the Marinara', why: 'The cheese stretches halfway across the kitchen. On our Marinara the only stretching happens to the dough. Add tomato, garlic, oregano and olive oil.', severity: 2 },
 });
 E({
   id: 'cheddar', name: 'Cheddar Arancione', en: 'Orange Cheddar', sprite: 'enemy.cheddar',
   radius: 13, hp: 18, speed: 68, damage: 7, xp: 2, behavior: 'strafe', params: { period: 1.0 },
   color: 'orange', juice: '#ffa62b', chunk: 'cheese',
-  info: { crime: 'Cheddar on pizza', why: 'Italian pizza uses mozzarella or fior di latte (and the Marinara no cheese at all). Coldiretti, the Italian farmers\' association, singles out "Anglo-Saxon cheddar" among the wrong cheeses used on pizza abroad.', severity: 2 },
+  info: { crime: 'Cheddar on a Neapolitan pizza', why: 'A slice of cheddar makes a good toastie. For Margherita and Diavola, leave space between pieces of mozzarella so the tomato peeks through. Marinara goes without cheese.', severity: 2 },
 });
 E({
   id: 'bbq', name: 'Salsa Barbecue', en: 'BBQ Sauce', sprite: 'enemy.bbq',
@@ -389,13 +389,13 @@ E({
   id: 'sfoglia', name: 'Cannolo di Sfoglia', en: 'The Puff-Pastry Fake', sprite: 'enemy.sfoglia',
   radius: 14, hp: 18, speed: 42, damage: 6, xp: 3, behavior: 'chase', layers: 3, knockResist: 0.3, params: { peel: '#fbdc96' },
   color: 'cream', juice: '#efb35a', chunk: 'bread',
-  info: { crime: 'Puff pastry passed off as a cannolo', why: 'A cannolo\'s shell, the scorza, is a thin dough fried until it blisters and crunches. The "Sicilian" cannoli reported in a Venice shop window were puff-pastry horns filled with cream. Puff-pastry horns are a pastry of their own: the crime is selling them as Sicilian cannoli.', severity: 3 },
+  info: { crime: 'Puff pastry passed off as a cannolo', why: 'Bite into a pastry horn and the layers flake apart. A cannolo gives a sharp crack. The bubbles on its shell come from frying a thin sheet of dough.', severity: 3 },
 });
 E({
   id: 'fluo', name: 'Cannolo Fluo', en: 'The Neon Cannolo', sprite: 'enemy.fluo',
   radius: 13, hp: 14, speed: 46, damage: 5, xp: 2, behavior: 'burster', params: { cd: 4, count: 5, shot: 'proj.e_neon', shotSpeed: 135, min: 150, max: 250 },
   color: 'pink', juice: '#ff3fb8', chunk: 'bread',
-  info: { crime: 'Neon-coloured cannoli fillings', why: 'Gambero Rosso described Venice flooded with "Sicilian" cannoli whose colourful, flashy fillings have little to do with the authentic ones. A real cannolo gets its colours from ricotta, chocolate, candied fruit and pistachio. (Pistachio and other flavoured fillings exist in Sicily too: the complaint is the artificial colours.)', severity: 2 },
+  info: { crime: 'Neon-coloured cannoli fillings', why: 'There are pistachio cannoli in Sicily, too. Here the green comes from chopped pistachios at the ends. Break one open and the ricotta inside is white.', severity: 2 },
 });
 E({
   id: 'ammuddato', name: 'Cannolo Ammuddato', en: 'The Soggy Cannolo', sprite: 'enemy.ammuddato',
@@ -413,7 +413,7 @@ E({
   id: 'palma', name: 'Grasso di Palma', en: 'Palm Fat', sprite: 'enemy.palma',
   radius: 14, hp: 20, speed: 46, damage: 3, xp: 3, behavior: 'lobber', params: { min: 150, max: 250, cd: 5.5, shot: 'proj.e_palm', muzzle: [19, -23], area: 'oil', r: 22, slow: 0.25 },
   color: 'orange', juice: '#f08a32', chunk: 'cheese',
-  info: { crime: "Adding palm oil to the dough", why: "For this rich dough the butter goes in across two mixes. Take the time to work it in a little at a time.", severity: 3 },
+  info: { crime: "Adding palm oil to the dough", why: "This bottle is trying to sneak into the second mix. The butter is already weighed out. Work it in after the citrus-scented honey and before the fruit.", severity: 3 },
 });
 E({
   id: 'lievito', name: 'Lievito di Birra', en: "Baker's Yeast", sprite: 'enemy.lievito',
@@ -425,7 +425,7 @@ E({
   id: 'conservante', name: 'Il Conservante', en: 'The Preservative', sprite: 'enemy.conservante',
   radius: 14, hp: 26, speed: 42, damage: 6, xp: 3, behavior: 'aura', params: { r: 90, slow: 0.25, colors: ['#e2ffb8', '#a6f070'] }, knockResist: 0.3,
   color: 'green', juice: '#8ef03a', chunk: 'glass',
-  info: { crime: "Preservatives in a homemade panettone", why: "This bottle wants to make the loaf last forever. We’re baking for Christmas. Cool the loaf upside down, let it cool all the way through and wrap it ready for the table.", severity: 2 },
+  info: { crime: "Preservatives in a homemade panettone", why: "This bottle wants to make the loaf last forever. We’re baking for Christmas. Hang the panettone upside down to protect its airy crumb until completely cool.", severity: 2 },
 });
 
 // ---------------------------------------------------------------------------
@@ -492,14 +492,14 @@ E({
   radius: 54, hp: 2300, speed: 42, damage: 16, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'cream', juice: '#fff1cf', chunk: 'glass', shadow: 1.1,
   boss: { title: 'Il Barattolo Alfredo', taunt: 'More cream! MORE GARLIC!', pattern: 'alfredo' },
-  info: { crime: 'Jarred "Alfredo" sauce', why: 'The Roman original is butter, Parmigiano and a splash of pasta water tossed at the table — not a jar of thickened cream and garlic powder.', severity: 4 },
+  info: { crime: 'A jar for every pasta order', why: 'The jar promises a sauce that works on everything. Watch the waiter turn butter, Parmigiano and a splash of pasta water into Alfredo right at the table.', severity: 4 },
 });
 E({
   id: 'b_panna', name: 'Il Colosso di Panna', en: 'The Cream Colossus', sprite: 'boss.panna',
   radius: 58, hp: 3600, speed: 40, damage: 18, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'cream', juice: '#fff4dc', chunk: 'plastic', shadow: 1.15,
   boss: { title: 'Il Colosso di Panna', taunt: 'Carbonara needs CREAM!', final: true, pattern: 'panna' },
-  info: { crime: 'Cream in carbonara — the original sin', why: 'Guanciale, Pecorino Romano, eggs, black pepper. That is the recipe. The Colossus disagrees, loudly.', severity: 5 },
+  info: { crime: 'Drowning the flavour in cream', why: 'The Colossus has a carton for every course. Yolks give Carbonara its gloss. At dessert, the cannoli get sheep’s ricotta and the tiramisù gets mascarpone.', severity: 5 },
 });
 E({
   id: 'b_scatolone', name: 'Lo Scatolone', en: 'The Big Can', sprite: 'boss.scatolone',
@@ -513,14 +513,14 @@ E({
   radius: 74, hp: 5200, speed: 30, damage: 21, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'red', juice: '#c8321e', chunk: 'bread', shadow: 1.2,
   boss: { title: 'Il Pizzone Abissale', taunt: 'I AM pizza! Five centimetres of pizza!', pattern: 'deepdish' },
-  info: { crime: 'Chicago deep-dish "pizza"', why: 'Italian pizza is thin and blisters in ninety seconds. Deep dish is a tall crust filled with cheese and topped with sauce — closer to a pie.', severity: 3 },
+  info: { crime: 'Taking a deep pan to the Neapolitan oven', why: 'Chicago deep dish deserves a pan of its own. For the pizzas in this kitchen, press the air out towards the rim. Keep the centre thin and let the rim puff up.', severity: 3 },
 });
 E({
   id: 'b_ananas', name: 'Il Re Ananas', en: 'The Pineapple King', sprite: 'boss.ananas',
   radius: 60, hp: 6200, speed: 40, damage: 19, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'yellow', juice: '#ffd23f', chunk: 'pineapple', shadow: 1.15,
   boss: { title: 'Il Re Ananas', taunt: 'Pineapple belongs on pizza!!', final: true, pattern: 'ananas' },
-  info: { crime: 'The King of all pizza crimes', why: 'Crowned by the internet, hated by Naples (mostly). Defeat him and the Margherita sleeps soundly again.', severity: 5 },
+  info: { crime: 'The king has commandeered the pizza oven', why: 'His Majesty has ordered a pineapple on every pizza. Rescue the basil on the Margherita and leave the hot salami to reign over the Diavola.', severity: 5 },
 });
 E({
   id: 'b_campanile', name: 'Il Campanile del Cappuccino', en: 'The Cappuccino Clock Tower', sprite: 'boss.campanile',
@@ -541,7 +541,7 @@ E({
   radius: 56, hp: 7600, speed: 40, damage: 19, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'orange', juice: '#ffcf6a', chunk: 'glass', shadow: 1.15,
   boss: { title: 'Il Microonde Maledetto', taunt: 'DING! Your pasta is ready in 90 seconds!', pattern: 'microonde' },
-  info: { crime: 'Microwaving pasta', why: 'Leftover pasta becomes a crispy frittata di pasta in a pan. The microwave turns it into rubber.', severity: 3 },
+  info: { crime: 'Cooking Sunday lunch in a flash', why: 'The microwave keeps promising dinner in two minutes. Our tomatoes need time to simmer, and each serving of Alfredo gets tossed fresh at the table.', severity: 3 },
 });
 E({
   id: 'b_fusione', name: 'Il Mostro della Fusione', en: 'The Fusion Abomination', sprite: 'boss.fusione',
@@ -557,14 +557,14 @@ E({
   radius: 56, hp: 5600, speed: 42, damage: 18, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'cream', juice: '#f4ecd6', chunk: 'cheese', shadow: 1.1,
   boss: { title: "Il Re dell'Aglio", taunt: 'Solo uno spicchio… in camicia!', final: true, pattern: 'aglio' },
-  info: { crime: 'Garlic in amatriciana', why: 'The EU specification says Amatriciana Tradizionale, unlike similar sauces, uses no garlic, onion or pancetta. When a celebrity chef revealed on Italian TV in 2015 that he adds a clove "in its shirt", Amatrice\'s town council answered with a formal statement and the chef apologised.', severity: 5 },
+  info: { crime: 'Garlic in Amatriciana', why: 'Even a king in his papery jacket has to wait outside. Render the guanciale, then let its fat carry the flavour through the tomatoes.', severity: 5 },
 });
 E({
   id: 'b_burro', name: 'Il Panetto Supremo', en: 'The Supreme Butter Block', sprite: 'boss.burro',
   radius: 54, hp: 5200, speed: 44, damage: 18, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'yellow', juice: '#fbe58a', chunk: 'cheese', shadow: 1.15,
   boss: { title: 'Il Panetto Supremo', taunt: 'Un pochino di burro, per la cremosità!', final: true, pattern: 'burro' },
-  info: { crime: 'Butter in cacio e pepe', why: 'Cacio e pepe is only Pecorino Romano, black pepper and pasta water whipped into a cream. In 2025 Rome\'s restaurateurs protested a British food website\'s recipe with butter and Parmesan, all the way to a complaint to an embassy, until it was rewritten.', severity: 5 },
+  info: { crime: 'A pat of butter for every sauce', why: 'Butter has a starring role in Alfredo. In Cacio e Pepe, stir starchy pasta water into finely grated Pecorino off the heat. The sauce will turn creamy on its own.', severity: 5 },
 });
 E({
   id: 'b_bolognese', name: "Lo Spaghettone alla Bolognese", en: 'The Great Spaghetti Bolognese', sprite: 'boss.bolognese',
@@ -578,7 +578,7 @@ E({
   radius: 56, hp: 8400, speed: 42, damage: 19, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'green', juice: '#4fa82e', chunk: 'glass', shadow: 1.1,
   boss: { title: 'Il Frullatore Rovente', taunt: 'Pesto in trenta secondi! Con anacardi e panna!', final: true, pattern: 'frullatore' },
-  info: { crime: 'Instant pesto with cream and cashews', why: 'Genoese pesto is a raw sauce pounded in a marble mortar from basil, olive oil, pine nuts, garlic, salt, Parmigiano and Sardinian pecorino. Cream drowns the basil, cheap seed oil replaces the olive oil, and cashews are the mark of an imitation jar.', severity: 4 },
+  info: { crime: 'Instant pesto with cream and cashews', why: 'The blender is heating up and the basil is losing its perfume. Bring out the mortar. Crush garlic and pine nuts, then work in a few leaves at a time.', severity: 4 },
 });
 E({
   id: 'b_grattugiato', name: 'Il Sacco del Grattugiato', en: 'The Bag of Pre-Grated Cheese', sprite: 'boss.grattugiato',
@@ -592,14 +592,14 @@ E({
   radius: 56, hp: 8000, speed: 40, damage: 19, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'red', juice: '#c8321e', chunk: 'tomato', shadow: 1.1,
   boss: { title: 'Il Salamone Americano', taunt: 'Pepperoni! Not peppers… PEPPERONI!', final: true, pattern: 'pepperoni' },
-  info: { crime: 'The "pepperoni pizza"', why: 'Abroad the diavola is sold as "pepperoni pizza", but in Italian "peperoni" are bell peppers, and American pepperoni is an industrial salami born in the US. The diavola gets its heat from salame piccante and chilli. Italians mostly laugh about it: this is the light-hearted crime of the menu.', severity: 3 },
+  info: { crime: 'Two salamis, one disputed pizza', why: 'The American visitor has brought his own pepperoni. This Diavola gets its heat from slices of salame piccante and a little chilli.', severity: 3 },
 });
 E({
   id: 'b_cannolo', name: 'Il Cannolone Tarocco', en: 'The Fake Mega-Cannolo', sprite: 'boss.cannolo',
   radius: 56, hp: 8000, speed: 40, damage: 19, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'cream', juice: '#fffdf6', chunk: 'bread', shadow: 1.1,
   boss: { title: 'Il Cannolone Tarocco', taunt: 'Cannolo siciliano? Certo… made in Venezia!', final: true, pattern: 'cannolo' },
-  info: { crime: 'Fake "Sicilian" cannoli', why: 'A real cannolo is a crunchy fried scorza filled at the last moment with sweetened sheep\'s ricotta. The "Sicilian" cannoli in a Venice shop window were puff-pastry horns filled with whipped cream: Sicilian media called them fakes, and a pastry association suggested calling them "Venetian cannoli".', severity: 4 },
+  info: { crime: 'A puff-pastry impostor at the counter', why: 'Look past the sugar dust. The shell should blister and crack when you bite it. Fill the fried shells with sweet sheep’s ricotta just before serving.', severity: 4 },
 });
 E({
   id: 'b_panettone', name: 'Il Panettone Industriale', en: 'The Factory Panettone', sprite: 'boss.panettone',
