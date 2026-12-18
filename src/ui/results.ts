@@ -25,11 +25,12 @@ function ending(run: Run, victory: boolean, retired: boolean) {
   return foe ? 'Stopped by ' + foe.name + '.' : 'The intruders took over the kitchen.';
 }
 
-function recipeRecap(run: Run) {
+function recipeRecap(run: Run, cook?: () => void) {
   const recipe = run.recipe!;
   const remaining = recipe.ingredients.find((_,i) => !run.recipeGot[i]);
   return h('div', { class: 'report-dish' },
-    dishPainting(recipe.id, recipe.it),
+    cook ? h('button', { type: 'button', 'data-nav': '', class: 'report-cover', onclick: cook, 'aria-label': 'Recipe card · ' + recipe.it },
+      dishPainting(recipe.id, recipe.it), h('span', { class: 'report-open' }, glyph('book'), 'Recipe')) : dishPainting(recipe.id, recipe.it),
     h('div', { class: 'report-recipe' },
       h('div', { class: 'report-kicker' }, run.recipeComplete ? glyph(run.stage.tasting ? 'check' : 'star') : glyph('book'),
         run.recipeComplete ? 'Ricetta completa!' : run.ingredientsGot() + '/' + recipe.ingredients.length + ' ingredients'),
@@ -60,12 +61,12 @@ function coinLine(r: Run) {
     r.firstWinBonus > 0 && part('First win', r.firstWinBonus));
 }
 
-function recap(run: Run, unlocks: Unlock[], high: boolean) {
+function recap(run: Run, unlocks: Unlock[], high: boolean, cook?: () => void) {
   const id = run.lastAttacker || run.lastDamageSource.split(':').pop()!;
   const attacker = ENEMIES[id];
   const advice = ENCOUNTERS[run.stage.recipe]?.[id]?.lesson ?? intruderIn(run.recipe, id)?.line ?? extraReason(id);
   return [
-    recipeRecap(run),
+    recipeRecap(run, cook),
     totals(run, high),
     coinLine(run),
     run.state === 'dead' && run.lastDamageSource && attacker
@@ -107,7 +108,7 @@ function analysis(run: Run) {
 
 /** Results use the frozen combat numbers, so visiting the pantry from here
  * never commits a second time or changes what the player earned. */
-export function reportSheet(run: Run, victory: boolean, retired: boolean, unlocks: Unlock[], high: boolean, actions: HTMLElement) {
+export function reportSheet(run: Run, victory: boolean, retired: boolean, unlocks: Unlock[], high: boolean, actions: HTMLElement, cook?: () => void) {
   const body = h('div', { class: 'report-body scroll', 'data-nav-scroll': '', 'data-nav': '', role:'region', tabindex: '0' });
   const button = (id: string, text: string) => h('button', { type:'button', 'data-nav':'', 'data-report':id }, text);
   const summary = button('summary','Summary');
@@ -116,7 +117,7 @@ export function reportSheet(run: Run, victory: boolean, retired: boolean, unlock
     summary.setAttribute('aria-pressed',String(!detail));
     stats.setAttribute('aria-pressed',String(detail));
     body.setAttribute('aria-label',detail ? 'Weapon statistics' : 'Service summary');
-    body.replaceChildren(...(detail ? analysis(run) : recap(run, unlocks, high)).filter(e => e != null));
+    body.replaceChildren(...(detail ? analysis(run) : recap(run, unlocks, high, cook)).filter(e => e != null));
     body.scrollTop = 0;
   };
   summary.addEventListener('click', () => { audio.sfx('ui_click'); select(false); });

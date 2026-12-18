@@ -156,7 +156,7 @@ const res = await page.evaluate(async () => {
   for (const dish of DISHES) {
     const r = RECIPES.find(r => r.id === dish.recipe);
     const batch = BATCHES[dish.recipe];
-    if (!r || !batch?.makes || !batch.sources?.length) {
+    if (!r || !batch?.makes || !batch.sources?.length || !batch.pantry || batch.steps.length < 3 || batch.steps.some(s => s.length < 20)) {
       problems.push(dish.id + ': missing recipe, yield or reference');
       continue;
     }

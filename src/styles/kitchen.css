@@ -1,0 +1,177 @@
+/* In the recipe book and on the service report the same card opens over
+   the current page. None of its checkmarks affect a run or the save. */
+.rc-kitchen-head {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 7px 12px; margin: 15px 0 8px; padding: 0 0 7px; border-bottom: 2px dashed #89512e70;
+}
+.rc-kitchen-head .rc-sec { margin: 0; border: 0; padding: 0; }
+.open-kitchen, .kitchen-tools button {
+  display: inline-flex; gap: 7px; align-items: center; justify-content: center;
+  font: 16px/1.1 var(--font-ui); color: #442017; outline: none; cursor: pointer;
+  padding: 7px 12px; min-height: 36px; border-radius: 10px; background: #ffefd2;
+  border: 2px solid #6c381b; box-shadow: 0 3px #60351d, inset 0 2px #fffce9d9;
+}
+.open-kitchen { background: linear-gradient(#ffe69e,#ffb742); flex: none; }
+.rc-kitchen ol { padding: 0 5px 0 20px; font: 16px/1.4 var(--font-serif); }
+.rc-kitchen li { margin-bottom: 8px; padding-left: 4px; }
+.rc-kitchen li::marker { font: 16px var(--font-ui); color: var(--green-d); }
+.rc-kitchen li.focus { outline: 3px solid var(--gold); border-radius: 4px; }
+.kitchen-view { z-index: 20; }
+.kitchen-view.screen { background: #0c1515c9; }
+.kitchen-sheet {
+  width: min(1050px,100%); max-height: 100%; flex: none; min-height: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.kitchen-sheet .checker-strip { flex: none; }
+.kitchen-tools {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none;
+  padding: 15px 24px; border-bottom: 1px solid #91542b61; background: #f3d9af66;
+}
+.kitchen-tools .kitchen-print { color: #fffae7; background: #13644b; box-shadow: 0 3px #113e34; border-color: #152f23; }
+.kitchen-meter { display: flex; align-items: center; gap: 12px; font-size: 19px; color: var(--green-d); }
+.kitchen-tools .kitchen-reset {
+  background: transparent; border: 0; box-shadow: none; text-decoration: underline;
+  min-height: 32px; text-underline-offset: .22em; padding: 4px 8px; font-size: 15px;
+}
+.kitchen-tools .kitchen-reset:disabled { opacity: .48; cursor: default; text-decoration: none; }
+.open-kitchen.focus, :where(body:not(.keys-nav)) .open-kitchen:hover,
+.kitchen-tools button.focus, :where(body:not(.keys-nav)) .kitchen-tools button:not(:disabled):hover {
+  box-shadow: 0 3px #562b17,0 0 0 4px var(--gold);
+}
+.kitchen-card { padding: 20px 30px 26px; scroll-padding: 14px; min-height: 0; }
+.kitchen-mast { display: flex; align-items: center; gap: 24px; }
+.kitchen-mast .plate { width: 28%; max-width: 250px; flex: none; border: 2px solid #6b331b; border-radius: 13px; box-shadow: 0 3px #502815; }
+.kitchen-region { color: #166143; font-size: 15px; letter-spacing: .07em; text-transform: uppercase; }
+.kitchen-mast h2 { font: 46px/1.08 var(--font-title); margin: 5px 0; color: #a32817; text-wrap: balance; }
+.kitchen-mast p { margin: 4px 0; font: italic 18px/1.28 var(--font-serif); }
+.kitchen-mast strong { font-weight: normal; color: #762f1b; display: inline-block; font-size: 17px; }
+.kitchen-columns {
+  display: grid; grid-template-columns: minmax(0,39%) minmax(0,1fr); gap: 5%; margin-top: 25px;
+  padding-top: 15px; border-top: 2px dashed #7542286b;
+}
+.kitchen-columns h3 { font: 31px/1.1 var(--font-title); color: #9c311b; margin: 0 0 12px; }
+.kitchen-columns h3 small { font: 15px var(--font-ui); color: #774328; margin-left: 10px; }
+.kitchen-check {
+  border: 1px solid transparent; border-bottom-color: #7947273b; border-radius: 7px;
+  padding: 9px 5px; background: transparent; width: 100%; text-align: left; cursor: pointer;
+  display: flex; align-items: center; min-height: 47px; gap: 9px; color: var(--ink);
+  font: 16px/1.18 var(--font-ui); scroll-margin-block: 4px; outline: 0; touch-action: pan-y;
+}
+.kitchen-mark {
+  flex: none; width: 24px; height: 24px; border-radius: 6px; border: 2px solid #805236; background: #fffaf0;
+  color: #15583b; display: grid; place-items: center; font: 16px/1 var(--font-ui);
+}
+.kitchen-mark .glyph { display: none; }
+.kitchen-item { display: flex; gap: 8px; align-items: center; width: 100%; min-width: 0; }
+.kitchen-item img { width: 34px; height: 34px; object-fit: contain; flex: none; }
+.kitchen-item small { display: block; margin-top: 3px; color: #824d28; font-size: 14px; line-height: 1.15; }
+.kitchen-item strong { flex: none; font-weight: normal; color: #125737; max-width: 29%; text-align: right; margin-left: auto; }
+.kitchen-staples { font: 15px/1.45 var(--font-serif); margin: 18px 4px 10px; color: #5c311e; }
+.kitchen-method .kitchen-check { align-items: flex-start; font: 17px/1.43 var(--font-serif); gap: 12px; text-wrap: pretty; }
+.kitchen-method .kitchen-mark { border-radius: 50%; color: #fff8df; border-color: #16543e; background: #16543e; }
+.kitchen-check[aria-pressed=true] { border-color: #91b16c; background: #dae9bc; }
+.kitchen-check[aria-pressed=true] .kitchen-mark { background: #16543e; color: #fff; border-color: #164b32; }
+.kitchen-check[aria-pressed=true] .kitchen-mark span { display: none; }
+.kitchen-check[aria-pressed=true] .glyph { display: block; }
+.kitchen-check.focus, :where(body:not(.keys-nav)) .kitchen-check:hover {
+  box-shadow: 0 0 0 3px #ffbd38; background-color: #fff2c4; border-color: #9a5d19;
+}
+.kitchen-reminder {
+  margin: 16px 0 0; display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 1.5px solid #bc7837;
+  border-radius: 12px; font: 16px/1.4 var(--font-serif); color: #341a11; background: #ffdf9773;
+}
+.kitchen-reminder img { width: 54px; height: 56px; object-fit: contain; flex: none; }
+.kitchen-reminder b { display: block; color: #872715; font: 17px var(--font-ui); margin-bottom: 2px; }
+.kitchen-links { display: flex; gap: 8px 18px; flex-wrap: wrap; margin-top: 20px; font-size: 15px; }
+.kitchen-links b { font-weight: normal; }
+.kitchen-links a { color: #804220; text-decoration: underline; text-underline-offset: .16em; }
+.kitchen-links a.focus { outline: 3px solid var(--gold); }
+@media screen and (max-width: 970px) {
+  .kitchen-card { padding-inline: 20px; }
+  .kitchen-columns { gap: 2.5%; }
+  .kitchen-mast h2 { font-size: 38px; }
+  .kitchen-check { font-size: 15px; padding-inline: 3px; gap: 6px; }
+  .kitchen-item { gap: 5px; }
+  .kitchen-method .kitchen-check { font-size: 16px; }
+}
+@media screen and (max-width: 765px) {
+  .kitchen-columns { grid-template-columns: minmax(0,1fr); gap: 12px; margin-top: 17px; }
+  .kitchen-view.screen { padding: calc(8px + var(--safe-top)) max(8px,env(safe-area-inset-right,0px)) calc(8px + var(--safe-bottom)) max(8px,env(safe-area-inset-left,0px)); }
+  .kitchen-card { padding: 16px 14px; }
+  .kitchen-tools { padding: 11px 12px; gap: 4px; }
+  .kitchen-tools button, .open-kitchen { padding: 6px 9px; gap: 4px; font-size: 15px; }
+  .kitchen-meter { gap: 4px; font-size: 15px; }
+  .kitchen-mast { gap: 12px; }
+  .kitchen-mast .plate { width: 32%; border-radius: 8px; }
+  .kitchen-mast h2 { font-size: clamp(24px,6.6vw,35px); margin: 3px 0; }
+  .kitchen-region { font-size: 12px; letter-spacing: .025em; }
+  .kitchen-mast p { font-size: 15px; }
+  .kitchen-mast strong { font-size: 14px; }
+  .kitchen-columns h3 { font-size: 27px; margin-bottom: 6px; }
+  .kitchen-check { padding: 8px 3px; min-height: 49px; gap: 8px; }
+  .kitchen-reminder { gap: 11px; padding: 11px; font-size: 15px; }
+  .kitchen-reminder img { width: 41px; }
+  .kitchen-tools .kitchen-reset { padding: 6px; font-size: 14px; }
+}
+@media screen and (max-width: 380px) {
+  .kitchen-tools button, .open-kitchen { gap: 3px; font-size: 14px; padding-inline: 6px; }
+  .kitchen-tools .kitchen-reset { padding-inline: 3px; }
+  .kitchen-check { gap: 6px; }
+  .kitchen-meter { text-align: center; font-size: 14px; }
+  .kitchen-item img { width: 29px; }
+  .kitchen-ingredients .kitchen-check { font-size: 14px; }
+  .kitchen-item small { font-size: 13px; }
+}
+@media screen and (max-height: 470px) {
+  .kitchen-sheet .checker-strip { height: 8px; }
+  .kitchen-tools { padding-block: 6px 8px; }
+}
+
+/* Each paper copy starts with empty boxes, whatever is checked on screen. */
+@media print {
+  @page { margin: 13mm 14mm; }
+  html:has(.kitchen-view), body:has(.kitchen-view), #ui.in-menu:has(.kitchen-view) {
+    position: static; inset: auto; height: auto; overflow: visible; width: auto;
+    color-scheme: light; background: white; zoom: 1; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  body:has(.kitchen-view) > :not(#ui), #ui:has(.kitchen-view) > :not(.kitchen-view),
+  .kitchen-tools, .kitchen-sheet .checker-strip, .kitchen-view::before, .kitchen-view::after { display: none !important; }
+  #ui .kitchen-view.screen, .kitchen-view .kitchen-sheet, .kitchen-card {
+    display: block; position: static; inset: auto; padding: 0; height: auto; max-height: none;
+    width: auto; max-width: none; background: #fff; border: 0; border-radius: 0; overflow: visible; margin: 0; box-shadow: none; animation: none;
+  }
+  .kitchen-card {
+    display: flex; flex-direction: column; min-height: 239mm; break-inside: avoid;
+    break-after: page; color: #251911;
+  }
+  .kitchen-card::after {
+    content: 'Appunti'; color: #166143; font: 15pt var(--font-title);
+    flex: 1 0 15mm; margin-top: 5mm; padding-top: 1mm;
+    background: repeating-linear-gradient(transparent 0 7.7mm, #decec1 7.7mm 8mm);
+  }
+  .kitchen-card:last-child { break-after: auto; }
+  .kitchen-mast { border-top: 5px solid #166143; padding-top: 5mm; gap: 5mm; }
+  .kitchen-mast .plate { box-shadow: none; width: 32%; }
+  .kitchen-mast h2 { font-size: 26pt; }
+  .kitchen-mast p { font-size: 12pt; }
+  .kitchen-region { font-size: 10pt; }
+  .kitchen-mast strong { font-size: 12pt; }
+  .kitchen-columns { margin-top: 5mm; padding-top: 4mm; grid-template-columns: 39% 57%; gap: 4%; }
+  .kitchen-columns h3 { font-size: 20pt; margin-bottom: 2mm; }
+  .kitchen-columns h3 small { font-size: 10pt; }
+  .kitchen-view .kitchen-check { background: none; color: #1c120f; border: 0; border-bottom: .2mm solid #d5c7be; border-radius: 0; box-shadow: none; min-height: 0; padding: 2.15mm 0; }
+  .kitchen-view .kitchen-method .kitchen-check { font-size: 11pt; line-height: 1.37; gap: 2.4mm; }
+  .kitchen-view .kitchen-ingredients .kitchen-check { font-size: 10.5pt; gap: 1.4mm; }
+  .kitchen-view .kitchen-mark, .kitchen-view .kitchen-check[aria-pressed=true] .kitchen-mark { width: 5mm; height: 5mm; border: 1px solid #7d5032; background: #fff; color: #462518; font-size: 10pt; }
+  .kitchen-view .kitchen-check[aria-pressed=true] .kitchen-mark span { display: block; }
+  .kitchen-view .kitchen-check[aria-pressed=true] .glyph { display: none; }
+  .kitchen-item img { width: 7mm; height: 7mm; }
+  .kitchen-item small { font-size: 9.5pt; }
+  .kitchen-item { gap: 1.7mm; }
+  .kitchen-staples { font-size: 10.25pt; line-height: 1.4; margin: 4mm 0 0; }
+  .kitchen-reminder { font-size: 10.5pt; line-height: 1.34; margin: 4mm 0 0; padding: 2.8mm; }
+  .kitchen-reminder b { font-size: 11.5pt; }
+  .kitchen-reminder img { width: 11mm; height: 12mm; }
+  .kitchen-links { margin: 4mm 0 0; font-size: 9.5pt; gap: 1.5mm 3.5mm; }
+  .kitchen-links a { outline: none; }
+}

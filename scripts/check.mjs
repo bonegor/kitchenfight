@@ -189,6 +189,25 @@ async function playCampaign() {
   const win = await page.evaluate(() => window.__kf.save);
   assert.ok(win.records.pomodoro.perfect && win.records.pomodoro.wins === 1);
   assert.ok(win.unlockedStages.includes('carbonara'));
+  // The card is a session checklist. Returning from a recipe must keep
+  // both the parent report and the checklist intact, without paying twice.
+  await page.locator('.report-cover').click();
+  await screen('kitchen');
+  assert.equal(await page.locator('.kitchen-ingredients button').count(), 5);
+  await page.locator('.kitchen-check').first().click();
+  assert.equal(await page.locator('.kitchen-check[aria-pressed=true]').count(), 1);
+  await page.locator('.kitchen-back').click();
+  await screen('results');
+  await page.locator('.report-cover').click();
+  await screen('kitchen');
+  assert.match(await page.locator('.kitchen-count').innerText(), /^1 \/ /);
+  await page.locator('.kitchen-reset').click();
+  assert.equal(await page.locator('.kitchen-check[aria-pressed=true]').count(), 0);
+  assert.ok(await page.locator('.kitchen-reset').isDisabled());
+  await page.keyboard.press('Escape');
+  await screen('results');
+  assert.equal(await page.locator('.report-cover.focus').count(), 1);
+  assert.deepEqual(await page.evaluate(() => window.__kf.save), win);
   await page.locator('.res-actions .btn').filter({ hasText: 'Power-ups' }).click();
   await screen('shop');
   await page.locator('.pu').first().click();
@@ -231,6 +250,23 @@ async function touchTasting() {
   await page.locator('.coll-item.dish').filter({ hasText: 'Tiramisù' }).tap();
   await page.locator('.rc-head h3').filter({ hasText: 'Treviso' }).waitFor();
   assert.equal(await page.locator('.rc-amount').count(), 6);
+  await page.locator('.open-kitchen').tap();
+  await screen('kitchen');
+  assert.equal(await page.locator('.kitchen-ingredients button').count(), 6);
+  assert.equal(await page.locator('.kitchen-method button').count(), 5);
+  for (const check of await page.locator('.kitchen-check').all()) await check.tap();
+  assert.equal(await page.locator('.kitchen-count').innerText(), 'Buon appetito!');
+  await page.evaluate(() => { window.print = () => window.printCount = (window.printCount || 0) + 1; });
+  await page.locator('.kitchen-print').tap();
+  assert.equal(await page.evaluate(() => window.printCount), 1);
+  await page.emulateMedia({media:'print'});
+  assert.equal(await page.locator('.kitchen-tools').isVisible(), false);
+  assert.equal(await page.locator('.kitchen-method .kitchen-mark span').first().isVisible(), true);
+  assert.equal(await page.locator('.kitchen-check .glyph').first().isVisible(), false);
+  assert.equal(await page.locator('.tasting-button').isVisible(), false);
+  await page.emulateMedia({media:'screen'});
+  await page.locator('.kitchen-back').tap();
+  await screen('collection');
   await page.locator('.tasting-button').tap();
   await playing();
   const cdp = await page.context().newCDPSession(page);
@@ -281,7 +317,7 @@ async function touchTasting() {
   await screen('title');
   assert.deepEqual(await page.evaluate(() => window.__kf.save.unlockedChars), ['enzo']);
   await close();
-  console.log('Mobile · touch controls, tasting, final boss and save isolation passed');
+  console.log('Mobile · touch controls, cooking checklist, print, tasting, final boss and save isolation passed');
 }
 
 async function oldSave() {

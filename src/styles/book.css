@@ -106,7 +106,6 @@
 .rc-pantry { margin: 8px 0; color: #69402a; font-size: 15px; line-height: 1.27; }
 .rc-kitchen { background: #fff8e4a6; border-left: 4px solid #228053; padding: 9px 13px 10px; margin: 8px 0; }
 .rc-kitchen h5 { margin: 0; font: 17px/1.2 var(--font-ui); color: #175c40; }
-.rc-kitchen p { font: 16px/1.4 var(--font-serif); margin: 6px 0 9px; }
 .rc-guides { display: flex; flex-wrap: wrap; gap: 7px 14px; }
 .rc-guides a { font: 14px/1.28 var(--font-ui); color: #8d2917; text-underline-offset: .16em; }
 .rc-ings { gap: 14px; padding: 5px 0; }

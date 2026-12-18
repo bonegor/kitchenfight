@@ -8,6 +8,7 @@ import { pauseBook } from './pause';
 import { basketCards, choiceCard } from './rewards';
 import { reportSheet } from './results';
 import { BATCHES } from '../game/batches';
+import { kitchenPage } from './kitchen';
 import { crimePage } from './dossier';
 import { ENCOUNTERS } from '../game/bosses/encounters';
 import { dishPainting, glyph, portrait, wordmark } from './art';
@@ -1431,7 +1432,9 @@ export class UI {
       this.btn('Dispensa', 'cream', pantry, 'Power-ups'),
       this.btn('Titolo', 'dark', mainMenu, 'Title'),
     );
-    const el = reportSheet(run, victory, retired, unlocks, newRecord, actions);
+    const recipe = run.recipe;
+    const el = reportSheet(run, victory, retired, unlocks, newRecord, actions,
+      recipe && BATCHES[recipe.id] ? () => this.showKitchen(recipe) : undefined);
     results();
     if (unlocks.length) setTimeout(() => { if (this.screen === el) audio.sfx('ui_unlock'); }, 600);
   }
@@ -1764,6 +1767,27 @@ export class UI {
     audio.playMusic('menu');
   }
 
+  private prep = new Map<string, Set<string>>();
+
+  /** Open the same sheet from an order, a win or a loss. Keep the underlying
+   * scroll position, report tab and exact button to return to on dismissal. */
+  private showKitchen(r: RecipeDef) {
+    const batch = BATCHES[r.id];
+    const st = STAGES.find(s => s.id === r.id);
+    if (!batch || !st || !this.screen || this.overlay) return;
+    const done = this.prep.get(r.id) ?? new Set<string>();
+    this.prep.set(r.id, done);
+    const prev = this.current, back = this.nav.onBack, focus = this.nav.cur;
+    const close = () => {
+      this.closeOverlay();
+      this.current = prev;
+      this.nav.setRoot(this.screen, back, !focus);
+      if (focus?.isConnected) this.nav.focus(focus, false, false);
+    };
+    audio.sfx('ui_click');
+    this.showOverlay(kitchenPage(r, batch, st.num, done, () => { audio.sfx('ui_back'); close(); }), 'kitchen', close);
+  }
+
   /** The recipe page of a dish (Ricettario → Ricette). */
   private renderRecipe(detail: HTMLElement, r: RecipeDef, refresh = true) {
     const st = STAGES.find((x) => x.id === r.id);
@@ -1826,7 +1850,10 @@ export class UI {
         h('div', {}, h('b', {}, 'Origine '), r.origin),
         h('div', {}, h('b', {}, r.course === 'Le Pizze' ? 'Impasto ' : r.course === 'I Dolci' || r.id === 'tiramisu' ? 'Forma ' : r.id === 'foodcourt' ? 'Dispensa ' : 'Pasta '), r.shape),
       ),
-      sec(r.id === 'foodcourt' ? 'La dispensa' : 'Gli ingredienti', batch ? 'House recipe · ' + batch.makes : 'Bonus pickups'),
+      batch ? h('div', { class: 'rc-kitchen-head' },
+        sec('Gli ingredienti', 'House recipe · ' + batch.makes),
+        h('button', { type: 'button', 'data-nav': '', class: 'open-kitchen', onclick: () => this.showKitchen(r) },
+          glyph('book'), 'Cook along')) : sec('La dispensa', 'Bonus pickups'),
       batch && h('p', { class: 'rc-pantry', 'data-nav': '' }, batch.pantry),
       h('div', { class: 'rc-ings', 'data-nav': '' }, r.ingredients.map((i, index) => {
         const ie = enLine(i.it, i.en);
@@ -1839,9 +1866,9 @@ export class UI {
       })),
       sec('Il metodo', 'Method'),
       h('p', { class: 'rc-method', 'data-nav': '' }, r.method),
-      batch && h('div', { class: 'rc-kitchen', 'data-nav': '' },
+      batch && h('div', { class: 'rc-kitchen' },
         h('h5', {}, 'In the kitchen'),
-        batch.notes.map(note => h('p', {}, note)),
+        h('ol', {}, batch.steps.map(step => h('li', { 'data-nav': '' }, step))),
         h('div', { class: 'rc-guides' }, batch.sources.map(src => link(src, src.name + ' ↗', true)))),
       sec('Gli intrusi', 'Why they’re here'),
       r.intruders.map((i) => this.intruderRow(i, r)),

@@ -33,8 +33,22 @@
 }
 .report-body.focus, .report-body:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--gold); }
 .report-dish { display: flex; gap: 20px; align-items: stretch; }
-.report-dish .plate { flex: 0 0 30%; border: 2px solid var(--ink); border-radius: 12px; min-height: 140px; box-shadow: 0 4px var(--ink); }
-.report-dish .plate i { background-size: cover; }
+.report-dish > :is(.plate,.report-cover) { flex: 0 0 30%; border: 2px solid var(--ink); border-radius: 12px; min-height: 140px; box-shadow: 0 4px var(--ink); }
+.report-cover {
+  padding: 0; background: var(--ink); cursor: pointer; position: relative; overflow: hidden;
+  aspect-ratio: 1.6; display: block; min-width: 0;
+}
+.report-cover .plate { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+.report-open {
+  display: flex; align-items: center; gap: 5px; background: #fff7db; color: var(--ink); border: 2px solid;
+  position: absolute; right: 7px; bottom: 6px; border-radius: 20px; font: 15px var(--font-ui); padding: 4px 11px;
+}
+.report-dish > .report-cover.focus, :where(body:not(.keys-nav)) .report-dish > .report-cover:hover {
+  box-shadow: 0 3px var(--ink),0 0 0 4px var(--gold);
+}
+@media (max-width: 675px), (max-height: 435px) {
+  .report-open { right: 3px; bottom: 2px; padding: 3px 6px; font-size: 13px; gap: 3px; }
+}
 .report-recipe { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; }
 .report-kicker { text-transform: uppercase; letter-spacing: .095em; display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--green-d); }
 .report-kicker .glyph { width: 18px; height: 18px; }
@@ -108,7 +122,7 @@
   .report-body { padding: 12px 10px; }
   .report-dish { display: grid; grid-template-columns: 32% minmax(0,1fr); align-items: center; gap: 6px 10px; }
   .report-recipe { display: contents; }
-  .report-dish .plate { width: 100%; align-self: stretch; min-height: 82px; grid-row: 1/4; }
+  .report-dish > :is(.plate,.report-cover) { width: 100%; align-self: stretch; min-height: 82px; grid-row: 1/4; }
   .report-kicker { font-size: 12px; letter-spacing: .04em; }
   .report-kicker .glyph { width: 14px; height: 14px; }
   .report-recipe h3 { font-size: clamp(20px,5.9vw,28px); margin: 0; line-height: 1.05; }
@@ -149,7 +163,7 @@
   .report-tabs button { font-size: 14px; padding: 8px 11px; }
   .report-body { padding: 8px 14px; }
   .report-dish { display: flex; align-items: center; gap: 12px; }
-  .report-dish .plate { width: 23%; flex-basis: 23%; min-height: 85px; aspect-ratio: auto; }
+  .report-dish > :is(.plate,.report-cover) { width: 23%; flex-basis: 23%; min-height: 85px; aspect-ratio: auto; }
   .report-recipe { display: flex; flex-wrap: wrap; flex-direction: row; justify-content: flex-start; align-items: center; gap: 4px 10px; }
   .report-recipe h3 { order: -1; font-size: 23px; margin: 0; }
   .report-kicker { font-size: 12px; }
