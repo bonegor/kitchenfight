@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
@@ -176,6 +177,7 @@ async function touchTasting() {
     const k = window.__kf, r = k.run;
     if (!r.stage.tasting) throw new Error('Cookbook started a full service');
     for (let i=0;i<r.recipeGot.length;i++) r.collectIngredient(i);
+    k.save.totalCoins = 999;
     r.time = 180.1;
     r.director.update(1/60);
     const b = r.bosses[0];
@@ -194,11 +196,15 @@ async function touchTasting() {
   const save = await page.evaluate(() => window.__kf.save);
   assert.equal(save.coins, outcome.coins);
   assert.equal(save.runs, 0);
+  assert.equal(save.totalCoins, 999, 'a tasting counted towards a campaign unlock');
   assert.deepEqual(save.records, {});
   assert.deepEqual(save.unlockedStages, ['pomodoro']);
   await page.locator('.res-actions button').filter({ hasText: 'Cookbook' }).tap();
   await screen('collection');
   assert.match(await page.locator('.rc-head h3').innerText(), /Treviso/);
+  await page.reload();
+  await screen('title');
+  assert.deepEqual(await page.evaluate(() => window.__kf.save.unlockedChars), ['enzo']);
   await close();
   console.log('Mobile · touch controls, tasting, final boss and save isolation passed');
 }
@@ -222,8 +228,57 @@ async function oldSave() {
   assert.ok(s.unlockedStages.includes('foodcourt'));
   assert.ok(s.unlockedStages.includes('carbonara'));
   assert.equal(s.lastStage,'carbonara');
+  // Back up an actual migrated save, replace it in this isolated browser
+  // context, and verify validation, cancel and restore after a reload.
+  const data = async () => {
+    await page.locator('.utility').filter({ hasText: 'Settings' }).click();
+    await page.locator('[data-progress]').click();
+    await screen('progress');
+  };
+  await data();
+  const [backup] = await Promise.all([page.waitForEvent('download'), page.locator('[data-export]').click()]);
+  assert.match(backup.suggestedFilename(), /^kitchen-fight-.*\.json$/);
+  const buffer = await readFile(await backup.path());
+  const exported = JSON.parse(buffer.toString('utf8'));
+  assert.equal(exported.progress.coins, 417);
+  await page.locator('.progress .btn', { hasText: 'Reset save' }).click();
+  await screen('confirm');
+  assert.equal(await page.locator('.progress').evaluate(el => el.inert), true);
+  await page.locator('.confirm-box .red').click();
+  await screen('title');
+  assert.equal(await page.evaluate(() => window.__kf.save.coins), 0);
+  await data();
+  const input = page.locator('.progress input[type=file]');
+  const file = buffer => ({ name:'progress.json', mimeType:'application/json', buffer });
+  await input.setInputFiles(file(Buffer.from('{"format":"unrelated"}')));
+  await page.locator('.save-status', { hasText: 'unchanged' }).waitFor();
+  await input.setInputFiles(file(buffer));
+  await screen('confirm');
+  assert.match(await page.locator('.confirm-box').innerText(), /417 coins/);
+  await page.keyboard.press('Escape');
+  await screen('progress');
+  assert.equal(await page.evaluate(() => window.__kf.save.coins), 0);
+  await input.setInputFiles(file(buffer));
+  await screen('confirm');
+  await page.locator('.confirm-box .red').click();
+  await screen('title');
+  await page.reload();
+  await screen('title');
+  assert.deepEqual(await page.evaluate(() => window.__kf.save), s);
+  await page.evaluate(() => localStorage.setItem('kitchenfight.save.v2', JSON.stringify({
+    version:2, coins:417, records:{ mangled:null, pomodoro:{wins:1} }, powerups:{luck:99},
+    unlockedStages:'oops', unlockedChars:42, settings:{speech:-3, quality:4}, seen:{}, achievements:7,
+  })));
+  await page.reload();
+  await screen('title');
+  const recovered = await page.evaluate(() => window.__kf.save);
+  assert.equal(recovered.coins, 417);
+  assert.equal(recovered.settings.speech, 0);
+  assert.equal(recovered.powerups.luck, 3);
+  assert.ok(recovered.unlockedStages.includes('carbonara'));
+  assert.deepEqual(recovered.seen, []);
   await close();
-  console.log('Saves · old records, bonus access and voice preference passed');
+  console.log('Saves · migration, voice preference, backup, cancel, restore and recovery passed');
 }
 
 try {

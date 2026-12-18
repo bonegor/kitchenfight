@@ -23,7 +23,7 @@ import { shortOrigin, COURSE_EN, hostOf, shortDishName } from './recipetext';
 import type { Run, Choice, ChestReward } from '../game/run';
 import type { Enemy } from '../game/entities';
 import type { HudCover } from '../game/render';
-import type { SaveData } from '../core/save';
+import { backupData, readBackup, storageWritable, type SaveData } from '../core/save';
 import { formatTime, clamp } from '../core/math';
 import { MEDALS } from '../game/medals';
 import type { Input } from '../core/input';
@@ -38,7 +38,7 @@ export interface AppAPI {
   resumeRun(): void;
   quitRun(): void;
   toTitle(): void;
-  resetSave(): void;
+  replaceSave(progress?: SaveData): void;
   toggleFullscreen(): void;
 }
 
@@ -1710,7 +1710,7 @@ export class UI {
           h('div', { class: 'stat-box' }, h('div', { class: 'v' }, String(s.runs)), h('div', { class: 'k' }, 'Services (runs)')),
           h('div', { class: 'stat-box' }, h('div', { class: 'v' }, String(s.wins)), h('div', { class: 'k' }, 'Victories')),
           h('div', { class: 'stat-box' }, h('div', { class: 'v' }, s.totalKills.toLocaleString()), h('div', { class: 'k' }, 'Crimes stopped')),
-          h('div', { class: 'stat-box' }, h('div', { class: 'v' }, s.totalCoins.toLocaleString()), h('div', { class: 'k' }, 'Coins earned')),
+          h('div', { class: 'stat-box' }, h('div', { class: 'v' }, s.totalCoins.toLocaleString()), h('div', { class: 'k' }, 'Service coins')),
         ),
         h('table', { class: 'dmg records' },
           h('thead', {}, h('tr', {},
@@ -1933,6 +1933,61 @@ export class UI {
 
   // ------------------------------------------------------------------ settings
 
+  private showProgress(back: () => void) {
+    const s = this.app.save;
+    const reopen = () => this.showProgress(back);
+    const status = h('p', { class: 'save-status', role: 'status' },
+      storageWritable()
+        ? 'Progress saves automatically in this browser. Export a copy for a new device or a new download.'
+        : 'Storage is unavailable here. Export before closing the game to keep your progress.');
+    const download = () => {
+      const file = new Blob([backupData(s)], { type: 'application/json' });
+      const url = URL.createObjectURL(file);
+      const link = h('a', { href: url, download: 'kitchen-fight-' + new Date().toISOString().slice(0, 10) + '.json' });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    };
+    const picker = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+    picker.addEventListener('change', async () => {
+      const file = picker.files?.[0];
+      if (!file) return;
+      picker.value = '';
+      try {
+        if (file.size > 1024 * 1024) throw new Error('Save is too large');
+        const next = readBackup(await file.text());
+        if (!picker.isConnected || this.overlay) return;
+        const count = (n: number, unit: string) => n.toLocaleString() + ' ' + unit + (n === 1 ? '' : 's');
+        const preview = count(next.wins, 'win') + ' and ' + count(next.coins, 'coin');
+        this.confirm('Replace this progress and settings with the backup containing ' + preview + '?',
+          () => this.app.replaceSave(next), reopen);
+      } catch {
+        audio.sfx('ui_error');
+        status.textContent = 'Could not open this file. Choose a Kitchen Fight JSON backup. Your progress is unchanged.';
+      }
+    });
+    const stars = DISHES.filter(d => s.records[d.id]?.perfect).length;
+    const metric = (label: string, value: string) => h('div', {}, h('strong', {}, value), label);
+    const el = h('div', { class: 'screen dim progress' },
+      h('div', { class: 'paper panel progress-panel' },
+        h('div', { class: 'checker checker-strip' }),
+        h('div', { class: 'panel-head' }, h('h2', {}, 'Salvataggio'), h('span', { class: 'sub' }, 'Save data')),
+        h('div', { class: 'panel-body' },
+          h('div', { class: 'progress-stats' },
+            metric('Coins', s.coins.toLocaleString()), metric('Wins', s.wins.toLocaleString()),
+            metric('Recipe stars', stars + '/' + DISHES.length)),
+          status, picker,
+          h('div', { class: 'progress-transfer' },
+            this.btn('Export', 'gold', download, 'Download JSON', { 'data-export': '' }),
+            this.btn('Import', 'cream', () => picker.click(), 'Choose backup', { 'data-import': '' }))),
+        h('div', { class: 'panel-foot' },
+          this.btn('Indietro', 'green', back, 'Back', { 'data-nav-default': '' }),
+          this.btn('Reset save', 'dark small', () => this.confirm('Erase all coins, unlocks and records? This cannot be undone.',
+            () => this.app.replaceSave(), reopen)))));
+    this.show(el, 'progress', back);
+  }
+
   showSettings(back: () => void, asOverlay = false) {
     const s = this.app.save.settings;
     const slider = (key: 'master' | 'music' | 'sfx' | 'speech', label: string) => {
@@ -1986,12 +2041,12 @@ export class UI {
               toggle('bubbles', 'Speech bubbles'), toggle('showFps', 'Frame rate'))),
           h('div', { class: 'controls-help' },
             h('p', {}, h('b', {}, 'Move '), 'Drag anywhere in the arena, use WASD, the arrow keys or a controller stick. Weapons fire automatically.'),
-            h('p', {}, h('b', {}, 'Pause '), 'Esc, P, Start or the pause button. ', h('b', {}, 'Level up '), 'R to reroll, X to skip and B to banish.')),
+            h('p', {}, h('b', {}, 'Pause '), 'Esc, P, Start or the pause button. ', h('b', {}, 'Level up '), '1–4 to choose, R to reroll, X to skip and B to banish.')),
         ),
         h('div', { class: 'panel-foot' },
           this.btn('Fatto', 'green', back, 'Done', { 'data-nav-default': '' }),
           document.fullscreenEnabled || (document as any).webkitFullscreenEnabled ? this.btn('Fullscreen', 'cream small', () => this.app.toggleFullscreen()) : null,
-          !asOverlay ? this.btn('Reset save', 'dark small', () => this.confirm('Erase all coins, unlocks and records? This cannot be undone.', () => this.app.resetSave(), () => this.showSettings(back))) : null,
+          !asOverlay ? this.btn('Save data', 'dark small', () => this.showProgress(() => this.showSettings(back)), undefined, { 'data-progress': '' }) : null,
         ),
       ),
     );

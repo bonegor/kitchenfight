@@ -116,16 +116,82 @@ export function defaultSave(): SaveData {
   };
 }
 
-function merge<T extends object>(base: T, loaded: Partial<T>): T {
-  const out: any = { ...base };
-  for (const k of Object.keys(loaded) as (keyof T)[]) {
-    const v = loaded[k];
-    if (v === undefined || v === null) continue;
-    const b = (base as any)[k];
-    if (b && typeof b === 'object' && !Array.isArray(b) && typeof v === 'object' && !Array.isArray(v)) out[k] = merge(b, v as any);
-    else out[k] = v;
+type Fields = Record<string, unknown>;
+
+/** Copy only known fields. One bad setting or record should not lose a career. */
+function fields(v: unknown): Fields {
+  return v && typeof v === 'object' && !Array.isArray(v) ? v as Fields : {};
+}
+function amount(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(Number.MAX_SAFE_INTEGER, v) : 0;
+}
+function id(v: unknown): v is string {
+  return typeof v === 'string' && /^[a-z][a-z0-9_:-]{0,80}$/i.test(v) && !Object.hasOwn(Object.prototype, v);
+}
+function ids(v: unknown): string[] {
+  return Array.isArray(v) ? [...new Set(v.filter(id))] : [];
+}
+
+function readProgress(raw: unknown): SaveData {
+  const d = fields(raw);
+  const out = defaultSave();
+  out.version = Math.floor(amount(d.version)) || 1;
+  for (const key of ['coins', 'spent', 'totalCoins', 'totalKills', 'runs', 'wins'] as const) {
+    out[key] = Math.floor(amount(d[key]));
   }
-  return out;
+  out.bestTime = amount(d.bestTime);
+  for (const key of ['kills', 'powerups'] as const) {
+    for (const [k,v] of Object.entries(fields(d[key]))) {
+      if (id(k)) out[key][k] = Math.floor(amount(v));
+    }
+  }
+  for (const [k,v] of Object.entries(fields(d.records))) {
+    if (!id(k) || !v || typeof v !== 'object' || Array.isArray(v)) continue;
+    const r = fields(v);
+    out.records[k] = {
+      bestTime: amount(r.bestTime), bestKills: Math.floor(amount(r.bestKills)),
+      bestLevel: Math.floor(amount(r.bestLevel)), wins: Math.floor(amount(r.wins)),
+      ...(r.perfect === true && { perfect: true }),
+    };
+  }
+  out.seen = ids(d.seen);
+  out.achievements = ids(d.achievements);
+  out.unlockedChars = [...new Set(['enzo', ...ids(d.unlockedChars)])];
+  out.unlockedStages = [...new Set(['pomodoro', ...ids(d.unlockedStages)])];
+  if (id(d.lastChar)) out.lastChar = d.lastChar;
+  if (id(d.lastStage)) out.lastStage = d.lastStage;
+
+  const s = fields(d.settings);
+  for (const key of ['shake', 'damageNumbers', 'flashes', 'bubbles', 'qualityLocked', 'showFps'] as const) {
+    if (typeof s[key] === 'boolean') out.settings[key] = s[key];
+  }
+  if (s.quality === 'low') out.settings.quality = 'low';
+  for (const key of ['master', 'music', 'sfx', 'speech'] as const) {
+    // Voice and effect volume used to share one slider, including its mute.
+    const n = key === 'speech' ? s.speech ?? s.sfx : s[key];
+    if (typeof n === 'number' && Number.isFinite(n)) out.settings[key] = Math.min(1, Math.max(0, n));
+  }
+  return migrateSave(out);
+}
+
+const BACKUP_FORMAT = 'kitchenfight.progress';
+
+export function backupData(save: SaveData): string {
+  return JSON.stringify({ format: BACKUP_FORMAT, saved: new Date().toISOString(), progress: save }, null, 2);
+}
+
+/** Browser storage can be recovered field by field. A file imported over a
+ * working save needs a valid envelope and all its progression sections. */
+export function readBackup(source: string): SaveData {
+  const file = fields(JSON.parse(source));
+  const d = fields(file.progress);
+  if (file.format !== BACKUP_FORMAT || (d.version !== 1 && d.version !== SAVE_VERSION) ||
+      !['coins', 'wins', 'runs'].every(k => Number.isSafeInteger(d[k]) && Number(d[k]) >= 0) ||
+      !['unlockedStages', 'unlockedChars', 'achievements', 'seen'].every(k => Array.isArray(d[k]) && d[k].every(id)) ||
+      !['settings', 'records', 'kills', 'powerups'].every(k => fields(d[k]) === d[k])) {
+    throw new Error('Unrecognised Kitchen Fight save');
+  }
+  return readProgress(d);
 }
 
 /**
@@ -164,15 +230,7 @@ export function loadSave(): SaveData {
     // the first write puts the result under the v2 key)
     const raw = localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY);
     if (!raw) return defaultSave();
-    const parsed = JSON.parse(raw);
-    // Voices used to share the effects slider. Preserve existing mixes and mutes.
-    if (typeof parsed.settings?.sfx === 'number' && parsed.settings.speech === undefined) parsed.settings.speech = parsed.settings.sfx;
-    // a v1 save has no 'version' 2: the defaults must not mask its legacy fields
-    if (!parsed.version || parsed.version < SAVE_VERSION) {
-      parsed.version = parsed.version ?? 1;
-      return migrateSave(merge({ ...defaultSave(), version: parsed.version, unlockedStages: [], lastStage: '' }, parsed));
-    }
-    return merge(defaultSave(), parsed);
+    return readProgress(JSON.parse(raw));
   } catch {
     return defaultSave();
   }
@@ -181,18 +239,20 @@ export function loadSave(): SaveData {
 export function writeSave(s: SaveData) {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
+    return true;
   } catch {
-    /* storage unavailable — progress lives only for this session */
+    return false; // storage unavailable, progress lives only for this session
   }
 }
 
-/**
- * Start over. The fresh save is written at once: with the v2 key present, an old v1 save is not
- * carried over again on the next load. The v1 key itself is left alone: it is the old build's
- * save, and that build may still be played in this browser.
- */
-export function resetSave(): SaveData {
-  const s = defaultSave();
-  writeSave(s);
-  return s;
+/** Check for a writable browser store without disturbing existing saves. */
+export function storageWritable(): boolean {
+  try {
+    const key = KEY + '.probe';
+    localStorage.setItem(key, '1');
+    localStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
 }

@@ -1966,8 +1966,8 @@ export class Run {
   commitResults(victory: boolean): number {
     const s = this.save;
     if (this.stage.tasting) {
+      // The wallet is shared. Only career earnings count toward chef unlocks.
       s.coins += this.coins;
-      s.totalCoins += this.coins;
       return this.coins;
     }
     if (victory && !s.records[this.stage.id]?.wins) {

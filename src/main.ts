@@ -21,13 +21,13 @@ import { audio } from './audio/audio';
 import { prerenderAll, warmInMenu } from './gfx/sprites';
 import { variantSprites } from './gfx/envvariants';
 import { Input } from './core/input';
-import { loadSave, writeSave, resetSave, SaveData } from './core/save';
+import { loadSave, writeSave, defaultSave, SaveData } from './core/save';
 import { Run, RunHooks } from './game/run';
 import { Renderer } from './game/render';
 import { UI } from './ui/ui';
 import { installMultiTouchTaps } from './ui/dom';
 import { stageById, STAGES, isDishUnlocked, refreshUnlocks, tastingStage, type StageDef } from './game/stages';
-import { charById, refreshChefs } from './game/passives';
+import { charById, refreshChefs, POWERUPS, CHARACTERS } from './game/passives';
 import type { Enemy } from './game/entities';
 import { awardMedals, awardSaveMedals } from './game/medals';
 import { RECIPES, recipeById } from './game/recipes';
@@ -49,17 +49,17 @@ function stageArt(st: StageDef, chef: string): string[] {
 
 /** Unlock every dish the save's wins allow (also completes a v1 → v2 migration) and keep lastStage valid. */
 function prepareSave(s: SaveData): SaveData {
+  s.powerups = Object.fromEntries(POWERUPS
+    .filter(p => s.powerups[p.id] > 0)
+    .map(p => [p.id, Math.min(p.maxRank, s.powerups[p.id])]));
   refreshUnlocks(s);
   if (!isDishUnlocked(s, s.lastStage)) s.lastStage = STAGES[0].id;
   // The same for the chefs and the medals the save alone has earned (a migrated save's carried-over
   // wins count), so the chef picker and the Record tab agree with the menu from the first screen
   // on. Quietly: these are not this session's doing, and no results screen should announce them.
-  try {
-    refreshChefs(s);
-    awardSaveMedals(s);
-  } catch {
-    /* a damaged save: left as it is */
-  }
+  refreshChefs(s);
+  awardSaveMedals(s);
+  if (!s.unlockedChars.includes(s.lastChar) || !CHARACTERS.some(c => c.id === s.lastChar)) s.lastChar = 'enzo';
   return s;
 }
 
@@ -227,8 +227,10 @@ class App {
     else document.exitFullscreen?.().catch(() => undefined);
   }
 
-  resetSave() {
-    this.save = prepareSave(resetSave());
+  replaceSave(progress: SaveData = defaultSave()) {
+    this.save = prepareSave(progress);
+    this.persist();
+    this.taughtTips.clear();
     // tear down everything the old UI put on screen before replacing it
     this.ui.closeOverlay();
     this.ui.clearScreen();

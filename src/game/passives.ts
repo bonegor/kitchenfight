@@ -93,7 +93,7 @@ export const CHARACTERS: CharacterDef[] = [
   {
     id: 'tommaso', name: "Fra' Tommaso", title: 'Il Casaro', sprite: 'chef.tommaso', portrait: 'portrait.tommaso', weapon: 'forma',
     bio: 'Monk and cheesemaker. Ages his Parmigiano 36 months and his patience even longer.',
-    mods: [{ stat: 'maxHp', mul: 1.25 }, { stat: 'recovery', add: 0.2 }], bonusText: '+25% Max HP, +0.2 HP/s', unlock: { text: 'Collect 1,000 coins in total', check: (s: SaveData) => s.totalCoins >= 1000 }, voice: 'happy', radius: 15,
+    mods: [{ stat: 'maxHp', mul: 1.25 }, { stat: 'recovery', add: 0.2 }], bonusText: '+25% Max HP, +0.2 HP/s', unlock: { text: 'Earn 1,000 coins in full services', check: (s: SaveData) => s.totalCoins >= 1000 }, voice: 'happy', radius: 15,
   },
   {
     id: 'concetta', name: 'Zia Concetta', title: 'La Calabrese', sprite: 'chef.concetta', portrait: 'portrait.concetta', weapon: 'peperoncino',
