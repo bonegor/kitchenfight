@@ -1370,7 +1370,7 @@ export class Run {
         const step = dt * (1 - slow) * (e.buff > 0 ? e.buffMul : 1);
         updateEnemy(this, e, step);
       }
-      if (!e.alive || e.pouncing) continue;
+      if (!e.alive || e.pouncing || e.state === 50) continue;
       // obstacle collision (flyers ignore)
       if (!e.def.flying && !e.boss) this.world.resolve(e, e.r * 0.75);
       // recycle far enemies to the other side
@@ -1396,10 +1396,10 @@ export class Run {
     if (contactDmg > 0) this.hurtPlayer(contactDmg, csx, csy, csrc);
     // separation
     for (const e of this.enemies) {
-      if (!e.alive || e.def.flying || e.pouncing) continue;
+      if (!e.alive || e.def.flying || e.pouncing || e.state === 50) continue;
       this.grid.query(e.x, e.y, e.r * 2, tmpE);
       for (const o of tmpE) {
-        if (o === e || !o.alive || o.id < e.id || o.def.flying || o.pouncing) continue;
+        if (o === e || !o.alive || o.id < e.id || o.def.flying || o.pouncing || o.state === 50) continue;
         const dx = o.x - e.x, dy = o.y - e.y;
         const rr = (e.r + o.r) * 0.8;
         const d2 = dx * dx + dy * dy;

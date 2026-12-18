@@ -11,7 +11,7 @@ import { lightMap, paintLight } from '../gfx/daylight';
 import { HEARTH_RADIUS } from '../gfx/art/auras';
 import { drawArc, drawTrail } from '../gfx/trails';
 import { gestureFrame } from '../gfx/art/gestures';
-import { paintBossSignal } from '../gfx/warnings';
+import { paintBossSignal, paintSlam } from '../gfx/warnings';
 import type { Input } from '../core/input';
 
 export const FONT = "'Lilita One', 'Trebuchet MS', system-ui, sans-serif";
@@ -364,7 +364,15 @@ export class Renderer {
     for (const s of run.shots) {
       if (s.alive && s.flight) this.warningRing(s.tx, s.ty, s.splashRadius, s.splashRadius * 0.8, 1 - s.remaining / s.flight);
     }
-    for (const e of run.bosses) if (e.signal) paintBossSignal(ctx, e, pl.r, this.protectWarning);
+    for (const e of run.bosses) {
+      if (!e.alive) continue;
+      if (e.signal) paintBossSignal(ctx, e, pl.r, this.protectWarning);
+      if (e.state === 50) {
+        const k = 1 - e.leapT / e.leapDur;
+        this.warningRing(e.ax, e.ay, e.slamR, e.slamR * .8, k, e.freeze > 0);
+        paintSlam(ctx, e, k);
+      }
+    }
     for (const e of run.enemies) {
       if (!e.alive || e.state !== 1 || (!e.pouncing && e.telegraph <= 0)) continue;
       const paused = (run.freezeT > 0 && !e.boss) || e.freeze > 0 || e.stun > 0;
@@ -446,6 +454,13 @@ export class Renderer {
     if (hud.toastBottom > hud.toastTop) busy.push([v.x0 + hud.toastLeft / this.zoom, v.y0 + hud.toastTop / this.zoom, v.x0 + hud.toastRight / this.zoom, v.y0 + hud.toastBottom / this.zoom]);
     this.drawIndicators(run, band, below, below ? undefined : busy[0]);
     if (hud.bannerBottom > hud.bannerTop) busy.push([v.x0, v.y0 + hud.bannerTop / this.zoom, v.x1, v.y0 + hud.bannerBottom / this.zoom]);
+    // A leaping boss can reach the HUD. If the speech bubble no longer
+    // fits above the speaker, give it room either side of the face.
+    if (run.fx.bubbles.length) for (const e of run.bosses) {
+      if (!e.alive || e.state !== 50) continue;
+      const y = e.y - e.z;
+      busy.push([e.x - e.r * 1.24, y - e.r * 2.4, e.x + e.r * 1.24, y + e.r * .75]);
+    }
     run.fx.drawBubbles(ctx, FONT, { x0: v.x0, y0: v.y0 + band, x1: v.x1, y1: v.y1 }, busy, pl, this.zoom);
 
     // Incoming shots get the last word, including during a taunt or crit.
@@ -731,6 +746,23 @@ export class Renderer {
       tilt = -e.face * (0.5 - k) * 0.7;
     }
     let x = e.x, y = e.y - e.z + bob;
+    if (e.boss && e.state === 50) {
+      const k = 1 - e.leapT / e.leapDur;
+      if (def.id !== 'b_aglio') frame = k < .52 ? 0 : 1;
+      if (run.fx.shakeEnabled) {
+        // Turn about the body, not the feet. Panettone is hung upside
+        // down to cool, so its special attack is a complete somersault.
+        const speed = 1 - 2 * k;
+        const reach = speed * speed;
+        scx *= 1 - reach * .07;
+        scy *= 1 + reach * .09;
+        tilt = def.id === 'b_panettone' ? e.face * TAU * k * k * (3 - 2 * k)
+          : -e.face * speed * Math.sin(k * Math.PI) * .52;
+        const cy = (s.h * .5 - s.ay) * scy;
+        x += cy * Math.sin(tilt);
+        y += cy * (1 - Math.cos(tilt));
+      }
+    }
     // telegraph shake
     if (e.telegraph > 0 && !throwing && run.fx.shakeEnabled && e.freeze <= 0 && (e.boss || run.freezeT <= 0) && e.stun <= 0) x += Math.sin(this.t * 80) * 1.5;
     const ghost = def.behavior === 'ghost' && e.state === 1;

@@ -584,6 +584,8 @@ export function leap(e: Enemy, tx: number, ty: number, time: number, r = e.r * 1
   e.onLand = null;
   e.slamR = r;
   e.state = 50;
+  if (tx !== e.x) e.face = tx >= e.x ? 1 : -1;
+  e.attackPose = time + .18;
   e.leapT = time;
   e.leapDur = time;
   e.ax = tx;
@@ -594,12 +596,13 @@ export function leap(e: Enemy, tx: number, ty: number, time: number, r = e.r * 1
 
 /** generic leap update; returns true on landing */
 export function leapUpdate(run: Run, e: Enemy, dt: number, height = 120): boolean {
-  const step = Math.min(dt, e.leapT); // never fly past the target
-  e.x += e.vx * step;
-  e.y += e.vy * step;
-  e.leapT -= dt;
-  const k = 1 - Math.max(0, e.leapT) / (e.leapDur || 1);
-  e.z = Math.sin(k * Math.PI) * height;
+  // Work backwards from the marked landing point. The same clock
+  // controls the arc, the shadow and the warning under the chef.
+  e.leapT = e.leapT > dt + 1e-8 ? e.leapT - dt : 0;
+  e.x = e.ax - e.vx * e.leapT;
+  e.y = e.ay - e.vy * e.leapT;
+  const k = 1 - e.leapT / e.leapDur;
+  e.z = 4 * k * (1 - k) * height;
   if (e.leapT <= 0) {
     e.z = 0;
     e.vx = 0;
@@ -607,8 +610,13 @@ export function leapUpdate(run: Run, e: Enemy, dt: number, height = 120): boolea
     e.squash = 1;
     run.fx.shake(0.45);
     run.sfx('boss_slam', {}, e.x);
-    run.fx.ring(e.x, e.y + e.r * 0.4, e.r * 0.5, e.r * 2.6, 0.5, '#ffffff', 8, false);
-    run.fx.burst(e.x, e.y + e.r * 0.5, 22, { color: '#d9c7a0', speed: 260, size: 5, life: 0.5, layer: 0 });
+    run.fx.ring(e.x, e.y, e.slamR * .55, e.slamR * 1.16, .29, '#ffb34f', 9, false);
+    run.fx.ring(e.x, e.y, e.slamR * .95, e.slamR * 1.48, .44, '#fffbea', 6, false);
+    for (let i = 0; i < 12; i++) {
+      const a = i * TAU / 12;
+      run.fx.burst(e.x + Math.cos(a) * e.slamR * .85, e.y + Math.sin(a) * e.slamR * .68, 3,
+        { colors: ['#ffecbd', '#ffba56', '#fffbea'], speed: 152, angle: a, spread: .5, size: 4.5, life: .42, layer: 0 });
+    }
     const p = run.player;
     const R = e.slamR || e.r * 1.8;
     if ((p.x - e.x) ** 2 + ((p.y - e.y) / 0.8) ** 2 < R * R) run.hurtPlayer(e.damage, e.x, e.y, 'slam:' + e.def.id);
@@ -721,9 +729,7 @@ const PATTERNS: Record<string, Pattern> = {
       if (a === 'slam') {
         if (first) {
           const p = run.player;
-          danger(run, p.x, p.y, e.r * 1.9, 0.9, 0);
           leap(e, p.x, p.y, 0.9, e.r * 1.9);
-          e.attackPose = 0.9;
         }
         return true;
       }
@@ -754,9 +760,7 @@ const PATTERNS: Record<string, Pattern> = {
       if (a === 'leap') {
         if (first) {
           const p = run.player;
-          danger(run, p.x, p.y, e.r * 2, 1, 0);
           leap(e, p.x, p.y, 1, e.r * 2);
-          e.attackPose = 1;
           // cream splashes out where she lands
           e.onLand = () => {
             for (let i = 0; i < 4; i++) hazard(run, 'cream', e.x + Math.cos(i * 1.57) * 60, e.y + Math.sin(i * 1.57) * 45, 40, 6, 0.4);
@@ -814,9 +818,7 @@ const PATTERNS: Record<string, Pattern> = {
       if (a === 'slam') {
         if (first) {
           const p = run.player;
-          danger(run, p.x, p.y, e.r * 1.6, 1.1, 0);
           leap(e, p.x, p.y, 1.1, e.r * 1.6);
-          e.attackPose = 1.1;
         }
         return true;
       }
@@ -878,7 +880,6 @@ const PATTERNS: Record<string, Pattern> = {
       }
       if (first) {
         const p = run.player;
-        danger(run, p.x, p.y, e.r * 1.8, 0.95, 0);
         leap(e, p.x, p.y, 0.95, e.r * 1.8);
       }
       return true;
@@ -983,7 +984,6 @@ const PATTERNS: Record<string, Pattern> = {
       if (a === 'leap') {
         if (first) {
           const p = run.player;
-          danger(run, p.x, p.y, e.r * 1.7, 1, 0);
           leap(e, p.x, p.y, 1, e.r * 1.7);
         }
         return true;

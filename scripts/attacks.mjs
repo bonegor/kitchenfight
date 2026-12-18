@@ -160,5 +160,73 @@ export async function inspectSignals(problems) {
         check(next === e && next.signal === null, 'warning followed a recycled actor');
         count++;
       }
+
+  // A slam uses a world-space ellipse. The moment of contact and area
+  // must be independent of frame rate, outside pushes and vertical scale.
+  const leaps = [
+    ['panettone', 'flip'],
+    ['deepdish', 'slam'],
+    ['cannolo', 'flop'],
+    ['panna', 'leap'],
+    ['aglio', 'leap'],
+    ['grattugiato', 'flop'],
+    ['alfredo', 'slam'],
+    ['ananas', 'leap'],
+    ['fusione', 'leap'],
+  ];
+  for (const [id, move] of leaps)
+    for (const hz of [24, 30, 60, 144])
+      for (const hit of [true, false]) {
+        const label = id + ' landing @' + hz;
+        const r = new Run(STAGES[0], CHARACTERS[0], structuredClone(window.__kf.save), {});
+        r.time = 905;
+        r.muted = true;
+        const dt = 1 / hz;
+        const e = r.spawnEnemy(ENEMIES['b_' + id], -262, -78);
+        e.born = e.spawnT = e.bossT = 0;
+        e.bossStep = 1;
+        e.bossAttack = move;
+        r.updateEnemies(dt);
+        if (e.state !== 50 || !e.slamR || r.areas.some((a) => a.kind === 'warning')) {
+          problems.push(label + ': missing slam or duplicate warning');
+          continue;
+        }
+        const { x, y, ax, ay, leapDur } = e;
+        const hp = r.player.hp;
+        const angle = hz === 24 ? 0 : hz === 60 ? Math.PI / 2 : Math.PI * 0.265;
+        const d = e.slamR + (hit ? -0.1 : 0.1);
+        r.player.x = ax + Math.cos(angle) * d;
+        r.player.y = ay + Math.sin(angle) * d * 0.8;
+        e.kx = -165;
+        e.ky = 215;
+        e.freeze = 1;
+        r.updateEnemies(dt);
+        if (e.x !== x || e.y !== y || e.leapT !== leapDur) problems.push(label + ': drifted while frozen');
+        e.freeze = 0;
+        let apex = 0,
+          steps = 0;
+        while (e.state === 50 && steps < 2 * hz) {
+          r.time += dt;
+          r.updateEnemies(dt);
+          steps++;
+          apex = Math.max(apex, e.z);
+          if (e.ax !== ax || e.ay !== ay || (e.state === 50 && hp !== r.player.hp)) {
+            problems.push(label + ': the target moved or contact occurred before landing');
+            break;
+          }
+        }
+        if (
+          !near(e.x, ax) ||
+          !near(e.y, ay) ||
+          e.z !== 0 ||
+          apex < 119 ||
+          apex > 120.01 ||
+          steps !== Math.ceil(leapDur * hz - 1e-8) ||
+          r.player.hp < hp !== hit ||
+          (hit && r.lastAttacker !== e.def.id)
+        )
+          problems.push(label + ': bad impact point, arc, time, damage or attribution');
+        count++;
+      }
   return count;
 }

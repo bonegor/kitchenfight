@@ -209,6 +209,30 @@ function spray(c: Ctx, e: Enemy, signal: Spray, paused: boolean, protect: Cover)
   c.restore();
 }
 
+/** Four tips close on the edge of a slam, distinct from a puddle or a
+ * small lobbed shot. The centre of the circle is where the boss lands. */
+export function paintSlam(c: Ctx, e: Enemy, k: number) {
+  const d = e.slamR * (1.1 + (1 - k) * 0.28);
+  const paused = e.freeze > 0;
+  for (let i = 0; i < 4; i++) {
+    const a = ((i + 0.5) * Math.PI) / 2;
+    arrow(c, e.ax + d * Math.cos(a), e.ay + d * 0.8 * Math.sin(a), a + Math.PI, 1.36, paused, k > 0.65);
+  }
+  c.save();
+  c.translate(e.ax, e.ay);
+  c.scale(1, 0.8);
+  c.beginPath();
+  c.arc(0, 0, e.slamR * 0.23, 0, TAU);
+  edge(c, paused);
+  c.fillStyle = paused ? '#275b83' : '#9d1227';
+  c.fill();
+  c.fillStyle = '#fff4cf';
+  c.scale(e.slamR / 90, e.slamR / 90);
+  c.fillRect(-2.6, -12, 5.2, 14);
+  c.fillRect(-2.6, 6, 5.2, 5);
+  c.restore();
+}
+
 export function paintBossSignal(c: Ctx, e: Enemy, playerRadius: number, protect: Cover) {
   const signal = e.signal;
   if (!signal || !e.alive) return;

@@ -12,7 +12,7 @@
  * Enrage (< 50 % HP): the torn corner rips wider: it snows cheese as it walks, denser snow,
  * more clouds.
  */
-import { brain, shoot, danger, hazard, leap, lobShot, summon, steer, type Pattern } from '../ai';
+import { brain, shoot, hazard, leap, lobShot, summon, steer, type Pattern } from '../ai';
 import { beginFan, fanOffset } from './signals';
 import type { Run } from '../run';
 import type { Enemy } from '../entities';
@@ -75,9 +75,7 @@ export const grattugiato: Pattern = (run, e, dt) => {
     if (a === 'flop') {
       if (first) {
         const p = run.player;
-        danger(run, p.x, p.y, e.r * 1.9, 1.1, 0);
         leap(e, p.x, p.y, 1.1, e.r * 1.9);
-        e.attackPose = 1.1;
         run.fx.bubble(e, 'Abbondante!', -e.r * 2.4, '#fff3d6', 1.0, true);
         e.onLand = () => {
           cheeseCloud(run, e.x, e.y, e.r * 1.6, 5);

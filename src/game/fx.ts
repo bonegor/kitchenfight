@@ -36,7 +36,7 @@ export interface FloatText {
 }
 
 export interface Bubble {
-  text: string; life: number; max: number; target: { x: number; y: number; id?: number }; speaker?: number; oy: number; color: string; big: boolean;
+  text: string; life: number; max: number; target: { x: number; y: number; z?: number; id?: number }; speaker?: number; oy: number; color: string; big: boolean;
 }
 
 const MAX_PARTICLES = 900;
@@ -226,7 +226,7 @@ export class FX {
     this.texts.push({ x, y, vx: 0, vy: -38, text, color, stroke, size, life, max: life, pop: 1.5 });
   }
 
-  bubble(target: { x: number; y: number; id?: number }, text: string, oy = -70, color = '#ffffff', life = 1.8, big = false) {
+  bubble(target: { x: number; y: number; z?: number; id?: number }, text: string, oy = -70, color = '#ffffff', life = 1.8, big = false) {
     if (!this.bubblesEnabled) return;
     // one bubble per target
     this.bubbles = this.bubbles.filter((b) => b.target !== target);
@@ -437,7 +437,7 @@ export class FX {
       const h = size * rows.length + 12;
       const w = Math.max(h + 14, Math.min(max, wide) + 22);
       const r = h / 2;
-      let x = b.target.x, y = b.target.y + b.oy;
+      let x = b.target.x, y = b.target.y - (b.target.z ?? 0) + b.oy;
       if (b.target === chef) y = Math.min(y, b.target.y - 78 - r);
       else if (b.big && b.oy < -68) y -= 28;
       // the tail hangs under the bubble at this x; none (NaN) once the speaker is no longer below it

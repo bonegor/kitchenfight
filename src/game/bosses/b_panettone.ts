@@ -15,7 +15,7 @@
  * Enrage (< 50 % HP): "SGONFIO!" — the dome sinks: drawn at 0.9 scale, a smaller hitbox, quicker.
  * The entrance gate is brain()'s.
  */
-import { brain, aimed, danger, hazard, leap, lobShot, ring, summon, steer, type Pattern } from '../ai';
+import { brain, aimed, hazard, leap, lobShot, ring, summon, steer, type Pattern } from '../ai';
 import type { Enemy } from '../entities';
 
 const RAISIN = 'proj.e_raisin';
@@ -44,9 +44,7 @@ export const panettone: Pattern = (run, e, dt) => {
     if (a === 'flip') {
       if (first) {
         const p = run.player;
-        danger(run, p.x, p.y, e.r * 1.9, 1.15, 0);
         leap(e, p.x, p.y, 1.15, e.r * 1.9);
-        e.attackPose = 1.15;
         run.fx.bubble(e, 'A testa in giù!', -e.r * 2.6, '#fff0c8', 1.0, true);
         e.onLand = () => {
           const n = e.bossPhase ? 18 : 14;

@@ -243,7 +243,6 @@ export const aglio: Pattern = (run, e, dt) => {
         const lead = inView(run, e) ? 0 : LEAP_TIME;
         const tx = p.x + p.vx * lead, ty = p.y + p.vy * lead;
         facePlayer(run, e);
-        danger(run, tx, ty, e.r * 1.8, LEAP_TIME, 0);
         leap(e, tx, ty, LEAP_TIME, e.r * 1.8);
         // he flies over in the wind-up pose (red flicker) and lands in the ROAR
         e.telegraph = 0.95;
