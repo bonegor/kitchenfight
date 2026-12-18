@@ -51,8 +51,8 @@ export function shoot(run: Run, e: Enemy, angle: number, speed: number, sprite: 
   s.damage = dmg;
   s.life = 2.8;
   s.sprite = sprite;
-  s.rot = angle;
-  s.spin = sprite === 'proj.e_pepperoni' || sprite === 'proj.e_seed' || sprite === 'proj.e_flake' ? 8 : 0;
+  s.rot = sprite === 'proj.e_viral' ? 0 : angle;
+  s.spin = sprite === 'proj.e_linguetta' || sprite === 'proj.e_pepperoni' || sprite === 'proj.e_seed' || sprite === 'proj.e_flake' ? 8 : 0;
   return s;
 }
 
@@ -749,7 +749,7 @@ const PATTERNS: Record<string, Pattern> = {
       if (a === 'rings') {
         steer(e, 0, 0, dt, 6);
         if (first) { e.telegraph = 0.4; e.attackPose = 1.8; }
-        if (t > 0.4 && Math.floor((t - dt) * 2) !== Math.floor(t * 2)) ring(run, e, e.bossPhase ? 16 : 11, 180, 'proj.e_generic', t);
+        if (t > 0.4 && Math.floor((t - dt) * 2) !== Math.floor(t * 2)) ring(run, e, e.bossPhase ? 16 : 11, 180, 'proj.e_linguetta', t);
         return t > 1.9;
       }
       if (a === 'roll') {
@@ -914,13 +914,13 @@ const PATTERNS: Record<string, Pattern> = {
         if (first) { e.telegraph = 0.8; e.attackPose = 1.2; }
         if (t > 0.8 && t - dt <= 0.8) {
           run.fx.screenFlash(0.55, '#ffffff');
-          ring(run, e, e.bossPhase ? 28 : 20, 210, 'proj.e_generic', 0, 0.55);
+          ring(run, e, e.bossPhase ? 28 : 20, 210, 'proj.e_viral', 0, 0.55);
         }
         return t > 1.4;
       }
       // beam: aimed streams
       if (first) { e.telegraph = 0.4; e.attackPose = 1.8; }
-      if (t > 0.4 && Math.floor((t - dt) * 10) !== Math.floor(t * 10)) aimed(run, e, e.bossPhase ? 3 : 1, 0.4, 300, 'proj.e_generic');
+      if (t > 0.4 && Math.floor((t - dt) * 10) !== Math.floor(t * 10)) aimed(run, e, e.bossPhase ? 3 : 1, 0.4, 300, 'proj.e_viral');
       return t > 1.9;
     });
   },
@@ -930,7 +930,7 @@ const PATTERNS: Record<string, Pattern> = {
       if (a === 'waves') {
         if (first) { e.telegraph = 0.5; e.attackPose = 2; }
         if (t > 0.5 && Math.floor((t - dt) * 2.2) !== Math.floor(t * 2.2)) {
-          ring(run, e, e.bossPhase ? 24 : 16, 150, 'proj.e_generic', t * 0.9, 0.5);
+          ring(run, e, e.bossPhase ? 24 : 16, 150, 'proj.e_scarica', t * 0.9, 0.5);
           run.fx.ring(e.x, e.y, 10, 300, 0.8, '#ffe28a', 4);
         }
         return t > 2.2;

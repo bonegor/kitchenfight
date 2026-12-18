@@ -90,6 +90,9 @@ const res = await page.evaluate(async () => {
         // Keep the body on screen for attacks with visual cues.
         if (boss.state !== 50 && !boss.bossAttack) { boss.x = 140; boss.y = 0; }
       }
+      for (const id of new Set(r.shots.map(s => s.sprite))) {
+        if (!BOSS_PROJECTILES.includes(id)) problems.push(label + ': unregistered boss projectile ' + id);
+      }
       const spawned = r.enemies.filter(e => e.add);
       for (const [type, count] of duel.crew) {
         if (count < 1 || spawned.filter(e => e.def.id === type).length < count) problems.push(label + ': missing help from ' + type);

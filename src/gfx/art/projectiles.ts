@@ -5,7 +5,7 @@
  * direction. Anchor = centre. Player shots get a subtle cream edge so they read
  * on every floor; enemy shots get a hot orange rim + red glow (= DANGER).
  */
-import { Ctx, Pt, ellipsePath, circlePath, smoothPath, glint, line, rng } from '../painter';
+import { Ctx, Pt, ellipsePath, circlePath, smoothPath, roundRectPath, glint, line, rng } from '../painter';
 import { S, projectile, softGlow, sparkle, radial, swoosh } from './items_kit';
 import {
   rollingPin, slipper34, chefKnife, olive, fork, trident, doughDisc, margherita, cutterWheel, chilli, moka,
@@ -260,6 +260,61 @@ danger('proj.e_pepperoni', 14, (ctx) => {
   ctx.restore();
 });
 
+// The giant tin spins its rip tabs like shuriken. One loop has a cut-out,
+// the other still carries the rivet and a little of the red enamel lid.
+danger('proj.e_linguetta', 15, (ctx) => {
+  const rim: Pt[] = [[-7.5, 0], [-6, -4.4], [-3.6, -5], [1, -3.8], [5.4, -3.6], [7, 0], [5.4, 3.6], [1, 3.8], [-3.6, 5], [-6, 4.4]];
+  S(ctx, c => smoothPath(c, rim), {
+    fill: radial(ctx, -3, -3.2, 9.5, [[0, '#ffffff'], [0.46, '#e6feff'], [0.68, '#85a2c3'], [1, '#c7ced9']]),
+    ink: 1.15, shadow: '#63749a', shadowOffset: [-0.6, -1.5],
+  });
+  S(ctx, c => ellipsePath(c, -3.2, 0, 2.4, 2.9), { fill: '#8c251c', ink: 0.9, shadow: '#421631', shadowOffset: [0.45, 0.9] });
+  S(ctx, c => circlePath(c, 3.4, 0, 2.15), { fill: '#ff6433', ink: 0.9, shadow: '#aa201d', shadowOffset: [-0.5, -0.8] });
+  glint(ctx, 2.9, -0.7, 0.9, 0.55, -0.4, 1);
+  glint(ctx, -5.8, -2.8, 1.1, 0.48, -0.7, 1);
+});
+
+// Keep the notification upright even when its sender fires in a fan.
+danger('proj.e_viral', 14, (ctx) => {
+  S(ctx, c => {
+    c.moveTo(-4, 3);
+    c.lineTo(-5.4, 7.1);
+    c.lineTo(1, 4.5);
+    c.bezierCurveTo(9, 4.2, 9, -6.4, 0, -6.4);
+    c.bezierCurveTo(-7.3, -6.4, -9.1, -0.6, -4, 3);
+    c.closePath();
+  }, {
+    fill: radial(ctx, -2.1, -4, 10, [[0, '#ff809e'], [0.46, '#fb1f79'], [1, '#af0061']]),
+    ink: 1.2, shadow: '#95064f', shadowOffset: [-0.6, -1.6],
+    gloss: [{ x: -3.8, y: -4.1, rx: 1.7, ry: 0.7, rot: -0.47, alpha: 0.84 }],
+  });
+  ctx.fillStyle = '#fffbea';
+  ctx.beginPath();
+  roundRectPath(ctx, -0.85, -4.75, 2.25, 4.65, 1);
+  ctx.fill();
+  ctx.beginPath();
+  circlePath(ctx, 0.28, 1.7, 1.14);
+  ctx.fill();
+});
+
+// An arc of electricity travels point first out of the microwave.
+danger('proj.e_scarica', 16, (ctx) => {
+  S(ctx, c => circlePath(c, 0, 0, 6.35), {
+    fill: radial(ctx, -2.5, -2.8, 10, [[0, '#29fdff'], [0.5, '#077aba'], [1, '#332777']]),
+    ink: 1.25, shadow: '#25205d', shadowOffset: [-0.5, -1.4],
+  });
+  S(ctx, c => {
+    c.moveTo(-7.9, -1);
+    c.lineTo(1, -4.45);
+    c.lineTo(0.5, -1);
+    c.lineTo(8.35, -1.5);
+    c.lineTo(-1.5, 4.4);
+    c.lineTo(-0.9, 0.95);
+    c.closePath();
+  }, { fill: '#fffccd', ink: 0.85, shadow: '#ffd631', shadowOffset: [-0.3, -1.4] });
+  glint(ctx, -3.6, -4.2, 1.65, 0.6, -0.72, 0.95);
+});
+
 danger('proj.e_generic', 12, (ctx) => {
   sauceBlob(ctx, 6, '#f2622a', '#b13018', 11);
   glint(ctx, 1.8, -2.6, 0.7, 0.5, 0, 0.8);
@@ -270,5 +325,6 @@ export const PROJECTILE_IDS = [
   'proj.mattarello', 'proj.mattarello_nonna', 'proj.ciabatta', 'proj.ciabatta_oro', 'proj.coltello', 'proj.coltello_mille',
   'proj.olive', 'proj.olive_oro', 'proj.forchetta', 'proj.tridente', 'proj.pizza', 'proj.pizza_celeste', 'proj.rotella',
   'proj.rotella_oro', 'proj.peperoncino', 'proj.moka', 'proj.moka_turbo', 'proj.vesuvio', 'proj.meteor', 'proj.forma',
-  'proj.forma_oro', 'proj.basilico', 'proj.e_ketchup', 'proj.e_cream', 'proj.e_seed', 'proj.e_pepperoni', 'proj.e_generic',
+  'proj.forma_oro', 'proj.basilico', 'proj.e_ketchup', 'proj.e_cream', 'proj.e_seed', 'proj.e_pepperoni',
+  'proj.e_linguetta', 'proj.e_viral', 'proj.e_scarica', 'proj.e_generic',
 ];

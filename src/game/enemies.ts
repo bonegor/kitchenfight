@@ -256,7 +256,7 @@ E({
 });
 E({
   id: 'smartphone', name: 'Il Telefonino Virale', en: 'The Viral Phone', sprite: 'enemy.smartphone',
-  radius: 13, hp: 18, speed: 50, damage: 6, xp: 3, behavior: 'ranged', params: { min: 180, max: 280, cd: 3.4, shot: 'proj.e_generic', shotSpeed: 160, count: 2, spread: 0.24, muzzle: [0, -12] },
+  radius: 13, hp: 18, speed: 50, damage: 6, xp: 3, behavior: 'ranged', params: { min: 180, max: 280, cd: 3.4, shot: 'proj.e_viral', shotSpeed: 160, count: 2, spread: 0.24, muzzle: [0, -12] },
   color: 'pink', juice: '#9ad7ff', chunk: 'glass',
   info: { crime: 'Viral "Italian" recipe videos', why: 'Countertop spaghetti, oven-"boiled" raw spaghetti, gummy-candy pizza… every year a new video makes Italians reach for the comment box.', severity: 4, quote: 'A Michelin-starred Italian TV chef posted a horrified reaction video to a viral recipe that "boiled" raw spaghetti in the oven.' },
 });
