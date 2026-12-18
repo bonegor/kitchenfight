@@ -161,7 +161,7 @@ E({
   id: 'scotta_mini', name: 'Lo Sciacquapasta', en: 'The Pasta-Rinser', sprite: 'enemy.scotta_mini',
   radius: 10, hp: 7, speed: 70, damage: 4, xp: 1, behavior: 'hopper', params: { rest: 0.45, hop: 0.35, hopSpeed: 170, height: 12 },
   color: 'yellow', juice: '#f0dc9a', chunk: 'bread',
-  info: { crime: 'Rinsing cooked pasta', why: 'The starch on freshly drained pasta is what makes the sauce cling. Rinsing washes it away and chills the pasta — only pasta salad gets rinsed.', severity: 3 },
+  info: { crime: 'Rinsing cooked pasta', why: 'Give hot pasta a quick trip from pot to pan. A cold rinse cools it down and washes away the starch that helps the sauce cling.', severity: 3 },
 });
 E({
   id: 'cipolla', name: 'Cipolla Clandestina', en: 'Stowaway Onion', sprite: 'enemy.cipolla',
@@ -179,13 +179,13 @@ E({
   id: 'bacon', name: 'Bacon Abusivo', en: 'Unlicensed Bacon', sprite: 'enemy.bacon',
   radius: 13, hp: 14, speed: 66, damage: 6, xp: 2, behavior: 'slither', params: { amp: 1.0, freq: 5 },
   color: 'pink', juice: '#e57a7a', chunk: 'tomato',
-  info: { crime: "Swapping in smoked bacon", why: "Carbonara and Amatriciana both start with guanciale, cured pork cheek. The ragù in Bologna needs fresh pancetta. A smoky strip of bacon changes all three.", severity: 3 },
+  info: { crime: "Swapping in smoked bacon", why: "Carbonara and Amatriciana both start with guanciale, cured pork cheek. Our Bolognese ragù uses fresh pancetta. A smoky strip of bacon changes all three.", severity: 3 },
 });
 E({
   id: 'piselli', name: 'Piselli Ribelli', en: 'Rebel Peas', sprite: 'enemy.piselli',
   radius: 8, hp: 4, speed: 88, damage: 3, xp: 1, behavior: 'swarm', params: { wobble: 0.9 },
   color: 'green', juice: '#7cc443', chunk: 'tomato',
-  info: { crime: 'Peas in carbonara', why: 'Peas are not part of carbonara: Coldiretti lists frozen peas among the distortions found in restaurants abroad. They are fine in other Italian pastas (and even in a Bolognese ragù), just not here.', severity: 3 },
+  info: { crime: 'Peas in carbonara', why: 'Keep the peas for pasta e piselli. In this Roman carbonara the guanciale gives each creamy forkful little pockets of crunch.', severity: 3 },
 });
 E({
   id: 'ananas', name: 'Ananas Corazzato', en: 'Armoured Pineapple', sprite: 'enemy.ananas',
@@ -342,7 +342,7 @@ E({
   id: 'gamberi', name: 'Gambero Saltatore', en: 'Hopping Shrimp', sprite: 'enemy.gamberi',
   radius: 12, hp: 13, speed: 86, damage: 6, xp: 2, behavior: 'leaper', params: { range: 195, time: 0.55, cd: 2.6, height: 30 },
   color: 'orange', juice: '#ff9a7a', chunk: 'tomato',
-  info: { crime: 'Shrimp in Alfredo (and seafood on the Marinara)', why: 'Shrimp in Alfredo is a popular variation. The Roman version here pairs fresh fettuccine with butter and Parmigiano. Even the seafaring name of pizza Marinara promises no seafood.', severity: 2 },
+  info: { crime: 'Shrimp in Alfredo or on pizza Marinara', why: 'Shrimp in Alfredo is a popular variation. The Roman version here pairs fresh fettuccine with butter and Parmigiano. Even the seafaring name of pizza Marinara promises no seafood.', severity: 2 },
 });
 E({
   id: 'anacardo', name: 'Anacardo Abusivo', en: 'Bootleg Cashew', sprite: 'enemy.anacardo',

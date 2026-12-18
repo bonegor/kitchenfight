@@ -523,6 +523,38 @@ function tierPath(c: Ctx, cx: number, cy: number, rx: number, ry: number, bumps:
   smoothPath(c, pts, true, 0.5);
 }
 
+/** A copper ladle left tipped over, with cream running off the lip. */
+function creamLadle(ctx: Ctx, f: number, x: number, y: number) {
+  const sway = [0, 0.15, 0.03, -0.07][f];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.15 + sway);
+  inkLine(ctx, [[0, 4], [0, -9], [-2.5, -12.7]], 2.45, '#cd7332', true, 1.15);
+  line(ctx, [[-0.65, -2.6], [-0.65, -8.7]], 0.55, '#ffdc87');
+  ctx.translate(-2.6, -13.1);
+  shape(ctx, (c) => {
+    c.moveTo(-5.4, -0.2);
+    c.bezierCurveTo(-5.5, 6.7, 5.3, 6.9, 5.1, -0.1);
+    c.lineTo(-5.4, -0.2);
+  }, { fill: '#e59134', shadow: '#ab4719', shadowOffset: [-2.4,-1.7], ink:1.35 });
+  line(ctx, [[-4.1, 0.6], [-3.1, 2.1], [-1.4, 2.8]], 1.05, '#fff5a8', true);
+  shape(ctx, c => ellipsePath(c, 0, -0.6, 5.6, 1.9),
+    { fill: '#ffcb5b', shadow: 'none', ink: 1.1 });
+  shape(ctx, c => {
+    c.moveTo(-4.9, -.6);
+    c.bezierCurveTo(-4.8, -3.2, 1.7, -4.4, 3.8, -.6);
+    c.quadraticCurveTo(1.7, 1.3, -4.9, -.6);
+  }, { fill: CREAM, ink: .62, shadow: 'none' });
+  const length = [4.1, 5.4, 7.3, 3.1][f];
+  shape(ctx, c => dropPath(c, -4.9, -1.2, length, 2.3), {
+    fill: CREAM, ink: .7, shadow: CREAM_SH, shadowOffset: [-.6,-.6],
+    gloss: [{ x: -5.3, y: length - 2.3, rx: .45, ry: .7, alpha: 1 }],
+  });
+  ctx.restore();
+  glove(ctx, x, y, 3.35, -2.7, '#c7efff', '#638fce');
+  for (const q of [-1, .6]) line(ctx, [[x-3, y+q], [x-1.6, y+q-.3]], .58, '#314574');
+}
+
 function drawPanna(ctx: Ctx, f: number) {
   const ph = (f / 4) * TAU;
   const wob = Math.sin(ph);
@@ -538,6 +570,14 @@ function drawPanna(ctx: Ctx, f: number) {
     c.bezierCurveTo(-8, 16.2, -19.6, 15.8, -20.4, 12.8);
     c.closePath();
   }, { fill: '#fff3dc', ink: 1.5, shadow: CREAM_SH, shadowOffset: [-1.0, -1.4], gloss: [{ x: -14.6, y: 12.4, rx: 3.2, ry: 0.7, alpha: 0.95 }, { x: 15.4, y: 12.0, rx: 1.6, ry: 0.5, alpha: 0.8 }] });
+
+  const swing = [0, 1, 0, -1][f], stride = [1, 0, -1, 0][f];
+  const gripX = -16.3 + swing * 1.4, gripY = -1.6 + stride * 1.75;
+  inkLine(ctx, [[-10, 0], [-14.2, 2.8], [gripX, gripY]], 2.6, '#4073c6', true, 1.1);
+  const fistY = -3.2 - stride * 1.7;
+  inkLine(ctx, [[10, -1], [16, 2.2 + swing * .7], [18, fistY]], 2.4, '#4678c8', true, 1.1);
+  glove(ctx, 17.4 - swing, fistY, 3.5, -1.48, '#cef2ff', '#628aca');
+  ball(ctx, 15.2 - swing, fistY+.4, 1.6, '#c7efff', '#6998d6', .8);
 
   // three piped tiers, bottom → top; drips belong to the bottom tier's silhouette
   const dd = [0, 1.0, 1.6, 0.6][f];
@@ -585,9 +625,11 @@ function drawPanna(ctx: Ctx, f: number) {
   });
   shape(ctx, t3, { ...tierStyle(-5.6 * sx, Y(-12), ), ink: 1.1, inkColor: '#b89466' });
 
+  creamLadle(ctx, f, gripX, gripY);
+
   // face: smug-angry
   const fx = 1.8 * sx, fy = Y(-2.4);
-  eyes(ctx, { x: fx, y: fy, r: 3.2, sp: 7.8, look: [0.32, 0.2], lid: 'half', pupil: 0.56, brow: { ang: 0.42, th: 1.55, dy: 1.2, tiltR: 0.12 } });
+  eyes(ctx, { x: fx, y: fy, r: 3.42, sp: 7.75, look: [0.4, 0.2 + stride * 0.09], lid: 'half', pupil: 0.58, brow: { ang: 0.42, th: 1.55, dy: 1.2, tiltR: 0.12 } });
   const smirk = (c: Ctx) => {
     c.moveTo(fx - 3.6, fy + 5.0);
     c.quadraticCurveTo(fx + 1, fy + 6.0, fx + 5.0, fy + 3.4);
@@ -639,10 +681,21 @@ function drawPanna(ctx: Ctx, f: number) {
     c.closePath();
   }, { fill: '#7fb2f0', ink: 0.6, inkColor: '#244f94', shadow: 'none', gloss: [{ x: -1.8, y: -3.6, rx: 0.4, ry: 0.6, alpha: 0.9 }] });
   line(ctx, [[-6.4, -6.2], [-6.5, -2.4]], 0.9, '#ffffff', false, 0.7);
+  // A naval cap peak follows the carton as it lists from side to side.
+  shape(ctx, (c) => {
+    c.moveTo(-7.3, .3);
+    c.quadraticCurveTo(-1.6, 1.7, 9.5, -1.6);
+    c.bezierCurveTo(16.6, -1.1, 13.7, 2.7, 8.3, 3.1);
+    c.quadraticCurveTo(-.8, 3.8, -7.3, 1.7);
+  }, { fill: '#19428a', shadow: '#132350', shadowOffset: [-2,-1.7], ink:1.05 });
+  inkLine(ctx, [[-7.5, -.8], [-1, .2], [5.4, -.4], [9.6, -2]], .94, '#ffce47', true, .5);
+  ball(ctx, -6.75, -.15, 1.52, '#ffdf78', '#bd730d', .56, .8);
+  line(ctx, [[-4.8, -9.1], [-.85, -12.7]], .6, '#a3defc');
+  for (const x of [6.8, 7.9, 9]) line(ctx, [[x,-6], [x,-4.3]], .46, '#6d87ae');
   ctx.restore();
 }
 
-reg('panna', 48, 56, 24, 36, drawPanna);
+reg('panna', 64, 56, 33, 36, drawPanna);
 
 // ===========================================================================
 // 4. FORBICI FURIOSE — r13. Kitchen scissors on finger-loop feet; the blades
@@ -784,6 +837,49 @@ function scottaOutline(j: number): Pt[] {
   return base.map(([x, y]) => [x * sx, 15.2 + (y - 15.2) * sy] as Pt);
 }
 
+/** Water flies out of the colander as the little pasta jumps. */
+function colander(ctx: Ctx, f: number, x: number, y: number) {
+  const jump = [0, -1, 0, 1][f];
+  ctx.save();
+  ctx.translate(x, y - jump * 1.1);
+  ctx.rotate(-.16 + jump * .08);
+  for (const dir of [-1, 1]) {
+    inkLine(ctx, [[dir * 11, -1], [dir * 18, -4.4], [dir * 20, -2.2], [dir * 15, 1]], 2.85, '#ee4937', true, 1.65);
+    line(ctx, [[dir * 16, -4.6], [dir * 18, -4.8]], .86, '#fff3ce');
+  }
+  shape(ctx, (c) => roundRectPath(c, -6.4, -12.4, 12.8, 3.8, 1.55),
+    { fill: '#dbedf7', ink: 1.85, shadow: '#789cb1', shadowOffset: [-2,-1.7] });
+  shape(ctx, (c) => {
+    c.moveTo(-14.6, -.8);
+    c.bezierCurveTo(-14.1, -15.1, 14.1, -14.6, 14.5, 0);
+    c.quadraticCurveTo(.8, 3.5, -14.6, -.8);
+  }, { fill: '#8bb6ce', ink: 2, shadow: '#426888', shadowOffset: [-4.6,-2.8],
+    gloss: [{ x:-7.9, y:-6, rx:4.7, ry:1.55, rot:-.56, alpha:.9 }] });
+  for (let i = -2; i <= 2; i++) {
+    const x = i * 4.7, y = -2.5 - i * i * .29;
+    for (const oy of (Math.abs(i) < 2 ? [0, -4] : [0])) {
+      shape(ctx, c => ellipsePath(c, x, y + oy, 1.36, 1.26),
+        { fill: '#16334f', shadow: 'none', ink:.48, inkColor: '#f6ffff' });
+    }
+  }
+  inkLine(ctx, [[-14.9, -.6], [0, 1.2], [14.9, -.6]], 2.25, '#eafdff', true, 1.75);
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(17 * side, -10.3 - jump * 2.8);
+    ctx.rotate(.65 * side + (jump > 0 ? Math.PI : 0));
+    shape(ctx, c => {
+      c.moveTo(0, -4.4);
+      c.bezierCurveTo(1.2, -2.4, 5.2, 3.2, 0, 3.6);
+      c.bezierCurveTo(-5.2, 3.2, -1.2, -2.4, 0, -4.4);
+    }, {
+      fill: '#32cafa', ink:1.48, shadow: '#118cda', shadowOffset:[-1,-1.5],
+      gloss: [{ x:-.86, y:0, rx: .87, ry:1.32, alpha:.98 }],
+    });
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 function drawScotta(ctx: Ctx, f: number, mini: boolean) {
   const k = mini ? 0.62 : 1;
   ctx.save();
@@ -886,6 +982,11 @@ function drawScotta(ctx: Ctx, f: number, mini: boolean) {
     shape(ctx, (c) => dropPath(c, mx - 4.6, my + 1.2, dl, 2.0), { fill: '#fbf1c8', ink: 0.8, shadow: 'none', gloss: [{ x: mx - 5.0, y: my + dl - 0.6, rx: 0.45, ry: 0.35, alpha: 0.9 }] });
   }
 
+  if (mini) {
+    colander(ctx, f, ...T(-1.6, -8.7));
+    ctx.restore();
+    return;
+  }
   // lumpy noodle loops piled on top + a wilted tuft flopping over
   const flop = [0, 0.6, 0, -0.6][f];
   const loops: Pt[][] = [
@@ -910,7 +1011,7 @@ function drawScotta(ctx: Ctx, f: number, mini: boolean) {
 }
 
 reg('scotta', 62, 52, 31, 27, (ctx, f) => drawScotta(ctx, f, false));
-reg('scotta_mini', 42, 34, 21, 18, (ctx, f) => drawScotta(ctx, f, true));
+reg('scotta_mini', 44, 42, 22, 24, (ctx, f) => drawScotta(ctx, f, true));
 
 // ===========================================================================
 // 7. CIPOLLA CLANDESTINA — r15. A purple onion travelling incognito:
@@ -1274,9 +1375,9 @@ reg('aglio', 42, 52, 21, 34, drawAglio);
 //    guanciale with a fake handlebar moustache. The wave travels down its body.
 // ===========================================================================
 
-const BAC_LEAN = '#df4f60';
-const BAC_LEAN_DK = '#b02c42';
-const BAC_FAT = '#fcebdd';
+const BAC_LEAN = '#ee5252';
+const BAC_LEAN_DK = '#b02832';
+const BAC_FAT = '#ffdda5';
 
 function baconSpine(f: number): { pts: Pt[]; widths: number[] } {
   const phase = (f / 4) * TAU;
@@ -1314,6 +1415,22 @@ function bandPoly(pts: Pt[], widths: number[], v0: number, v1: number, wig: numb
 
 function drawBacon(ctx: Ctx, f: number) {
   const { pts, widths } = baconSpine(f);
+  const phase = f * Math.PI / 2;
+  for (const [i, offset] of [[4, 0], [9, Math.PI]]) {
+    // Smoke lifts in two off-beat curls, attached to the grilled part of the strip.
+    const [x,y] = pts[i], dx = Math.sin(phase + offset);
+    const top = -8.2 - Math.cos(phase + offset) * 1.1 - (i === 4 ? 3 : 0);
+    ctx.save();
+    ctx.globalAlpha = .8;
+    shape(ctx, c => {
+      c.moveTo(x-.6,y-2);
+      c.bezierCurveTo(x-6, -3, x+1+dx, top+4, x-2+dx, top+3);
+      c.bezierCurveTo(x-6+dx, top+1, x-4.1, top-3, x-1.6, top-4.2);
+      c.bezierCurveTo(x-4, top, x+1.6+dx, top+.3, x+1.1, top+3.7);
+      c.bezierCurveTo(x+.7, top+7, x-2.8, -3, x+.8, y-1);
+    }, { fill: '#fff3d7', shadow: 'none', ink: .62, inkColor: '#944428' });
+    ctx.restore();
+  }
   const outline = ribbon(pts, widths);
   // rounded cut at the head, ragged at the tail
   const body = (c: Ctx) => smoothPath(c, outline, true, 0.35);
@@ -1331,6 +1448,12 @@ function drawBacon(ctx: Ctx, f: number) {
       ctx.fillStyle = col;
       ctx.fill();
     }
+    // The griddle marks bend with the strip, never with the eye or mouth.
+    for (const [i, h] of [[2,2.4],[5,3.8],[8,2.6],[11,4.2],[14,2.3]]) {
+      const [x,y] = pts[i];
+      line(ctx, [[x+2.7,y-5.2], [x+.3,y-2.8], [x-.6,y-4+h]], 1.8, '#862323', true,.86);
+      line(ctx, [[x+1.6,y-3.1], [x+.2,y-3+h]], .74, '#ffb46d', true,.9);
+    }
     // marbling flecks in the lean
     speckle(ctx, -6, 6, 16, 3, 10, rgba('#ffd9d2', 0.7), 0.45, 77);
     // cel shadow on the lower edge + grease sheen on the top
@@ -1345,43 +1468,46 @@ function drawBacon(ctx: Ctx, f: number) {
     }).slice(2, -2), 0.7, '#ffffff', true, 0.6);
   });
   // a few shiny grease glints on the fat
-  glint(ctx, -15.6, 4.4 + Math.sin((f / 4) * TAU + 1) * 2, 1.2, 0.6, -0.3, 0.8);
+  glint(ctx, -15.6, pts[4][1] + .6, 1.2, 0.6, -0.3, 0.8);
   glint(ctx, 8.6, 0.6, 1.1, 0.6, -1.0, 0.8);
 
   // face on the reared-up head
-  eyes(ctx, { x: 12.4, y: -8.6, r: 2.45, sp: 5.8, look: [0.35, 0.1], brow: { ang: 0.5, th: 1.15, dy: 1.3 } });
+  eyes(ctx, { x: 12.4, y: -8.7, r: 2.86, sp: 6.1, look: [0.43, 0.1], brow: { ang: 0.47, th: 1.36, dy: 1.2 } });
   mouth(ctx, 13.4, -0.6, 5.0, 'grin', { teeth: true, tongue: false });
   // the "guanciale" disguise: a big fake handlebar moustache, slightly crooked
   ctx.save();
   ctx.translate(13.2, -4.0);
   ctx.rotate(-0.18 + [0, 0.06, 0, -0.06][f]);
-  moustache(ctx, 0, 0, 5.4, '#2a1814', 0.6);
+  moustache(ctx, 0, 0, 8.6, '#321611', 0.9);
   // the little strip of tape holding it on
   shape(ctx, (c) => polyPath(c, [[-0.8, -1.5], [0.9, -1.6], [1.0, -0.7], [-0.7, -0.6]]), { fill: '#f0e2c0', ink: 0.45, shadow: 'none' });
   ctx.restore();
 }
 
-reg('bacon', 54, 36, 30, 19, drawBacon);
+reg('bacon', 58, 38, 31, 20, drawBacon);
 
 // ===========================================================================
 // 10. PISELLI RIBELLI — r8. One angry little pea in a red rebel headband.
 // ===========================================================================
 
-const PEA = '#68c046';
-const PEA_SH = '#3c8a2c';
-const BAND = '#e0303a';
+const PEA = '#94d42e';
+const PEA_SH = '#3b962c';
+const BAND = '#f73334';
 
 function drawPiselli(ctx: Ctx, f: number) {
   const flap = [0, 1, 0, -1][f];
   // headband tails streaming behind
-  leaf(ctx, [[-5.2, -5.6], [-8.6, -7.0 + flap * 0.6], [-12.2, -6.4 + flap * 1.4]], [2.0, 1.8, 1.1], BAND, 0.9);
-  leaf(ctx, [[-5.2, -5.0], [-8.4, -3.8 - flap * 0.4], [-11.4, -2.2 - flap]], [1.9, 1.6, 1.0], '#c8242e', 0.9);
-  legs(ctx, 0.4, 4.0, f, { len: 2.9, spread: 5, thick: 2, color: '#2f5e22', shoe: SHOE, stride: 2.8 });
+  leaf(ctx, [[-5.2, -5.6], [-9.2, -8.3 + flap * 0.6], [-14.4, -8 + flap * 1.9]], [2.0, 2.6, 1.3], BAND, 1.1);
+  leaf(ctx, [[-5.2, -5.0], [-8.4, -4 - flap * 0.6], [-12.5, -2.6 - flap]], [2.1, 2.1, 1.1], '#cc2531', 1);
+  legs(ctx, 0.4, 4, f, { len: 3.64, spread: 5.4, thick: 2.1, color: '#2f5e22', shoe: '#773221', stride: 4.8 });
+  const beat = [1,0,-1,0][f];
+  gloveArm(ctx, 6, .3, 8.8 - .9*flap, -.7 + beat*2.15, 2.22, 1.45, -.3, '#57a523');
   // the pea
   shape(ctx, (c) => circlePath(c, 0, -1.4, 7.6), {
     fill: PEA, shadow: PEA_SH, ink: 1.6, shadowOffset: [-2.0, -2.2],
     gloss: [{ x: -3.4, y: -5.0, rx: 2.2, ry: 1.2, rot: -0.6, alpha: 0.55 }],
   });
+  gloveArm(ctx, -5.5, .8, -8.5 + .9*flap, 3.6 - beat*2.25, 2.35, 1.4, .18, '#5cb831');
   // rebel headband wrapped round the top
   const hb = (c: Ctx) => {
     c.moveTo(-7.5, -4.2);
@@ -1392,13 +1518,14 @@ function drawPiselli(ctx: Ctx, f: number) {
   };
   shape(ctx, hb, { fill: BAND, ink: 1.1, shadow: '#9a1a24', shadowOffset: [-0.7, -0.9] });
   line(ctx, [[-6.4, -3.6], [0, -6.8], [6.4, -3.9]], 0.5, '#ff8c8c', true, 0.8);
-  ball(ctx, -6.0, -3.4, 1.4, BAND, '#9a1a24', 0.8, 0.4);
+  ball(ctx, -6.7, -4.2, 1.87, BAND, '#9a1a24', 0.9, 0.4);
+  glint(ctx, -2.3, -7, 1.64, .5, -.43, .9);
   // face
   eyes(ctx, { x: 1.2, y: -0.2, r: 2.35, sp: 5.0, look: [0.35, 0.12], brow: { ang: 0.55, th: 1.2, dy: 1.15 } });
   mouth(ctx, 1.6, 3.6, 4.4, 'snarl', { teeth: true, open: 1.2 });
 }
 
-reg('piselli', 30, 26, 16, 15, drawPiselli);
+reg('piselli', 36, 30, 19, 16, drawPiselli);
 
 // ===========================================================================
 // 11. ANANAS CORAZZATO — r22. The tank: a big pineapple whose diamond skin is
