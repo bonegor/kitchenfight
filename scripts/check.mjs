@@ -235,7 +235,7 @@ async function playCampaign() {
       if (r.bosses.length) throw new Error('Unresolved boss ' + b.def.id);
       music.push(cue());
     }
-    const expected = ['pomodoro', 'boss', 'trattoria', 'boss', 'kitchen', 'finalboss'];
+    const expected = ['pomodoro', 'boss', 'trattoria', 'b_microonde', 'kitchen', 'b_ketchup'];
     if (live ? music.join() !== expected.join() : music.some(Boolean))
       throw new Error('Unexpected service score ' + music.join());
     window.checkFightHud();
@@ -504,7 +504,7 @@ async function creditsAndMusic() {
   assert.match(sources, /Sonatina Symphonic Orchestra/);
   assert.match(sources, /Oculus Audio Pack/);
   await page.getByRole('button', { name: 'Music' }).click();
-  assert.equal(await page.locator('[data-piece]').count(), 25);
+  assert.equal(await page.locator('[data-piece]').count(), 29);
   await page.locator('[data-piece=mare]').click();
   await screen('music');
   const live = await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
@@ -529,7 +529,7 @@ async function creditsAndMusic() {
     }
     return covers.size;
   });
-  assert.equal(sleeves, 25, 'one sleeve for each piece');
+  assert.equal(sleeves, await page.locator('[data-id].track').count(), 'one sleeve for each piece');
   // Verify a complete stereo recording, even in a web view without Web Audio.
   const [recording] = await Promise.all([page.waitForEvent('download'), page.locator('.save-score').click()]);
   assert.match(recording.suggestedFilename(), /Vento di mare\.wav/);

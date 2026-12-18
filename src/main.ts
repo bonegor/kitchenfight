@@ -21,6 +21,7 @@ import './gfx/art/index';
 // the audio engine registers itself (optional at dev time)
 import.meta.glob('./audio/index.ts', { eager: true });
 import { audio } from './audio/audio';
+import { battleScore } from './audio/songs';
 import { prerenderAll, warmInMenu } from './gfx/sprites';
 import { floorPrefix, variantSprites } from './gfx/envvariants';
 import { Input } from './core/input';
@@ -261,17 +262,17 @@ class App {
         onLevelUp: () => this.ui.showLevelUp(run),
         onChest: (rewards, gold) => this.ui.showChest(run, rewards, gold),
         onBoss: (e: Enemy, final: boolean) => {
-          audio.playMusic(final ? 'finalboss' : 'boss', { fade: 0.6 });
+          const lead = run.leadBoss ?? e;
+          audio.playMusic(battleScore(lead.def.id, lead.isFinal), { fade: 0.6 });
           this.ui.bossBanner(run, e, final);
         },
         onBossDefeated: (e: Enemy, final: boolean) => {
           this.ui.toast((e.def.boss?.title ?? e.def.name) + ' defeated! Perfetto!', 'good');
           if (!final) {
             movement = Math.min(movement + 1, st.score.length - 1);
-            // Overlapping encounters keep the battle music until the last one falls.
-            if (!run.finalBossDefeated && !run.bosses.some((b) => b.alive)) {
-              audio.playMusic(st.score[movement], { fade: 1.2 });
-            }
+            const lead = run.leadBoss;
+            if (lead) audio.playMusic(battleScore(lead.def.id, lead.isFinal), { fade: 0.6 });
+            else if (!run.finalBossDefeated) audio.playMusic(st.score[movement], { fade: 1.2 });
           } else {
             this.ui.victoryBanner(run);
           }
@@ -300,10 +301,11 @@ class App {
       void audio.preload(['gameover']);
       // Stage the next pair of cues close to the encounter. Loading the whole
       // suite at the start would evict tracks from the audio cache before use.
-      st.bosses.forEach(({ at }, i) => run.schedule(at - 45, () => {
+      st.bosses.forEach(({ at, id }, i) => run.schedule(at - 45, () => {
         if (this.run !== run) return;
         const final = i === st.bosses.length - 1;
-        void audio.preload(final ? ['gameover', 'finalboss', run.tourFinale ? 'tavola' : 'victory'] : ['gameover', 'boss', st.score[i + 1]]);
+        const after = final ? (run.tourFinale ? 'tavola' : 'victory') : st.score[i + 1];
+        void audio.preload(['gameover', battleScore(id, final), after]);
       }));
       // Use game time so a paused kitchen never starts talking in a menu.
       run.schedule(0.4, () => {

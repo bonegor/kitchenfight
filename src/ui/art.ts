@@ -27,11 +27,31 @@ export function dishPainting(id: string, name: string) {
 }
 
 const scenes = ['menu', 'kitchen', 'trattoria', 'streets', 'foodcourt', 'boss', 'finalboss', 'victory', 'gameover'];
-/** One record jacket for each track. The original themes share the dish
- * painting with the cookbook. The finale and the ten arrangements have their own illustrations. */
+const rivals = [
+  'b_scatolone', 'b_microonde', 'b_ketchup',
+  'b_influencer', 'b_alfredo', 'b_panna',
+  'b_aglio', 'b_burro', 'b_deepdish',
+  'b_fusione', 'b_campanile', 'b_grattugiato',
+  'b_pepperoni', 'b_bolognese', 'b_frullatore',
+  'b_cannolo', 'b_panettone', 'b_inzuppone',
+];
+
+/** The Baron conducts his own march. In the kitchen he carries a cane. */
+export function rivalPainting(id: string, name: string, conducting = false) {
+  if (id === 'b_ananas') return panel('canzoni', 6, 3, 3, name);
+  if (id === 'b_ketchup' && !conducting) return panel('canzoni', 5, 3, 3, name);
+  const cell = rivals.indexOf(id);
+  if (cell < 0) return panel('canzoni', 5, 3, 3, name);
+  return panel(cell < 9 ? 'rivali-primo' : 'rivali-secondo', cell % 9, 3, 3, name);
+}
+
+/** One jacket for each track, shared with the cookbook and cast. */
 export function recordPainting(track: { id: string; dish?: string; where: string }) {
   if (track.id === 'tavola') return h('span', { class: 'painting tavola-sleeve', role: 'img', 'aria-label': 'Lights on the Bay of Naples' },
     h('i', { style: { backgroundImage: 'url("' + supper + '")' } }));
+  if (track.id.startsWith('b_')) return rivalPainting(track.id, track.where, true);
+  if (track.id === 'boss') return rivalPainting('b_scatolone', track.where);
+  if (track.id === 'finalboss') return rivalPainting('b_fusione', track.where);
   if (track.dish) return dishPainting(track.dish, track.where);
   const scene = scenes.indexOf(track.id);
   if (scene >= 0) return panel('canzoni', scene, 3, 3, track.where);

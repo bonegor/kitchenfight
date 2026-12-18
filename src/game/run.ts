@@ -135,6 +135,19 @@ export class Run {
   pickups: Pickup[] = [];
   areas: Area[] = [];
   bosses: Enemy[] = [];
+
+  /** A new arrival takes the stage. If it falls first, music and HUD
+   * return to the previous rival. The final boss always has priority. */
+  get leadBoss(): Enemy | null {
+    if (this.finalBossDefeated) return null;
+    let active: Enemy | null = null;
+    for (const e of this.bosses) if (e.alive) {
+      if (e.isFinal) return e;
+      active = e;
+    }
+    return active;
+  }
+
   freezeT = 0;
   slowMo = 0; // seconds of slow motion remaining
   timeScale = 1;

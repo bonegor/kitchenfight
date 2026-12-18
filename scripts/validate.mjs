@@ -31,7 +31,7 @@ const res = await page.evaluate(async () => {
   const { KITCHEN_FOLEY } = await import('/src/audio/foley.ts');
   const { renderSfx } = await import('/src/audio/sfx.ts');
   const { audio } = await import('/src/audio/audio.ts');
-  const { SONGS } = await import('/src/audio/songs/index.ts');
+  const { SONGS, battleScore } = await import('/src/audio/songs/index.ts');
   const { MUSIC_PIECES } = await import('/src/audio/musiccredits.ts');
   const { compileSong } = await import('/src/audio/sequencer.ts');
   const { INSTRUMENTS } = await import('/src/audio/instruments.ts');
@@ -439,6 +439,29 @@ const res = await page.evaluate(async () => {
     danger(r, p.x, p.y, 70, 0.01, 4, 'b_microonde');
     r.updateAreas(1/30);
     if (r.lastAttacker !== 'b_microonde') problems.push('Lost the warning owner');
+  }
+  // A second boss taking over the score must not permanently steal the
+  // first opponent's place. A final guest takes priority until victory.
+  {
+    const r = new Run(STAGES[0], CHARACTERS[0], structuredClone(window.__kf.save), { onBoss: () => {} });
+    r.muted = true;
+    const slots = r.stage.bosses;
+    const check = (boss, name) => {
+      if (r.leadBoss !== boss || battleScore(r.leadBoss.def.id,r.leadBoss.isFinal)!==name)
+        problems.push('Overlapping duels lost ' + name);
+    };
+    r.director.spawnBoss(slots[0].id);
+    const can = r.leadBoss;
+    r.director.spawnBoss(slots[1].id);
+    const oven = r.leadBoss;
+    check(oven, 'b_microonde');
+    oven.alive = false;
+    check(can, 'boss');
+    r.director.spawnBoss(slots[2].id,slots[2].hp,true);
+    const last = r.leadBoss;
+    check(last, 'b_ketchup');
+    r.finalBossDefeated = true;
+    if (r.leadBoss) problems.push('Victory left an old contender on the HUD');
   }
   const { inspectSignals } = await import('/scripts/attacks.mjs');
   const signals = await inspectSignals(problems);

@@ -10,7 +10,7 @@ import { formatTime } from '../core/math';
 import { spriteIconURL, spriteURL } from '../gfx/sprites';
 import { audio } from '../audio/audio';
 import { MUSIC_PIECES } from '../audio/musiccredits';
-import { dishPainting, glyph, portrait } from './art';
+import { dishPainting, glyph, portrait, rivalPainting } from './art';
 import { h, img } from './dom';
 
 type Page = 'recipe' | 'foes' | 'gear';
@@ -58,7 +58,7 @@ function foesPage(run: Run) {
       const defeated = faced && !run.bosses.some(live => live.alive && live.def.id === b.id);
       const encounter = ENCOUNTERS[r.id]?.[b.id];
       return h('div', { class: 'lineup-foe' + (defeated ? ' beaten' : faced ? ' present' : '') },
-        img(spriteIconURL(d.sprite)),
+        rivalPainting(d.id, d.name),
         h('div', {},
           h('div', { class: 'rival-title' },
             h('b', {}, d.boss?.title ?? d.name),

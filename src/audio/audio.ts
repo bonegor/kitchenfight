@@ -12,7 +12,10 @@
  * The game calls ONLY what is exported here.
  */
 
+import type { RivalMusicId } from './songs/rivali';
+
 export type MusicId =
+  | RivalMusicId
   | 'title' // title screen theme (catchy main theme)
   | 'menu' // shops / character select / collection (relaxed trattoria waltz)
   | 'pomodoro' // Sugo in fuga
@@ -33,8 +36,8 @@ export type MusicId =
   | 'trattoria' // La Trattoria
   | 'streets' // I Vicoli di Napoli
   | 'foodcourt' // La Food Court
-  | 'boss' // mini-boss fights
-  | 'finalboss' // final boss fights
+  | 'boss' // Lo Scatolone
+  | 'finalboss' // Il Mostro della Fusione
   | 'tavola' // A tavola! · Giro d’Italia
   | 'victory' // victory (short, may loop softly)
   | 'gameover'; // defeat (short, sad-comic)

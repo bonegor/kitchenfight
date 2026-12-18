@@ -3,6 +3,8 @@
   background: #0c3034 url('../artwork/trattoria.webp') center 38% / cover no-repeat;
 }
 .glyph { width: 1.1em; height: 1.1em; display: inline-block; vertical-align: middle; flex: none; }
+.rivali-primo > i { background-image: url('../artwork/rivali-1.webp'); }
+.rivali-secondo > i { background-image: url('../artwork/rivali-2.webp'); }
 .painting { display: block; position: relative; overflow: hidden; background: #1a4544; }
 .painting > i { display: block; position: absolute; inset: -1.4%; background-repeat: no-repeat; }
 .brigata { aspect-ratio: 1; }

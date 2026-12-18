@@ -1,6 +1,7 @@
 /** Registry of all music tracks. */
 import type { MusicId } from '../audio';
 import type { SongDef } from '../sequencer';
+import { RIVAL_SONGS, type RivalMusicId } from './rivali';
 import { title } from './title';
 import { menu } from './menu';
 import { pomodoro } from './pomodoro';
@@ -49,8 +50,14 @@ export const SONGS: Record<MusicId, SongDef> = {
   streets,
   foodcourt,
   boss,
+  ...RIVAL_SONGS,
   finalboss,
   victory,
   gameover,
   tavola,
 };
+
+export function battleScore(enemy: string, final: boolean): MusicId {
+  if (Object.hasOwn(RIVAL_SONGS, enemy)) return enemy as RivalMusicId;
+  return final ? 'finalboss' : 'boss';
+}

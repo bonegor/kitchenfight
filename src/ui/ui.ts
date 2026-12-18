@@ -13,7 +13,7 @@ import { kitchenPage } from './kitchen';
 import { crimePage } from './dossier';
 import { chefPortrait } from './brigata';
 import { ENCOUNTERS } from '../game/bosses/encounters';
-import { dishPainting, glyph, portrait, wordmark } from './art';
+import { dishPainting, glyph, portrait, rivalPainting, wordmark } from './art';
 import { credits } from './credits';
 import { spriteURL, spriteIconURL, hasSprite } from '../gfx/sprites';
 import { audio } from '../audio/audio';
@@ -1101,7 +1101,7 @@ export class UI {
     }
     // The final boss is the win condition even when a previous visitor
     // remains in the kitchen. Make its identity and its health unambiguous.
-    const b = run.finalBossDefeated ? null : run.bosses.find(e => e.alive && e.isFinal) ?? run.bosses.find(e => e.alive) ?? null;
+    const b = run.leadBoss;
     if (b !== this.bossTracked) {
       this.bossTracked = b;
       r.boss.classList.toggle('hidden', !b);
@@ -1213,11 +1213,13 @@ export class UI {
   /** The boss makes a claim in the arena. The recipe answers on the rail. */
   bossBanner(run: Run, e: Enemy, final: boolean) {
     const name = e.def.boss?.title ?? e.def.name;
+    const rival = rivalPainting(e.def.id, name);
+    rival.classList.add('rival');
     const lesson = ENCOUNTERS[run.stage.recipe]?.[e.def.id]?.lesson ?? e.def.info.crime;
     const index = run.stage.bosses.findIndex(b => b.id === e.def.id) + 1;
     const label = final ? 'Final boss · Defeat to win' : 'Boss ' + index + ' of ' + run.stage.bosses.length;
     const make = () => h('div', { class: 'big-banner boss', role: 'status' },
-      h('span', { class: 'rival' }, img(foeIcon(e.def.sprite))),
+      rival,
       h('div', { class: 'db-txt' },
         h('div', { class: 'db-lbl' }, label),
         h('div', { class: 'db-name' }, name),
