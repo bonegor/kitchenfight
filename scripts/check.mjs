@@ -504,7 +504,7 @@ async function creditsAndMusic() {
   assert.match(sources, /Sonatina Symphonic Orchestra/);
   assert.match(sources, /Oculus Audio Pack/);
   await page.getByRole('button', { name: 'Music' }).click();
-  assert.equal(await page.locator('[data-piece]').count(), 35);
+  assert.equal(await page.locator('[data-piece]').count(), 38);
   await page.locator('[data-piece=mare]').click();
   await screen('music');
   const live = await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));

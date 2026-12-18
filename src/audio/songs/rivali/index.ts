@@ -10,6 +10,9 @@ import { burro } from './burro';
 import { deepdish } from './deepdish';
 import { ananas } from './ananas';
 import { campanile } from './campanile';
+import { grattugiato } from './grattugiato';
+import { pepperoni } from './pepperoni';
+import { bolognese } from './bolognese';
 
 export const RIVAL_SONGS = {
   b_microonde: microonde,
@@ -22,5 +25,8 @@ export const RIVAL_SONGS = {
   b_deepdish: deepdish,
   b_ananas: ananas,
   b_campanile: campanile,
+  b_grattugiato: grattugiato,
+  b_pepperoni: pepperoni,
+  b_bolognese: bolognese,
 };
 export type RivalMusicId = keyof typeof RIVAL_SONGS;
