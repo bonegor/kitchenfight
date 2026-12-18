@@ -571,7 +571,30 @@ const res = await page.evaluate(async () => {
       if (motion.includes(id)) effects++; else poses++;
     }
   }
-  return { poses, effects, weapons: Object.keys(WEAPONS).length, duels, helpers, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
+  // A rectangular sprite can pass the previous check and lose its hat
+  // inside the circular bestiary frame. Fit all poses to the same disc.
+  const { portraitCircle, paintPortrait } = await import('/src/gfx/portrait.ts');
+  const disc = document.createElement('canvas');
+  disc.width = disc.height = 120;
+  const c = disc.getContext('2d', { willReadFrequently: true });
+  let portraits = 0;
+  for (const def of Object.values(ENEMIES)) {
+    const poses = [def.sprite, def.sprite+'.attack'].filter(id => S.hasSprite(id)).flatMap(id =>
+      S.getSprite(id).frames.map(image => ({spec:S.spriteSpec(id),image})));
+    const circle = portraitCircle(poses);
+    for (const pose of poses) {
+      paintPortrait(c, pose, circle);
+      const alpha = c.getImageData(0,0,120,120).data;
+      let inside = 0, outside = 0;
+      for (let i=0; i<120*120; i++) if (alpha[i*4+3] > 45) {
+        const d2 = (i%120 - 59.5)**2 + (Math.floor(i/120) - 59.5)**2;
+        if (d2 > 59*59) outside++; else inside++;
+      }
+      if (!inside || outside) problems.push(def.id + ': blank or cropped portrait');
+    }
+    portraits++;
+  }
+  return { poses, portraits, effects, weapons: Object.keys(WEAPONS).length, duels, helpers, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
     enemies: Object.values(ENEMIES).filter(e => !e.boss).length, bosses: Object.values(ENEMIES).filter(e => e.boss).length,
     ingredients: Object.keys(INGREDIENTS).length, medals: MEDALS.length, checked: need.size, missing, problems, placeholders: PLACEHOLDER_IDS, envs: Object.keys(STAGE_ENVS), total: S.spriteIds('').length };
 });

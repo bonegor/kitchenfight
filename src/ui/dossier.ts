@@ -4,62 +4,57 @@ import { ENCOUNTERS } from '../game/bosses/encounters';
 import { dodgeTip } from '../game/tactics';
 import { shortIntruderName } from '../game/sightings';
 import { portraitFrame, spriteSpec, spriteURL } from '../gfx/sprites';
+import { paintPortrait, portraitCircle, type PortraitCircle, type PortraitPose } from '../gfx/portrait';
 import { shortDishName } from './recipetext';
 import { h, img } from './dom';
 import { glyph } from './art';
 
-/** Show the index art immediately. Only the page still open on the next
- * frame paints an animated portrait, one pose at a time. Never repaint a
- * detached page or keep a timer alive after the strip is ready. */
+const crops = new Map<string, PortraitCircle>();
+
+/** One new pose per animation frame while an entry is open. Keep only the
+ * crop for subsequent visits. Scrolling past an entry cancels the painting. */
 function portrait(d: EnemyDef, known: boolean) {
   const box = h('div', { class: 'foe-portrait' + (!known ? ' concealed' : ''), 'aria-hidden': 'true' });
   const still = !known || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const key = d.sprite + (still ? '.still' : '');
   const size = 300;
   const thumb = h('canvas', { width: size, height: size, style: { width: '100%', animation: 'none' } });
+  const c = thumb.getContext('2d')!;
   const idle = spriteSpec(d.sprite)!;
-  const acting = !still && (d.behavior === 'ranged' || d.behavior === 'lobber' || d.behavior === 'leaper');
-  // Arms and caps reach outside the idle box. Use one scale and align
-  // both sets of frames at the feet, so the actor never shrinks to jump or fire.
-  const k = size / (Math.max(idle.w, idle.h) + (acting ? 14 : 0));
-  const baseline = (size + (acting ? 10 : 0) * k) * 0.5;
-  const draw = (strip: HTMLCanvasElement, frame: HTMLCanvasElement, index: number, id = d.sprite) => {
-    const c = strip.getContext('2d')!;
-    c.imageSmoothingQuality = 'high';
-    const spec = spriteSpec(id)!;
-    const w = Math.round(spec.w*k), h = Math.round(spec.h*k);
-    const dy = (idle.ay ?? idle.h/2) - (spec.ay ?? spec.h/2);
-    const y = Math.round(baseline + (dy - idle.h/2) * k);
-    c.clearRect(size*index, 0, size, size);
-    c.drawImage(frame, size*index + Math.round((size-w)/2), y, w, h);
-  };
-  draw(thumb, portraitFrame(d.sprite), 0);
+  const first = { spec: idle, image: portraitFrame(d.sprite) };
+  paintPortrait(c, first, crops.get(key) ?? {
+    x: idle.w / 2 - (idle.ax ?? idle.w / 2), y: idle.h / 2 - (idle.ay ?? idle.h / 2),
+    radius: Math.max(idle.w, idle.h) * .63,
+  });
   box.append(thumb);
-  if (!known) return box;
-  const poses = (id: string) => Array.from({length: spriteSpec(id)?.frames ?? 0}, (_, i) => ({id, i}));
-  const stand = poses(d.sprite);
-  const attack = d.boss || acting ? poses(d.sprite + '.attack') : [];
-  const order = acting ? [...stand, ...stand, ...attack] : attack.length ? [...stand, ...stand, ...attack, ...attack] : stand;
+  const frames = (id: string) => Array.from({length: spriteSpec(id)?.frames ?? 0}, (_, i) => ({id, i}));
+  const stand = still ? [{ id: d.sprite, i: 0 }] : frames(d.sprite);
+  const attack = still ? [] : frames(d.sprite + '.attack');
   const unique = [...stand, ...attack];
-  let at = 0;
-  let strip: HTMLCanvasElement;
+  const order = attack.length ? [...stand, ...stand, ...attack, ...(d.boss ? attack : [])] : stand;
+  const prepared = new Map<(typeof unique)[number], PortraitPose>();
   const paint = () => {
     if (!box.isConnected) return;
-    if (still || order.length < 2) {
-      draw(thumb, portraitFrame(d.sprite, 0, size), 0);
+    const pose = unique[prepared.size];
+    const image = known ? portraitFrame(pose.id, pose.i, size) : first.image;
+    prepared.set(pose, { spec: spriteSpec(pose.id)!, image });
+    if (prepared.size < unique.length) {
+      requestAnimationFrame(paint);
       return;
     }
-    strip ??= h('canvas', {width: size*order.length, height: size});
-    const pose = unique[at++];
-    const frame = portraitFrame(pose.id, pose.i, size);
-    if (at === 1) draw(thumb, frame, 0);
-    order.forEach((p, index) => { if (p === pose) draw(strip, frame, index, pose.id); });
-    if (at < unique.length) requestAnimationFrame(paint);
-    else {
-      strip.style.width = order.length * 100 + '%';
-      strip.style.animationTimingFunction = 'steps(' + order.length + ')';
-      strip.style.animationDuration = order.length * (d.boss ? 170 : 145) + 'ms';
-      box.replaceChildren(strip);
+    const circle = crops.get(key) ?? portraitCircle([...prepared.values()]);
+    crops.set(key, circle);
+    if (order.length === 1) {
+      paintPortrait(c, prepared.get(pose)!, circle);
+      return;
     }
+    const strip = h('canvas', { width: size * order.length, height: size });
+    const ctx = strip.getContext('2d')!;
+    order.forEach((p, index) => paintPortrait(ctx, prepared.get(p)!, circle, index));
+    strip.style.width = order.length * 100 + '%';
+    strip.style.animationTimingFunction = 'steps(' + order.length + ')';
+    strip.style.animationDuration = order.length * (d.boss ? 170 : 145) + 'ms';
+    box.replaceChildren(strip);
   };
   requestAnimationFrame(paint);
   return box;
