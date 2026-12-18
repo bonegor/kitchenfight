@@ -160,7 +160,8 @@ export function getSprite(id: string): Sprite {
     ay: spec.ay ?? spec.h / 2,
     res,
     frames,
-    flash: spec.flash ? silhouette(frames[0], '#ffffff') : null,
+    // Only the gallery reads this shortcut. Reuse the game's tint on demand.
+    get flash() { return spec.flash ? getTinted(id, '#ffffff') : null; },
   };
   cache.set(id, s);
   return s;
@@ -248,6 +249,16 @@ export function warmInMenu(icons: Iterable<string>, prefixes: string[]): () => v
   }
   schedule();
   return () => { active = false; };
+}
+
+/** A long tour should not keep every kitchen and every pose in memory.
+ * Release the previous scenery and casts between runs, including their
+ * tints. The small PNGs for recipe icons stay available to the menu. */
+export function keepStageSprites(prefixes: string[]): void {
+  const unused = (id: string) => /^(boss|chef|enemy|tile|prop)\./.test(id) && !prefixes.some(p => id.startsWith(p));
+  for (const id of cache.keys()) if (unused(id)) cache.delete(id);
+  for (const id of stills.keys()) if (unused(id)) stills.delete(id);
+  for (const key of tintCache.keys()) if (unused(key.slice(0, key.indexOf('|')))) tintCache.delete(key);
 }
 
 /** Render all (or some) sprites up-front, yielding to the browser between batches. */

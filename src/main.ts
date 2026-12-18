@@ -22,7 +22,7 @@ import './gfx/art/index';
 import.meta.glob('./audio/index.ts', { eager: true });
 import { audio } from './audio/audio';
 import { battleScore } from './audio/musiccredits';
-import { prerenderAll, warmInMenu } from './gfx/sprites';
+import { keepStageSprites, prerenderAll, warmInMenu } from './gfx/sprites';
 import { floorPrefix, variantSprites } from './gfx/envvariants';
 import { Input } from './core/input';
 import { loadSave, writeSave, defaultSave, SaveData } from './core/save';
@@ -36,12 +36,16 @@ import type { Enemy } from './game/entities';
 import { awardMedals, awardSaveMedals } from './game/medals';
 import { RECIPES, recipeById } from './game/recipes';
 import { ENEMIES } from './game/enemies';
+import { ENCOUNTERS } from './game/bosses/encounters';
 
 /** A run needs its own actors and scenery, regardless of which menu the player came from. */
 function stageArt(st: StageDef, chef: string): string[] {
   const actors = new Set(st.waves.flatMap(w => w.pool.map(([id]) => id)));
   for (const e of st.events) if (e.enemy) actors.add(e.enemy);
-  for (const b of st.bosses) actors.add(b.id);
+  for (const b of st.bosses) {
+    actors.add(b.id);
+    for (const [member] of ENCOUNTERS[st.recipe]?.[b.id]?.crew ?? []) actors.add(member);
+  }
   const recipe = recipeById(st.recipe);
   return [
     chef, floorPrefix(st), 'prop.' + st.env, 'prop.common', 'proj.', 'pickup.', 'fx.', 'ui.',
@@ -256,7 +260,9 @@ class App {
     // warm up this stage's art (tiles, props, bosses) before the first frame
     this.stopWarmup?.();
     this.stopWarmup = undefined;
-    prerenderAll(stageArt(st, ch.sprite), loading.set).then(() => {
+    const art = stageArt(st, ch.sprite);
+    keepStageSprites(art);
+    prerenderAll(art, loading.set).then(() => {
       let movement = 0;
       const hooks: RunHooks = {
         onLevelUp: () => this.ui.showLevelUp(run),

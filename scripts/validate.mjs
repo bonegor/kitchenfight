@@ -635,6 +635,16 @@ const res = await page.evaluate(async () => {
     }
     portraits++;
   }
+  {
+    const keep = 'boss.ketchup', drop = 'boss.deepdish', color = '#ff00df';
+    const baron = S.getSprite(keep), pan = S.getSprite(drop);
+    const keepTint = S.getTinted(keep,color), dropTint = S.getTinted(drop,color);
+    if (pan.flash !== S.getTinted(drop,'#ffffff')) problems.push('Duplicated hit flash');
+    S.keepStageSprites([keep]);
+    if (baron !== S.getSprite(keep) || keepTint !== S.getTinted(keep,color) ||
+        pan === S.getSprite(drop) || dropTint === S.getTinted(drop,color))
+      problems.push('Stage sprite or tint kept for the wrong kitchen');
+  }
   return { poses, portraits, effects, weapons: Object.keys(WEAPONS).length, duels, helpers, signals, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
     enemies: Object.values(ENEMIES).filter(e => !e.boss).length, bosses: Object.values(ENEMIES).filter(e => e.boss).length,
     ingredients: Object.keys(INGREDIENTS).length, medals: MEDALS.length, checked: need.size, missing, problems, placeholders: PLACEHOLDER_IDS, envs: Object.keys(STAGE_ENVS), total: S.spriteIds('').length };
