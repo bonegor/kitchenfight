@@ -11,6 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "build:single": "tsc --noEmit && vite build --mode single",
     "preview": "vite preview",
+    "cookbook": "node scripts/cookbook/build.mjs",
     "typecheck": "tsc --noEmit",
     "build:play": "npm run build:single && node -e \"const fs=require('fs');fs.mkdirSync('play',{recursive:true});fs.copyFileSync('dist-single/index.html','play/kitchenfight.html')\""
   },

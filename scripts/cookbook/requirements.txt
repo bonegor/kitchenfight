@@ -1,0 +1,6 @@
+# Only needed to typeset and validate the print edition.
+fonttools==4.69.1
+pdfplumber==0.11.9
+Pillow==13.0.0
+pypdf==6.21.4
+reportlab==4.4.9
