@@ -41,7 +41,7 @@ function recipeRecap(run: Run, cook?: () => void) {
         return h('span', { class: got ? 'got' : '', title: label }, img(spriteURL(ing.sprite), '', label), got && glyph('check'));
       })),
       h('div', { class: 'report-advice' }, remaining
-        ? h('span', {}, h('b', {}, 'Next · ' + remaining.it + ' '), remaining.step) : recipe.mission)),
+        ? h('span', {}, h('b', {}, 'Next · ' + remaining.it + ' '), remaining.step) : recipe.finished)),
   );
 }
 
@@ -106,6 +106,23 @@ function analysis(run: Run) {
   ];
 }
 
+/** A short shower of paper slips behind the receipt. The middle stays
+ * clear, regardless of the viewport or how many medals have been earned. */
+function confetti() {
+  const slips = Array.from({length: 36}, (_,i) => {
+    const side = i % 2 ? 'right' : 'left';
+    const pos = (i * 13 + 5) % 31;
+    const piece = h('i', { style: {
+      [side]: pos + '%',
+      animationDelay: 0.036 * ((19 * i) % 29) + 's',
+      animationDuration: (1.72 + (i % 7) * 0.21) + 's',
+    } });
+    piece.style.setProperty('--drift', (i % 2 ? -1 : 1) * (12 + pos * 2.4) + 'px');
+    return piece;
+  });
+  return h('div', { class: 'report-confetti', 'aria-hidden': 'true' }, slips);
+}
+
 /** Results use the frozen combat numbers, so visiting the pantry from here
  * never commits a second time or changes what the player earned. */
 export function reportSheet(run: Run, victory: boolean, retired: boolean, unlocks: Unlock[], high: boolean, actions: HTMLElement, cook?: () => void) {
@@ -124,10 +141,13 @@ export function reportSheet(run: Run, victory: boolean, retired: boolean, unlock
   stats.addEventListener('click', () => { audio.sfx('ui_click'); select(true); });
   select(false);
   return h('div', { class: 'screen dim results' + (victory ? ' victory' : '') },
+    victory && run.save.settings.shake && run.save.settings.flashes && confetti(),
     h('div', { class: 'paper report-sheet' },
       h('div', { class: 'report-head' },
-        h('div', {}, h('h2', { class:'res-title' }, victory ? 'Vittoria!' : retired ? 'Fine servizio' : 'Mamma mia!'),
-          h('div', { class: 'report-status' }, ending(run,victory,retired))),
+        h('div', { class: 'chef-seal' }, portrait(run.char.id, run.char.name),
+          victory && h('span', { class: 'seal-ribbon' }, glyph('cup'))),
+        h('h2', { class:'res-title' }, victory ? 'Vittoria!' : retired ? 'Fine servizio' : 'Mamma mia!'),
+        h('div', { class: 'report-status' }, ending(run,victory,retired)),
         h('div', { class: 'report-tabs' }, summary,stats)),
       body, actions),
   );

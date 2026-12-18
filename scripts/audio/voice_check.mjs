@@ -1,6 +1,6 @@
 // Browser-side check, called by scripts/validate.mjs through Vite. Compare the
 // real worker against the synchronous fallback using the same phrase for each role.
-import { CHARACTERS } from '../../src/game/passives.ts';
+import { CHARACTERS, NONNA_INTRO } from '../../src/game/passives.ts';
 import { ENEMIES } from '../../src/game/enemies.ts';
 import { ENCOUNTERS } from '../../src/game/bosses/encounters.ts';
 import { CAST } from '../../src/audio/cast.ts';
@@ -9,7 +9,7 @@ import RenderWorker from '../../src/audio/worker.ts?worker&inline';
 
 export async function inspectVoices(problems) {
   const voices = [
-    ...CHARACTERS.map((ch) => [ch.id, ch.voice, [...ch.lines.open, ...ch.lines.retort, ch.lines.plated]]),
+    ...CHARACTERS.map((ch) => [ch.id, ch.voice, [...ch.lines.open, ...ch.lines.retort, ch.lines.plated, ...(ch.id === 'nonna' ? [NONNA_INTRO] : [])]]),
     ...Object.values(ENEMIES)
       .filter((e) => e.boss)
       .map((e) => [

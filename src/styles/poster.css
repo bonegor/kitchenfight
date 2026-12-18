@@ -1,4 +1,4 @@
-/* Menu artwork sits behind every panel, never behind a playing run. */
+/* The window poster faces the door. The paper menus sit on the table. */
 #ui.in-menu {
   background: #0c3034 url('../artwork/trattoria.webp') center 38% / cover no-repeat;
 }

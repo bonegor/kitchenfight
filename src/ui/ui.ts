@@ -18,7 +18,7 @@ import { credits } from './credits';
 import { spriteURL, spriteIconURL, hasSprite } from '../gfx/sprites';
 import { audio } from '../audio/audio';
 import { WEAPONS } from '../game/weapons';
-import { PASSIVES, POWERUPS, CHARACTERS, powerupCost, charById } from '../game/passives';
+import { PASSIVES, POWERUPS, CHARACTERS, NONNA_INTRO, powerupCost, charById } from '../game/passives';
 import { ENEMIES, REGULAR_ENEMY_IDS, BOSS_IDS } from '../game/enemies';
 import { STAGES, DISHES, COURSES, stageById, isDishUnlocked, unlockText, dishesWon, type StageDef } from '../game/stages';
 import { RECIPES, RECIPE_COMPLETE, recipeById, type RecipeDef, type RecipeIngredient, type RecipeIntruder, type RecipeSource } from '../game/recipes';
@@ -145,6 +145,7 @@ export class UI {
     this.updateRecord = undefined;
     this.app.input.releaseTouch();
     this.root.classList.add('in-menu');
+    this.root.classList.toggle('at-table', name !== 'title' && name !== 'loading' && name !== 'finale');
     this.current = name;
     this.root.appendChild(el);
     this.nav.setRoot(el, onBack);
@@ -172,7 +173,7 @@ export class UI {
   clearScreen() {
     this.screen?.remove();
     this.screen = null;
-    this.root.classList.remove('in-menu');
+    this.root.classList.remove('in-menu', 'at-table');
   }
 
   /** route edge-triggered input to the active screen */
@@ -192,7 +193,7 @@ export class UI {
         this.scrollBox(cur, dy);
         return;
       }
-      if (this.menuMove(dx, dy) || this.collMove(dx, dy)) return;
+      if (this.reportMove(dx, dy) || this.menuMove(dx, dy) || this.collMove(dx, dy)) return;
       this.nav.move(dx, dy);
     };
     if (inp.consume('up')) move(0, -1);
@@ -572,12 +573,12 @@ export class UI {
         h('div', { class: 'panel-body', 'data-nav-scroll': '' },
           h('div', { class: 'comic' },
             portrait('nonna', 'Nonna Pina'), portrait('ketchup', 'Ketchup'),
-            h('span', {}, 'Non si fa!')),
+            h('span', {}, NONNA_INTRO)),
           h('h2', {}, 'A message from Nonna'),
           h('p', {}, '“Ketchup on my spaghetti? In my kitchen? Enzo, get the rolling pin!”'),
           h('ol', {},
             step('proj.mattarello', 'Fight off the impostors', move + ' Your weapons fire automatically.'),
-            step('ingr.pomodoro', 'Cook the recipe', 'Follow the green arrow to each ingredient. Collect them all for a star and a full heal.'),
+            step('ingr.pomodoro', 'Cook the recipe', 'Follow the green arrow. A full recipe heals you and earns a star in full service.'),
             step('boss.ketchup', 'Defend the dish', 'Gather XP. Beat the boss at 15:00, or at 3:00 in a tasting.')),
         ),
         h('div', { class: 'panel-foot' }, this.btn('Andiamo!', 'big green', next, "Let’s go", { 'data-nav-default': '' })),
@@ -585,6 +586,9 @@ export class UI {
     );
     this.show(el, 'story', () => this.showTitle());
     audio.playMusic('menu');
+    setTimeout(() => {
+      if (this.screen === el && !document.hidden) audio.voice(NONNA_INTRO, 'nonna', 'nonna');
+    }, 250);
   }
 
   showCharSelect() {
@@ -1469,6 +1473,44 @@ export class UI {
   }
 
   // ------------------------------------------------------------------ results
+
+  /** Keep each row together. A long receipt can put the recipe button far above
+   * the visible area, and the two tabs stack on portrait phones. */
+  private reportMove(dx: number, dy: number): boolean {
+    const cur = this.nav.cur, screen = this.screen;
+    if (this.current !== 'results' || !cur || !screen) return false;
+    const body = screen.querySelector<HTMLElement>('.report-body')!;
+    const cover = body.querySelector<HTMLElement>('.report-cover');
+    const actions = Array.from(screen.querySelectorAll<HTMLElement>('.res-actions button'));
+    const tabs = Array.from(screen.querySelectorAll<HTMLElement>('[data-report]'));
+    const selected = tabs.find((b) => b.getAttribute('aria-pressed') === 'true') ?? tabs[0];
+    const scrollable = body.scrollHeight > body.clientHeight + 1;
+    const first = cover ?? (scrollable ? body : actions[0]);
+    const action = actions.indexOf(cur), tab = tabs.indexOf(cur);
+    let next: HTMLElement;
+    if (action >= 0) {
+      if (dx) next = actions[(action + dx + actions.length) % actions.length];
+      else if (dy > 0) next = selected;
+      else next = scrollable ? body : cover ?? selected;
+    } else if (tab >= 0) {
+      const stacked = tabs[0].offsetTop !== tabs[1].offsetTop;
+      if (dx || (stacked && tabs[tab + dy])) next = tabs[1 - tab];
+      else if (dy < 0) next = actions[0];
+      else next = scrollable && this.canScroll(body, -1) ? body : first;
+    } else if (cur === body || cur === cover) {
+      if (dx > 0) next = tabs[1];
+      else if (dx < 0) next = cur === body && cover ? cover : tabs[0];
+      else if (dy < 0) next = cur === body && cover ? cover : selected;
+      else if (cur === cover && this.canScroll(body, 1)) {
+        this.nav.focus(body);
+        this.scrollBox(body, 1);
+        return true;
+      } else next = actions[0];
+    } else return false;
+    this.scrollAim = null;
+    this.nav.focus(next);
+    return true;
+  }
 
   /** @param newDish a dish this service unlocked: the results then lead straight to it on Il Menù */
   showResults(run: Run, victory: boolean, unlocks: { icon: string; text: string }[], newRecord = false, newDish?: StageDef, retired = false) {

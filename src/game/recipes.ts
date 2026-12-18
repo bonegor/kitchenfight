@@ -100,6 +100,8 @@ export interface RecipeDef {
   blurb: string;
   /** Short instruction shown as the doors open. */
   mission: string;
+  /** What to look, smell or listen for when the plate is ready. */
+  finished: string;
   method: string;
   /** real ingredients in collection order */
   ingredients: RecipeIngredient[];
@@ -241,6 +243,7 @@ const dishes: RecipeDef[] = [
   {
     id: "pomodoro",
     mission: "Stop the ketchup. Crush tomatoes for the sauce.",
+    finished: "Long strands to twirl, bright tomato sauce and the scent of fresh basil.",
     it: "Spaghetti al Pomodoro",
     en: "Spaghetti with tomato sauce",
     course: "Le Basi",
@@ -303,6 +306,7 @@ const dishes: RecipeDef[] = [
   {
     id: "carbonara",
     mission: "Fend off the cream. Stir in the yolks off the heat.",
+    finished: "The yolks coat every strand. Listen to the crunch of guanciale.",
     it: "Spaghetti alla Carbonara",
     en: "Spaghetti carbonara",
     course: "Primi Romani",
@@ -450,6 +454,7 @@ const dishes: RecipeDef[] = [
   {
     id: "alfredo",
     mission: "Keep the chicken out. Toss butter and cheese until silky.",
+    finished: "Butter and Parmigiano melt into a glossy coat on each ribbon.",
     it: "Fettuccine Alfredo",
     en: "Fettuccine Alfredo (fettuccine al burro)",
     course: "Primi Romani",
@@ -557,6 +562,7 @@ const dishes: RecipeDef[] = [
   {
     id: "amatriciana",
     mission: "Turn away the garlic. Render the guanciale until crisp.",
+    finished: "The rendered guanciale gives the tomatoes a deep, savoury finish.",
     it: "Bucatini all'Amatriciana",
     en: "Bucatini all'amatriciana",
     course: "Primi Romani",
@@ -636,6 +642,7 @@ const dishes: RecipeDef[] = [
   {
     id: "cacioepepe",
     mission: "Keep butter away. Bind the cheese with pasta water.",
+    finished: "There’s black pepper in every bite and not a clump of cheese in sight.",
     it: "Tonnarelli Cacio e Pepe",
     en: "Cacio e pepe",
     course: "Primi Romani",
@@ -709,6 +716,7 @@ const dishes: RecipeDef[] = [
   {
     id: "margherita",
     mission: "Repel the pineapple. Leave a puffy rim on the dough.",
+    finished: "A light, puffy rim frames little pools of mozzarella and tomato.",
     it: "Pizza Margherita",
     en: "Margherita pizza",
     course: "Le Pizze",
@@ -820,6 +828,7 @@ const dishes: RecipeDef[] = [
   {
     id: "marinara",
     mission: "Guard the garlic and oregano from runaway mozzarella.",
+    finished: "Garlic and oregano come through as soon as the pizza leaves the oven.",
     it: "Pizza Marinara",
     en: "Marinara pizza",
     course: "Le Pizze",
@@ -902,6 +911,7 @@ const dishes: RecipeDef[] = [
   {
     id: "diavola",
     mission: "Chase off the bell peppers. Slice the spicy salami thin.",
+    finished: "The spicy salami has curled at the edges and stained the cheese red.",
     it: "Pizza Diavola",
     en: "Spicy salami pizza (Italy's 'pepperoni pizza')",
     course: "Le Pizze",
@@ -993,6 +1003,7 @@ const dishes: RecipeDef[] = [
   {
     id: "ragu",
     mission: "Send the spaghetti packing. Serve ribbons of egg pasta.",
+    finished: "The sauce has cooked down just enough to cling to the tagliatelle.",
     it: "Tagliatelle al Ragù",
     en: "Tagliatelle with Bolognese meat ragù",
     course: "Dal Nord",
@@ -1074,6 +1085,7 @@ const dishes: RecipeDef[] = [
   {
     id: "pesto",
     mission: "Swap the cashews for pine nuts. Keep the basil cool.",
+    finished: "There’s a little bright green pesto tucked into every twist of trofie.",
     it: "Trofie al Pesto Genovese",
     en: "Trofie with Genoese basil pesto",
     course: "Dal Nord",
@@ -1164,6 +1176,7 @@ const dishes: RecipeDef[] = [
   {
     id: "vongole",
     mission: "Block the cheese. Save every drop of clam juice.",
+    finished: "The last toss brings the clam juices and olive oil together.",
     it: "Spaghetti alle Vongole",
     en: "Spaghetti with clams",
     course: "Dal Sud e dal Mare",
@@ -1241,6 +1254,7 @@ const dishes: RecipeDef[] = [
   {
     id: "cannoli",
     mission: "Hold off the whipped cream. Fill crisp shells with ricotta.",
+    finished: "The shell snaps at the first bite. The ricotta inside is still cool.",
     it: "Cannoli Siciliani",
     en: "Sicilian cannoli",
     course: "I Dolci",
@@ -1311,6 +1325,7 @@ const dishes: RecipeDef[] = [
   {
     id: "panettone",
     mission: "Fight the margarine. Give the sourdough time to rise.",
+    finished: "Pull a slice apart and the golden crumb comes away in soft strands.",
     it: "Panettone",
     en: "Panettone (Milanese Christmas bread)",
     course: "I Dolci",
@@ -1393,6 +1408,7 @@ const dishes: RecipeDef[] = [
   {
     id: "tiramisu",
     mission: "Dodge the liqueur. Dip each biscuit briefly in coffee.",
+    finished: "Coffee runs through the biscuits. The layers still hold when you slice.",
     it: "Tiramisù di Treviso",
     en: "Treviso-style tiramisù",
     course: "Il Gran Finale",
@@ -1435,6 +1451,7 @@ export const RECIPES: RecipeDef[] = [
   {
     id: "foodcourt",
     mission: "Rescue the pantry from a little bit of everything.",
+    finished: "The last order is out. Even the ketchup found its way to the fries.",
     it: "Il Menù degli Orrori",
     en: "The Menu of Horrors",
     course: "Fuori menù",

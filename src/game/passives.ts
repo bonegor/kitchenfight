@@ -68,6 +68,8 @@ export function powerupCost(p: PowerupDef, rank: number, totalBought: number): n
 // CHARACTERS
 // ---------------------------------------------------------------------------
 
+export const NONNA_INTRO = 'Non si fa!';
+
 export const CHARACTERS: CharacterDef[] = [
   {
     id: 'enzo', name: 'Chef Enzo', title: 'Il Capo', sprite: 'chef.enzo', portrait: 'portrait.enzo', weapon: 'mattarello',

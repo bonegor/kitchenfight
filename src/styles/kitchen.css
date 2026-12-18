@@ -130,6 +130,7 @@
 /* Each paper copy starts with empty boxes, whatever is checked on screen. */
 @media print {
   @page { margin: 13mm 14mm; }
+  #ui.at-table::before { display: none !important; }
   html:has(.kitchen-view), body:has(.kitchen-view), #ui.in-menu:has(.kitchen-view) {
     position: static; inset: auto; height: auto; overflow: visible; width: auto;
     color-scheme: light; background: white; zoom: 1; print-color-adjust: exact; -webkit-print-color-adjust: exact;

@@ -213,9 +213,28 @@ async function playCampaign() {
   });
   assert.deepEqual(record, { cleared:true, complete:true, waves:5, ingredients:5, tips:180, health:true, evolved:1 });
   await screen('results');
-  await page.locator('[data-report="stats"]').click();
+  // A short landscape screen needs all three rows reachable by stick or keys,
+  // even when a long list of earned medals pushes the recipe button offscreen.
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.keyboard.press('ArrowUp');
+  const receipt = page.locator('.report-body');
+  await page.locator('.report-body.focus').waitFor();
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(() => document.querySelector('.report-body').scrollTop > 5);
+  await page.keyboard.press('ArrowUp');
+  await page.waitForFunction(() => document.querySelector('.report-body').scrollTop <= 1);
+  assert.ok(await receipt.evaluate(el => el.scrollHeight > el.clientHeight));
+  await page.keyboard.press('ArrowUp');
+  await page.locator('.report-cover.focus').waitFor();
+  await page.keyboard.press('ArrowRight');
+  await page.locator('[data-report="stats"].focus').waitFor();
+  await page.keyboard.press('Enter');
+  await page.locator('.report-table').waitFor();
   assert.match(await page.locator('.report-table').innerText(), /Servizio!/);
-  await page.locator('[data-report="summary"]').click();
+  await page.keyboard.press('ArrowLeft');
+  await page.locator('[data-report="summary"].focus').waitFor();
+  await page.keyboard.press('Enter');
+  await page.setViewportSize({ width: 844, height: 390 });
   assert.match(await page.locator('.report-coins').innerText(), /First win/);
   const win = await page.evaluate(() => window.__kf.save);
   assert.ok(win.records.pomodoro.perfect && win.records.pomodoro.wins === 1);

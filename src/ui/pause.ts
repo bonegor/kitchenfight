@@ -44,7 +44,7 @@ function recipePage(run: Run) {
           h('div', { class: 'step-text' }, ing.step), h('span', { class: 'step-buff' }, ing.buff)));
     })),
     h('div', { class: 'pause-note' }, 'Each step heals 12% of your health. Tips earned · ' + run.tips + ' / ' + run.tipAt(r.ingredients.length) + ' coins'),
-    h('div', { class: 'pause-note completion' }, glyph('star'), ' All ingredients · ', RECIPE_COMPLETE.text),
+    h('div', { class: 'pause-note completion' }, glyph(run.stage.tasting ? 'check' : 'star'), ' All ingredients · ', RECIPE_COMPLETE.text),
   ];
 }
 
