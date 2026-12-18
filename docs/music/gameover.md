@@ -6,6 +6,22 @@ waaah", with a flexatone wobble) and a timpani + slapstick "BONK" ends it. One-s
 
 Song file: [`src/audio/songs/gameover.ts`](../../src/audio/songs/gameover.ts).
 
+## Historical score check · 18 December 2026
+
+The four accented eighth notes A–F♯–D♯–B preceding the sung phrase can be read in both early
+vocal scores held by Sibley Music Library. The German score prints them on the bass staff in
+the first bar of the third system, below the tied F♯. The Italian and English edition puts that
+bar at the right edge of the first system.
+
+- [Adolph Fürstner, Berlin, 1892, plate A.4530.F, p. 125](https://hdl.handle.net/1802/21169) (scan page 129).
+- [G. Schirmer, New York, 1906, plate 18934, p. 132](https://hdl.handle.net/1802/16386) (scan page 140).
+
+The following four bars also show the G–F♯–E opening gesture, the answering G–F♯,
+the triplet groups and the A resolving to G over a B bass. The game uses a street accordion,
+an octave doubling, a pickup scoop, grace notes and an abbreviated rhythm on the opening bass
+to leave room for the audio fade. The last three bars are a comic ending written for this game.
+The earlier transcription comparison below is retained for its timing measurements.
+
 ## The piece
 
 | | |

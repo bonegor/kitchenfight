@@ -1,9 +1,32 @@
-# streets — "La Danza" (stage 3, I Vicoli di Napoli)
+# I Vicoli di Napoli · La danza
 
-Gameplay music for the Naples alleys at sunset turning to night: a frantic tarantella chase for a
-street band (mandolin, accordion, clarinet, guitar, upright bass, tambourine, castanets) with
-cartoon-orchestra punctuation (brass stabs, timpani, cymbals, a xylophone in the last refrain).
-Song file: `src/audio/songs/streets.ts`.
+[Current score](../../src/audio/songs/streets.ts) · 108 bars · 6/8 · dotted quarter = 144 · 90 seconds to the repeat
+
+## The street band · 18 December 2026
+
+The original verse, repeated-note continuation, flat-second bridge and change of mode were
+checked by eye in the [Paris 1835 vocal score of *Les soirées musicales*](https://hdl.handle.net/1802/34395),
+Au Dépôt central de la musique, plate T. 2, printed pp. 24–27 (scan pp. 26–29). The game cuts
+the long piano introduction and a repeated build before the major refrain. A traditional
+tarantella in D minor provides a break between the two runs through the alleys.
+
+- The open fifth under the first two full bars on p. 24 has A on the bottom. The revised
+  arrangement returns to that A in the bass and alternates the piano figures over it.
+  The second statement has a new walking line down from C. The flute answers the accordion.
+- The printed G-major to G-minor turn on p. 25, the B-flat colour on p. 26 and the change to
+  three sharps at the refrain are audible landmarks. The second bridge phrase sits over B-flat
+  before the E dominant. The game adds brass, castanets, a timpani roll and a cymbal swell.
+- The first A-major refrain uses short mandolin calls. A new counter-melody moves from flute
+  to violin on the return. The guitar keeps the pulse beneath the softer tremolo.
+  The last two bars lead back to the A-minor verse.
+
+The measured mix has 4,852 note events at 48 kHz. The sampled version measures −16.46 LUFS
+and peaks at −2.68 dBFS. The synthesised version measures −16.59 LUFS and peaks at −3.19 dBFS.
+Both pass bar, range and repeat checks. These numbers include the six-second seam comparison.
+The earlier analysis below describes the **previous arrangement** and preserves its sources
+and transcription checks.
+
+---
 
 ## Pieces
 

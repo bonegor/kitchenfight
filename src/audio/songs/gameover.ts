@@ -114,6 +114,7 @@ export const gameover: SongDef = {
     slap: { inst: 'slapstick', gain: 0, pan: -0.15, send: 0.2, hum: 0 },
   },
   sections: {
+    // The four bass accents also appear in Fürstner 1892, p. 125, and Schirmer 1906, p. 132.
     // "Ah!" (bar 25): the cry on F#5 (scooped) over the orchestra's accented, falling B7
     // arpeggio. The strings' chord swells in under the game's 0.3 s fade-in; the cry and the
     // four strokes come after it: Leoncavallo's four eighths are compressed into the bar's last
