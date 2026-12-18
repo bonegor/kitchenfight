@@ -440,6 +440,8 @@ const res = await page.evaluate(async () => {
     r.updateAreas(1/30);
     if (r.lastAttacker !== 'b_microonde') problems.push('Lost the warning owner');
   }
+  const { inspectSignals } = await import('/scripts/attacks.mjs');
+  const signals = await inspectSignals(problems);
   let duels = 0, helpers = 0;
   for (const st of STAGES) {
     if (new Set(st.score).size !== 3 || st.score.some(id => !SONGS[id])) problems.push(`${st.id}: invalid score`);
@@ -603,7 +605,7 @@ const res = await page.evaluate(async () => {
     }
     portraits++;
   }
-  return { poses, portraits, effects, weapons: Object.keys(WEAPONS).length, duels, helpers, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
+  return { poses, portraits, effects, weapons: Object.keys(WEAPONS).length, duels, helpers, signals, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
     enemies: Object.values(ENEMIES).filter(e => !e.boss).length, bosses: Object.values(ENEMIES).filter(e => e.boss).length,
     ingredients: Object.keys(INGREDIENTS).length, medals: MEDALS.length, checked: need.size, missing, problems, placeholders: PLACEHOLDER_IDS, envs: Object.keys(STAGE_ENVS), total: S.spriteIds('').length };
 });

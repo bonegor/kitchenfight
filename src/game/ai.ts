@@ -6,6 +6,7 @@ import type { Enemy } from './entities';
 import { DEVOUR, ENEMIES, LOB_CLOUD_DMG, SHOT_DMG } from './enemies';
 import { TAU } from '../core/math';
 import { BOSS_PATTERNS } from './bosses';
+import { beginDash, dashStep } from './bosses/signals';
 import { ENCOUNTERS } from './bosses/encounters';
 
 const tmp: Enemy[] = [];
@@ -134,6 +135,10 @@ function readyToThrow(run: Run, e: Enemy, dt: number, inRange: boolean, wind: nu
 }
 
 export function updateEnemy(run: Run, e: Enemy, dt: number) {
+  // Use the attack's own clock: a frozen tin keeps its fuse and a slowed
+  // charge keeps its warning until launch. This also applies in solo duels.
+  if (e.attackPose > 0) e.attackPose = Math.max(0, e.attackPose - dt);
+  if (e.telegraph > 0) e.telegraph = Math.max(0, e.telegraph - dt);
   const d = e.def;
   const P = d.params ?? {};
   if (e.state === 99) {
@@ -673,6 +678,7 @@ export function brain(run: Run, e: Enemy, dt: number, attacks: string[], walkMul
   const done = perform(e.bossAttack, e.bossT, first);
   if (done) {
     e.bossAttack = '';
+    e.signal = null;
     if (e.state !== 50) e.timer = (enraged ? 1.2 : 2) + Math.random() * 0.8;
   }
 }
@@ -680,7 +686,7 @@ export function brain(run: Run, e: Enemy, dt: number, attacks: string[], walkMul
 const PATTERNS: Record<string, Pattern> = {
   ketchup(run, e, dt) {
     brain(run, e, dt, ['spray', 'spiral', 'charge', 'spray'], 1, (a, t, first) => {
-      steer(e, 0, 0, dt, 6);
+      if (a !== 'charge') steer(e, 0, 0, dt, 6);
       if (a === 'spray') {
         if (first) { e.telegraph = 0.5; e.attackPose = 1.6; }
         if (t > 0.5 && Math.floor((t - dt) * 5) !== Math.floor(t * 5)) aimed(run, e, 3, 0.55, 190, 'proj.e_ketchup');
@@ -696,20 +702,17 @@ const PATTERNS: Record<string, Pattern> = {
         }
         return t > 2.4;
       }
-      // charge
       if (first) {
-        e.telegraph = 0.6;
         const tp = toPlayer(run, e);
         e.ax = tp.dx;
         e.ay = tp.dy;
+        beginDash(e, .6, 420, .7);
       }
-      if (t > 0.6) {
-        e.x += e.ax * 420 * dt;
-        e.y += e.ay * 420 * dt;
-        e.attackPose = 0.1;
-        if (Math.random() < dt * 25) hazard(run, 'ketchup', e.x, e.y + e.r * 0.5, 26, 4, 0.25, 4, e.def.id);
-      }
-      return t > 1.3;
+      if (e.telegraph > 0) return false;
+      const done = dashStep(e, dt);
+      if (Math.random() < dt * 25) hazard(run, 'ketchup', e.x, e.y + e.r * .5, 26, 4, .25, 4, e.def.id);
+      if (done) e.vx = e.vy = 0;
+      return done;
     });
   },
   alfredo(run, e, dt) {
@@ -783,22 +786,19 @@ const PATTERNS: Record<string, Pattern> = {
       }
       if (a === 'roll') {
         if (first) {
-          e.telegraph = 0.6;
           const tp = toPlayer(run, e);
           e.ax = tp.dx;
           e.ay = tp.dy;
+          beginDash(e, .6, 320, 1.6, true);
         }
-        if (t > 0.6) {
-          const tp = toPlayer(run, e);
-          e.ax += (tp.dx - e.ax) * dt * 0.6;
-          e.ay += (tp.dy - e.ay) * dt * 0.6;
-          const l = Math.hypot(e.ax, e.ay) || 1;
-          e.x += (e.ax / l) * 320 * dt;
-          e.y += (e.ay / l) * 320 * dt;
-          e.anim += dt * 20;
-          e.attackPose = 0.1;
-        } else steer(e, 0, 0, dt, 6);
-        return t > 2.2;
+        if (e.telegraph > 0) return false;
+        const tp = toPlayer(run, e);
+        e.ax += (tp.dx - e.ax) * dt * .6;
+        e.ay += (tp.dy - e.ay) * dt * .6;
+        e.anim += dt * 20;
+        const done = dashStep(e, dt);
+        if (done) e.vx = e.vy = 0;
+        return done;
       }
       steer(e, 0, 0, dt, 6);
       if (first) {
@@ -888,18 +888,16 @@ const PATTERNS: Record<string, Pattern> = {
     brain(run, e, dt, ['toll', 'foam', 'summon', 'toll', 'dash'], 1, (a, t, first) => {
       if (a === 'dash') {
         if (first) {
-          e.telegraph = 0.5;
           const tp = toPlayer(run, e);
           e.ax = tp.dx;
           e.ay = tp.dy;
+          beginDash(e, .5, 480, .7);
         }
-        if (t > 0.5) {
-          e.x += e.ax * 480 * dt;
-          e.y += e.ay * 480 * dt;
-          e.attackPose = 0.1;
-          if (Math.random() < dt * 30) run.fx.streak(e.x, e.y - 30, -e.ax * 200, -e.ay * 200, '#f3e2c4', 0.3, 6);
-        } else steer(e, 0, 0, dt, 8);
-        return t > 1.2;
+        if (e.telegraph > 0) return false;
+        const done = dashStep(e, dt);
+        if (Math.random() < dt * 30) run.fx.streak(e.x, e.y - 30, -e.ax * 200, -e.ay * 200, '#f3e2c4', .3, 6);
+        if (done) e.vx = e.vy = 0;
+        return done;
       }
       steer(e, 0, 0, dt, 6);
       if (a === 'toll') {

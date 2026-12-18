@@ -9,10 +9,9 @@
  *
  *   melt    knife up (0.4 s), then he flicks 5 butter pats at the chef from the knife tip; every
  *           landing spot is marked by a warning ring the size of the slippery puddle it becomes
- *   slide   he turns to the chef and a lane of warning circles as wide as what actually hits (his
+ *   slide   he turns to the chef and a warning lane as wide as what actually hits (his
  *           body plus the chef) shows the path (0.75 s, butter spraying behind the dish like spinning
- *           wheels), then the dish slides down it at full speed, clearing the circles as it passes
- *           them and leaving a buttery trail, and stops
+ *           wheels), then the dish slides down it at full speed, leaving a buttery trail. It stops
  *           about 120 px past where the chef stood, so it stays on screen; enraged, if he is still on
  *           screen, he turns and slides a second time with the same 0.75 s tell
  *   pats    three rotating rings of butter pats (12, 16 enraged)
@@ -22,7 +21,7 @@
  * attacks wait. They wait 2.5 s at most: a chef who keeps him off screen (backing away in any direction,
  * or running in a straight line) gets a slide next, from wherever he is, and that slide comes all the
  * way back to the chef: from off screen it is aimed at where the chef is heading (the spot the dish
- * and the chef reach together), so running on in a straight line is no way out. Each circle of the
+ * and the chef reach together), so running on in a straight line is no way out. Each part of the
  * lane stays until the dish has passed it, so a slide that starts off screen is still marked when it
  * arrives.
  * While he is under the HUD (the top of his body in the band at the top of the screen, or above it)
@@ -30,6 +29,7 @@
  * ground at the chef (melt, slide).
  */
 import { brain, bossInView, ENTRY_MIN, lobShot, hazard, shoot, steer, type Pattern } from '../ai';
+import { beginDash, dashStep } from './signals';
 import type { Run } from '../run';
 import type { Enemy } from '../entities';
 import { TAU } from '../../core/math';
@@ -49,13 +49,13 @@ const HUD_BAND = 90;
 /** The longest his attacks wait while he is off screen, in seconds; after that the slide is forced. */
 const DENIED_MAX = 2.5;
 
-interface Block { id: number; drip: number; phase: 'wind' | 'slide'; until: number; n: number; dur: number; speed: number; denied: number }
+interface Block { id: number; drip: number; n: number; denied: number }
 
 /** Per-boss bookkeeping (enemies are pooled: the record is reset when the id changes). */
 const blocks = new WeakMap<Enemy, Block>();
 function block(run: Run, e: Enemy): Block {
   let b = blocks.get(e);
-  if (!b || b.id !== e.id) blocks.set(e, (b = { id: e.id, drip: 0, phase: 'wind', until: 0, n: 0, dur: 0, speed: 0, denied: 0 }));
+  if (!b || b.id !== e.id) blocks.set(e, (b = { id: e.id, drip: 0, n: 0, denied: 0 }));
   return b;
 }
 
@@ -77,21 +77,21 @@ function knifeTip(e: Enemy): [number, number] {
 }
 
 /**
- * Aim a slide at the chef: face him and lay the lane of warning circles. The lane is as wide as the
+ * Aim a slide at the chef: face him and lay the warning lane. The lane is as wide as the
  * contact reach (e.r·0.85 + the chef's radius) and the slide stops about 120 px past the chef. From on
  * screen it is at most SLIDE_MAX s long; from off screen he comes all the way back (up to SLIDE_BACK s)
  * and aims at where the chef is heading: the spot the dish and the chef reach together.
  */
-function aimSlide(run: Run, e: Enemy, b: Block, t: number) {
+function aimSlide(run: Run, e: Enemy) {
   const p = run.player;
   const off = !inView(run, e);
-  b.speed = e.bossPhase ? 600 : 520;
+  const speed = e.bossPhase ? 600 : 520;
   let tx = p.x, ty = p.y;
   if (off) {
     // the chef's place when the dish sets off, seen from the dish; then the time ts the dish needs to
     // meet him: |q + v·ts| = speed·ts
     const qx = p.x + p.vx * SLIDE_WIND - e.x, qy = p.y + p.vy * SLIDE_WIND - e.y;
-    const qv = qx * p.vx + qy * p.vy, k = b.speed * b.speed - (p.vx * p.vx + p.vy * p.vy);
+    const qv = qx * p.vx + qy * p.vy, k = speed * speed - (p.vx * p.vx + p.vy * p.vy);
     if (k > 0) {
       const ts = (qv + Math.sqrt(qv * qv + k * (qx * qx + qy * qy))) / k;
       const lead = SLIDE_WIND + Math.min(ts, SLIDE_BACK);
@@ -103,24 +103,8 @@ function aimSlide(run: Run, e: Enemy, b: Block, t: number) {
   e.ax = (tx - e.x) / d;
   e.ay = (ty - e.y) / d;
   e.face = e.ax >= 0 ? 1 : -1;
-  b.dur = Math.min(off ? SLIDE_BACK : SLIDE_MAX, Math.max(0.35, (d + 120) / b.speed));
-  b.phase = 'wind';
-  b.until = t + SLIDE_WIND;
-  e.telegraph = SLIDE_WIND;
-  e.attackPose = SLIDE_WIND + b.dur + 0.15; // hold the slash through the skid
-  // warnings are ellipses (r, 0.8r): size the circles so the lane's half width covers the reach
-  const reach = e.r * 0.85 + run.player.r;
-  const nx = -e.ay, ny = e.ax;
-  const w = reach / Math.sqrt(nx * nx + 0.64 * ny * ny);
-  const along = w * Math.sqrt(e.ax * e.ax + 0.64 * e.ay * e.ay);
-  const len = b.speed * b.dur;
-  const step = along * 1.05;
-  const n = Math.max(1, Math.ceil(len / step));
-  // each circle stays until the dish reaches it: the lane is still there when he comes in from off screen
-  for (let i = 0; i <= n; i++) {
-    const d = (len * i) / n;
-    run.addArea('warning', e.x + e.ax * d, e.y + e.ay * d, w, SLIDE_WIND + d / b.speed, { enemy: true });
-  }
+  const duration = Math.min(off ? SLIDE_BACK : SLIDE_MAX, Math.max(.35, (d + 120) / speed));
+  beginDash(e, SLIDE_WIND, speed, duration);
   run.sfx('enemy_dash', { volume: 0.7, pitch: 0.7 }, e.x);
 }
 
@@ -176,30 +160,23 @@ export const burro: Pattern = (run, e, dt) => {
     if (a === 'slide') {
       if (first) {
         b.n = 0;
-        aimSlide(run, e, b, t);
+        aimSlide(run, e);
       }
       e.face = e.ax >= 0 ? 1 : -1; // steer() would turn him by his leftover walk
-      if (b.phase === 'wind') {
+      if (e.telegraph > 0) {
         steer(e, 0, 0, dt, 8);
         e.face = e.ax >= 0 ? 1 : -1;
         // revving: butter sprays out behind the dish
         if (Math.random() < dt * 24) {
           run.fx.burst(e.x - e.ax * e.r * 0.7, e.y + e.r * 0.6, 1, { colors: BUTTER, speed: 170, size: 4, life: 0.4, angle: Math.atan2(-e.ay, -e.ax), spread: 1, up: 60, gravity: 400 });
         }
-        if (t >= b.until) {
-          b.phase = 'slide';
-          b.until = t + b.dur;
-        }
         return false;
       }
-      e.x += e.ax * b.speed * dt;
-      e.y += e.ay * b.speed * dt;
-      e.vx = e.ax * b.speed;
-      e.vy = e.ay * b.speed;
+      const done = dashStep(e, dt);
       e.anim += dt * 12;
       if (Math.floor((t - dt) * 10) !== Math.floor(t * 10)) hazard(run, 'butter', e.x, e.y + e.r * 0.5, 24, 3.5, 0.3);
       if (Math.random() < dt * 30) run.fx.streak(e.x, e.y - e.r * 0.3, -e.ax * 220, -e.ay * 220, '#fff3b0', 0.3, 6);
-      if (t < b.until) return false;
+      if (!done) return false;
       // a skid and a splash where the slide stops
       e.vx *= 0.1;
       e.vy *= 0.1;
@@ -207,7 +184,7 @@ export const burro: Pattern = (run, e, dt) => {
       b.n++;
       // enraged: turn and go again, with the full tell, only where the chef can see it
       if (e.bossPhase && b.n < 2 && inView(run, e)) {
-        aimSlide(run, e, b, t);
+        aimSlide(run, e);
         return false;
       }
       return true;

@@ -13,6 +13,7 @@
  * more clouds.
  */
 import { brain, shoot, danger, hazard, leap, lobShot, summon, steer, type Pattern } from '../ai';
+import { beginFan, fanOffset } from './signals';
 import type { Run } from '../run';
 import type { Enemy } from '../entities';
 import { TAU } from '../../core/math';
@@ -60,17 +61,6 @@ function cheeseCloud(run: Run, x: number, y: number, r: number, life: number) {
   return area;
 }
 
-/** Mark the cone a snow burst will cover (from the shot origin). */
-function snowCone(run: Run, e: Enemy, c: number, spread: number, wind: number) {
-  const ox = e.x, oy = e.y - e.r * 0.5;
-  for (const [dist, n] of [[120, 6], [210, 8]] as [number, number][]) {
-    for (let i = 0; i < n; i++) {
-      const a = c + (i / (n - 1) - 0.5) * spread;
-      run.addArea('warning', ox + Math.cos(a) * dist, oy + Math.sin(a) * dist, 14, wind, { enemy: true });
-    }
-  }
-}
-
 export const grattugiato: Pattern = (run, e, dt) => {
   if (e.bossPhase) {
     if (!(e.aux & RIPPED)) {
@@ -102,34 +92,28 @@ export const grattugiato: Pattern = (run, e, dt) => {
     }
     steer(e, 0, 0, dt, 6);
     if (a === 'snow') {
-      const bursts = e.bossPhase ? 4 : 3;
-      const n = e.bossPhase ? 9 : 7;
-      const spread = 1.0;
-      const wind = 0.55;
       if (first) {
         const p = run.player;
         // the cone is fixed now: aimed from the shot origin at the chef's body
         e.ax = Math.atan2(p.y - 8 - (e.y - e.r * 0.5), p.x - e.x);
-        e.telegraph = wind;
-        e.attackPose = wind + 0.1 + bursts * 0.35;
-        snowCone(run, e, e.ax, spread * (1 + 1 / (n - 1)) + 0.1, wind + (bursts - 1) * 0.35);
+        beginFan(e, e.x, e.y - e.r * .5);
         run.sfx('enemy_dash', { volume: 0.35, pitch: 1.2 }, e.x);
       }
+      const fan = e.signal;
+      if (fan?.kind !== 'fan') return true;
       e.face = Math.cos(e.ax) >= 0 ? 1 : -1;
-      for (let k = 0; k < bursts; k++) {
-        const at = wind + k * 0.35;
-        if (t >= at && t - dt < at) {
-          // odd bursts carry one more shot, shifted half a gap: they land in the previous burst's gaps
-          const m = n + (k % 2);
-          const step = spread / (n - 1);
-          for (let i = 0; i < m; i++) rimShot(run, e, e.ax + (i - (m - 1) / 2) * step, 185, e.damage * 0.45, 1.15);
-          const ox = e.x + Math.cos(e.ax) * e.r * 1.15, oy = e.y - e.r * 0.5 + Math.sin(e.ax) * e.r * 1.15;
-          popRing(run, ox, oy, 6, 34, 0.24);
-          run.fx.burst(ox, oy, 6, { colors: ['#fff6d6', '#ffffff'], speed: 160, size: 3, life: 0.3, angle: e.ax, spread: 1.0 });
-          run.sfx('boss_shoot', { volume: 0.5 }, e.x);
-        }
+      const { wind, gap, count: n, spread } = fan;
+      if (fan.fired < fan.volleys && t + 1e-8 >= wind + fan.fired * gap) {
+        const k = fan.fired++;
+        // odd bursts carry one more shot, shifted half a gap: they land in the previous burst's gaps
+        const m = n + (k % 2);
+        for (let i = 0; i < m; i++) rimShot(run, e, e.ax + fanOffset(i, n, spread, k), 185, e.damage * 0.45, 1.15);
+        const ox = e.x + Math.cos(e.ax) * e.r * 1.15, oy = e.y - e.r * 0.5 + Math.sin(e.ax) * e.r * 1.15;
+        popRing(run, ox, oy, 6, 34, 0.24);
+        run.fx.burst(ox, oy, 6, { colors: ['#fff6d6', '#ffffff'], speed: 160, size: 3, life: 0.3, angle: e.ax, spread });
+        run.sfx('boss_shoot', { volume: 0.5 }, e.x);
       }
-      return t > wind + 0.1 + bursts * 0.35;
+      return t > fan.end;
     }
     if (a === 'cloud') {
       if (first) {

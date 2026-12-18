@@ -350,6 +350,7 @@ export class Run {
     e.bossPhase = 0;
     e.bossT = 0;
     e.bossAttack = '';
+    e.signal = null;
     e.attackPose = 0;
     e.telegraph = 0;
     e.buff = 0;
@@ -1337,8 +1338,12 @@ export class Run {
       // A shove moves a committed jump and its warning together, even
       // during a freeze. It never gives the jumper a new bead on the chef.
       if (e.pouncing && (e.kx || e.ky)) this.aimPounce(e, e.ax + e.kx * dt, e.ay + e.ky * dt);
-      e.x += e.kx * dt;
-      e.y += e.ky * dt;
+      // Boss charges and sprays commit to the warning on the floor. A
+      // well-timed hit still does damage, but cannot drag it over the chef.
+      if (!e.signal && e.state !== 50) {
+        e.x += e.kx * dt;
+        e.y += e.ky * dt;
+      }
       const kd = Math.exp(-9 * dt);
       e.kx *= kd;
       e.ky *= kd;
@@ -1363,10 +1368,6 @@ export class Run {
           }
         }
         const step = dt * (1 - slow) * (e.buff > 0 ? e.buffMul : 1);
-        // Keep the pose and warning on the attack's own clock. A frozen
-        // tin keeps its fuse and a slowed dash keeps its lane until launch.
-        if (e.attackPose > 0) e.attackPose = Math.max(0, e.attackPose - step);
-        if (e.telegraph > 0) e.telegraph = Math.max(0, e.telegraph - step);
         updateEnemy(this, e, step);
       }
       if (!e.alive || e.pouncing) continue;

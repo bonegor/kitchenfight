@@ -7,7 +7,7 @@
  *
  *   slices  three staggered rings of spinning pepperoni slices (each ring's slices fly through the
  *           gaps of the ring before)
- *   roll    he turns to the chef and a lane of warning circles as wide as what hits (his body plus the
+ *   roll    he turns to the chef and a warning lane as wide as what hits (his body plus the
  *           chef) shows the path (0.8 s), then he bowls down it like a log and stops ~120 px past
  *           where the chef stood, leaving a slick of grease; enraged he goes twice
  *   grease  lobs blobs of hot grease at and around the chef; every landing spot is marked by a
@@ -18,6 +18,7 @@
  * The entrance gate (nothing in the first 1.6 s, nothing from off screen until 4 s) is brain()'s.
  */
 import { brain, shoot, hazard, lobShot, summon, steer, type Pattern } from '../ai';
+import { beginDash, dashStep } from './signals';
 import type { Run } from '../run';
 import type { Enemy } from '../entities';
 import { TAU } from '../../core/math';
@@ -29,11 +30,11 @@ const ROLL_WIND = 0.8;
 const ROLL_MAX = 0.85;
 const GREASE_COL = ['#ffb04a', '#f57a1a', '#ffe08a'];
 
-interface Roll { id: number; phase: 'wind' | 'roll'; until: number; n: number; dur: number; speed: number; drip: number }
+interface Roll { id: number; n: number; drip: number }
 const rolls = new WeakMap<Enemy, Roll>();
 function roll(e: Enemy): Roll {
   let r = rolls.get(e);
-  if (!r || r.id !== e.id) rolls.set(e, (r = { id: e.id, phase: 'wind', until: 0, n: 0, dur: 0, speed: 0, drip: 0 }));
+  if (!r || r.id !== e.id) rolls.set(e, (r = { id: e.id, n: 0, drip: 0 }));
   return r;
 }
 
@@ -51,28 +52,15 @@ function sliceRing(run: Run, e: Enemy, n: number, speed: number, off: number) {
 }
 
 /** Lay the lane of a roll at the chef: as wide as the contact reach, ending ~120 px past him. */
-function aimRoll(run: Run, e: Enemy, r: Roll, t: number) {
+function aimRoll(run: Run, e: Enemy) {
   const p = run.player;
-  r.speed = e.bossPhase ? 560 : 500;
+  const speed = e.bossPhase ? 560 : 500;
   const d = Math.hypot(p.x - e.x, p.y - e.y) || 1;
   e.ax = (p.x - e.x) / d;
   e.ay = (p.y - e.y) / d;
   e.face = e.ax >= 0 ? 1 : -1;
-  r.dur = Math.min(ROLL_MAX, Math.max(0.35, (d + 120) / r.speed));
-  r.phase = 'wind';
-  r.until = t + ROLL_WIND;
-  e.telegraph = ROLL_WIND;
-  e.attackPose = ROLL_WIND + r.dur + 0.15;
-  const reach = e.r * 0.85 + p.r;
-  const nx = -e.ay, ny = e.ax;
-  const w = reach / Math.sqrt(nx * nx + 0.64 * ny * ny);
-  const along = w * Math.sqrt(e.ax * e.ax + 0.64 * e.ay * e.ay);
-  const len = r.speed * r.dur;
-  const n = Math.max(1, Math.ceil(len / (along * 1.05)));
-  for (let i = 0; i <= n; i++) {
-    const dd = (len * i) / n;
-    run.addArea('warning', e.x + e.ax * dd, e.y + e.ay * dd, w, ROLL_WIND + dd / r.speed, { enemy: true });
-  }
+  const duration = Math.min(ROLL_MAX, Math.max(.35, (d + 120) / speed));
+  beginDash(e, ROLL_WIND, speed, duration);
   run.fx.bubble(e, 'Strike!', -e.r * 2.6, '#ffd0b0', 0.9, true);
   run.sfx('enemy_dash', { volume: 0.7, pitch: 0.6 }, e.x);
 }
@@ -97,34 +85,27 @@ export const pepperoni: Pattern = (run, e, dt) => {
     if (a === 'roll') {
       if (first) {
         r.n = 0;
-        aimRoll(run, e, r, t);
+        aimRoll(run, e);
       }
       e.face = e.ax >= 0 ? 1 : -1;
-      if (r.phase === 'wind') {
+      if (e.telegraph > 0) {
         steer(e, 0, 0, dt, 8);
         e.face = e.ax >= 0 ? 1 : -1;
         if (Math.random() < dt * 20) run.fx.burst(e.x - e.ax * e.r * 0.7, e.y + e.r * 0.6, 1, { colors: GREASE_COL, speed: 150, size: 4, life: 0.4, angle: Math.atan2(-e.ay, -e.ax), spread: 1, up: 60, gravity: 400 });
-        if (t >= r.until) {
-          r.phase = 'roll';
-          r.until = t + r.dur;
-        }
         return false;
       }
-      e.x += e.ax * r.speed * dt;
-      e.y += e.ay * r.speed * dt;
-      e.vx = e.ax * r.speed;
-      e.vy = e.ay * r.speed;
+      const done = dashStep(e, dt);
       e.anim += dt * 12;
       if (Math.floor((t - dt) * 10) !== Math.floor(t * 10)) hazard(run, 'oil', e.x, e.y + e.r * 0.5, 24, 3.5, 0.3);
       if (Math.random() < dt * 30) run.fx.streak(e.x, e.y - e.r * 0.3, -e.ax * 220, -e.ay * 220, '#ffb07a', 0.3, 6);
-      if (t < r.until) return false;
+      if (!done) return false;
       e.vx *= 0.1;
       e.vy *= 0.1;
       run.fx.burst(e.x + e.ax * e.r * 0.6, e.y + e.r * 0.5, 12, { colors: GREASE_COL, speed: 200, size: 4.5, life: 0.5, angle: Math.atan2(e.ay, e.ax), spread: 1.6, up: 80, gravity: 400 });
       r.n++;
       // enraged: a second roll, with the full tell
       if (e.bossPhase && r.n < 2) {
-        aimRoll(run, e, r, t);
+        aimRoll(run, e);
         return false;
       }
       return true;

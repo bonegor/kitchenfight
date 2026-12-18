@@ -1,7 +1,7 @@
 /**
  * IL FRULLATORE ROVENTE — The Red-Hot Blender (final boss of the Pesto).
  *
- *   spray   it turns to the chef and the arc it will sweep is marked (out to 300 u) while it winds
+ *   spray   it turns to the chef and the arc it will sweep is marked (out to 322 u) while it winds
  *           up; then the cap blows off and a solid stream of green sludge pours out over the spout
  *           and sweeps across the marked arc (two crossing streams enraged). The stream leaves
  *           from the spout drawn in the attack pose, aimed at the chef's body.
@@ -13,6 +13,7 @@
  * over it), embers, fire patches under it as it walks.
  */
 import { brain, shoot, summon, hazard, steer, type Pattern } from '../ai';
+import { sweepAngle } from './signals';
 import type { Run } from '../run';
 import type { Enemy } from '../entities';
 import { TAU } from '../../core/math';
@@ -43,16 +44,6 @@ function rimRing(run: Run, e: Enemy, n: number, speed: number, off: number, dmgM
   run.sfx('boss_shoot', { volume: 0.5 }, e.x);
 }
 
-/** Mark the arc the spray will sweep: rows of warning dots at three distances from the spout. */
-function sprayCone(run: Run, ox: number, oy: number, centre: number, life: number) {
-  for (const [dist, n, r] of [[105, 5, 13], [200, 7, 15], [295, 9, 17]] as [number, number, number][]) {
-    for (let i = 0; i < n; i++) {
-      const a = centre + (i / (n - 1) - 0.5) * 2 * SWEEP;
-      run.addArea('warning', ox + Math.cos(a) * dist, oy + Math.sin(a) * dist, r, life, { enemy: true });
-    }
-  }
-}
-
 export const frullatore: Pattern = (run, e, dt) => {
   if (e.bossPhase) {
     if (!(e.aux & HOT)) {
@@ -77,20 +68,24 @@ export const frullatore: Pattern = (run, e, dt) => {
         e.ax = Math.atan2(p.y - 8 - oy, p.x - ox); // cone centre
         // e.ay: the facing (sign) and which edge the sweep starts from (|e.ay| 1 or 2, alternating)
         e.ay = e.face * (Math.floor(e.bossStep / 3) % 2 ? 2 : 1);
-        e.telegraph = wind;
-        e.attackPose = wind + dur;
-        sprayCone(run, ox, oy, e.ax, wind + dur);
+        e.vx = e.vy = 0;
+        e.telegraph = wind - t;
+        e.attackPose = wind + dur - t;
+        e.signal = { kind: 'sweep', wind, ox: ox - e.x, oy: oy - e.y, spread: 2 * SWEEP,
+          duration: dur, side: Math.abs(e.ay) > 1.5 ? 1 : -1, twin: !!e.bossPhase, fired: 0 };
         run.sfx('enemy_dash', { volume: 0.4, pitch: 1.4 }, e.x);
       }
       e.face = e.ay > 0 ? 1 : -1; // keep facing the arc (the spout points along it)
       // one pass from one edge of the marked arc to the other (alternating sides each time), 20 shots/s:
       // the stream moves at most ~1.33 rad/s, so consecutive shots are ≤ 0.07 rad apart (no gaps the
       // chef fits through); enraged, a mirrored second stream sweeps the other way and crosses it
-      if (t > wind && Math.floor((t - dt) * 20) !== Math.floor(t * 20)) {
-        const ox = e.x + SPOUT_X * e.face * e.scale, oy = e.y + SPOUT_Y * e.scale;
-        const from = Math.abs(e.ay) > 1.5 ? 1 : -1; // the edge the stream starts at
-        const sweep = from * Math.cos(Math.min(1, (t - wind) / dur) * Math.PI) * SWEEP;
-        const angs = e.bossPhase ? [e.ax + sweep, e.ax - sweep] : [e.ax + sweep];
+      const jet = e.signal;
+      if (jet?.kind !== 'sweep') return true;
+      // Use the shot index so a long frame cannot skip the end of the arc.
+      while (jet.fired <= jet.duration * 20 && t + 1e-8 >= jet.wind + jet.fired / 20) {
+        const ox = e.x + jet.ox, oy = e.y + jet.oy;
+        const sweep = sweepAngle(jet.side, jet.fired++ / 20, jet.duration, jet.spread);
+        const angs = jet.twin ? [e.ax + sweep, e.ax - sweep] : [e.ax + sweep];
         for (const ang of angs) {
           const s = shoot(run, e, ang, 230, PESTO, e.damage * 0.45, 8);
           s.x = ox;
@@ -99,7 +94,7 @@ export const frullatore: Pattern = (run, e, dt) => {
         if (Math.random() < 0.4) run.fx.burst(ox, oy, 1, { colors: ['#93c64c', '#b6db6c', '#f7f2da'], speed: 120, size: 3.5, life: 0.35, angle: e.ax + sweep, spread: 0.5 });
         if (Math.floor((t - dt) * 8) !== Math.floor(t * 8)) run.sfx('enemy_shoot', { volume: 0.22, pitch: 1.3 }, e.x);
       }
-      return t > wind + dur;
+      return t > jet.wind + jet.duration;
     }
     if (a === 'vortex') {
       const wind = 0.8, dur = 2.4;

@@ -95,7 +95,7 @@ export const ENCOUNTERS: Record<string, Record<string, Encounter>> = {
 
 /** A single readable tactic for the pause screen. */
 export const BOSS_TACTICS: Record<string, string> = {
-  b_scatolone: 'Slip between the rings and sidestep the rolling can.',
+  b_scatolone: 'Sidestep the can. Its dashed lane can turn.',
   b_microonde: 'Look for clear ground between the red circles.',
   b_ketchup: 'Circle the spray. Step sideways when the Baron charges.',
   b_influencer: 'Keep moving across the aimed stream after the flash.',
@@ -107,7 +107,7 @@ export const BOSS_TACTICS: Record<string, string> = {
   b_ananas: 'Keep moving when seeds rain down on your last position.',
   b_grattugiato: 'Leave the marked cone sideways before the cheese flies.',
   b_campanile: 'Find a gap in the foam. Save room to dodge a dash.',
-  b_pepperoni: 'Change lanes between rings. Avoid the grease.',
+  b_pepperoni: 'Leave the lane. Watch for a return roll in round two.',
   b_bolognese: 'Step back into the first lanes as the second set lights up.',
   b_frullatore: 'Pull away when the green rings start contracting.',
   b_cannolo: 'Get outside the marked cone before the bursts of cream.',

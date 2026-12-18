@@ -18,6 +18,7 @@
  * The entrance gate is brain()'s.
  */
 import { brain, shoot, danger, hazard, leap, summon, steer, type Pattern } from '../ai';
+import { beginFan, fanOffset } from './signals';
 import type { Run } from '../run';
 import type { Enemy } from '../entities';
 import { TAU } from '../../core/math';
@@ -46,16 +47,6 @@ function flakeRing(run: Run, e: Enemy, n: number, speed: number, off: number) {
   }
   run.fx.ring(e.x, cy, e.r * 0.8, e.r * 2, 0.3, '#ffe0a0', 6);
   run.sfx('boss_shoot', { volume: 0.5 }, e.x);
-}
-
-/** Mark the cone a squirt will cover (from the nozzle). */
-function squirtCone(run: Run, ox: number, oy: number, c: number, spread: number, life: number) {
-  for (const [dist, n] of [[120, 6], [210, 8]] as [number, number][]) {
-    for (let i = 0; i < n; i++) {
-      const a = c + (i / (n - 1) - 0.5) * spread;
-      run.addArea('warning', ox + Math.cos(a) * dist, oy + Math.sin(a) * dist, 14, life, { enemy: true });
-    }
-  }
 }
 
 export const cannolo: Pattern = (run, e, dt) => {
@@ -92,37 +83,33 @@ export const cannolo: Pattern = (run, e, dt) => {
     }
     steer(e, 0, 0, dt, 6);
     if (a === 'squirt') {
-      const bursts = e.bossPhase ? 4 : 3;
-      const n = e.bossPhase ? 9 : 7;
-      const spread = 1.0;
-      const wind = 0.55;
       if (first) {
         const p = run.player;
         e.face = p.x >= e.x ? 1 : -1;
         const [ox, oy] = nozzle(e);
         e.ax = Math.atan2(p.y - 8 - oy, p.x - ox);
-        e.telegraph = wind;
-        e.attackPose = wind + 0.1 + bursts * 0.35;
-        squirtCone(run, ox, oy, e.ax, spread * (1 + 1 / (n - 1)) + 0.1, wind + (bursts - 1) * 0.35);
+        beginFan(e, ox, oy);
         run.sfx('enemy_dash', { volume: 0.35, pitch: 1.3 }, e.x);
       }
-      e.face = Math.cos(e.ax) >= 0 ? 1 : -1;
-      for (let k = 0; k < bursts; k++) {
-        const at = wind + k * 0.35;
-        if (t >= at && t - dt < at) {
-          const [ox, oy] = nozzle(e);
-          const m = n + (k % 2);
-          const step = spread / (n - 1);
-          for (let i = 0; i < m; i++) {
-            const s = shoot(run, e, e.ax + (i - (m - 1) / 2) * step, 185, CREAM, e.damage * 0.45, 8);
-            s.x = ox;
-            s.y = oy;
-          }
-          run.fx.burst(ox, oy, 6, { colors: CREAM_COL, speed: 160, size: 3, life: 0.3, angle: e.ax, spread: 1.0 });
-          run.sfx('boss_shoot', { volume: 0.5 }, e.x);
+      const fan = e.signal;
+      if (fan?.kind !== 'fan') return true;
+      // A chef can be closer than the nozzle. Keep its original side even
+      // when the cream is aimed back towards the body of the pastry.
+      e.face = fan.ox >= 0 ? 1 : -1;
+      const { wind, gap, count: n, spread } = fan;
+      if (fan.fired < fan.volleys && t + 1e-8 >= wind + fan.fired * gap) {
+        const k = fan.fired++;
+        const ox = e.x + fan.ox, oy = e.y + fan.oy;
+        const m = n + (k % 2);
+        for (let i = 0; i < m; i++) {
+          const s = shoot(run, e, e.ax + fanOffset(i, n, spread, k), 185, CREAM, e.damage * 0.45, 8);
+          s.x = ox;
+          s.y = oy;
         }
+        run.fx.burst(ox, oy, 6, { colors: CREAM_COL, speed: 160, size: 3, life: 0.3, angle: e.ax, spread });
+        run.sfx('boss_shoot', { volume: 0.5 }, e.x);
       }
-      return t > wind + 0.1 + bursts * 0.35;
+      return t > fan.end;
     }
     if (a === 'flakes') {
       const n = e.bossPhase ? 16 : 12;

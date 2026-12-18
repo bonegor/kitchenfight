@@ -2,7 +2,7 @@
  * LO SPAGHETTONE ALLA BOLOGNESE — The Great Spaghetti Bolognese (final boss of the Ragù).
  * A ghostly mountain of spaghetti in red sauce that "doesn't exist".
  *
- *   lash      it turns to the chef and rears up (eyes hot); straight red lanes of warning circles
+ *   lash      it turns to the chef and rears up (eyes hot); straight red lanes
  *             fan out toward him; after 1 s a noodle whip cracks down along each lane (3 lanes).
  *             The damage is exactly the warned lanes. Enraged, a second wave of 4 lanes is laid
  *             IN THE GAPS the moment the first wave strikes: step out of the first lanes, then
@@ -18,19 +18,15 @@
  * per throw.
  */
 import { brain, shoot, lobShot, hazard, summon, steer, type Pattern } from '../ai';
+import { nearestOnLane } from './signals';
 import type { Run } from '../run';
 import type { Enemy } from '../entities';
 import { TAU } from '../../core/math';
 
 const MEATBALL = 'proj.e_meatball';
 const SAUCE = 'proj.e_ketchup';
-/**
- * Warning circles every LASH_STEP along the lane; the last one sits at LASH_LEN. The step is small
- * enough that the drawn ellipses (LASH_W × 0.8 LASH_W) overlap at every lane angle: no gaps.
- */
-const LASH_STEP = 32;
-const LASH_LEN = LASH_STEP * 14;
-const LASH_W = 21;
+const LASH_LEN = 448;
+const LASH_W = 19;
 
 /** A white "pop" ring drawn ABOVE the boss (fx.ring always lands on the ground layer, under the sprite). */
 function popRing(run: Run, x: number, y: number, r0: number, r1: number, life = 0.32) {
@@ -52,45 +48,41 @@ function rimRing(run: Run, e: Enemy, n: number, speed: number, sprite: string, o
   run.sfx('boss_shoot', { volume: 0.5 }, e.x);
 }
 
-/**
- * One spaghetti lash: a straight lane of warning circles from the boss toward `ang`, then a noodle
- * whip along it. The damage zone is exactly the union of the drawn warning ellipses (r × 0.8r).
- */
-function lash(run: Run, e: Enemy, ang: number, delay: number) {
-  const ux = Math.cos(ang), uy = Math.sin(ang);
-  const x0 = e.x + ux * e.r * 0.8, y0 = e.y + uy * e.r * 0.8;
-  // the lanes stay up through the strike frame, under the whip
-  for (let d = 0; d <= LASH_LEN; d += LASH_STEP) run.addArea('warning', x0 + ux * d, y0 + uy * d, LASH_W, delay + 0.06, { enemy: true });
-  run.schedule(delay, () => {
-    if (!e.alive) return;
-    const p = run.player;
-    // hit iff the chef's feet are inside one of the drawn warning ellipses (+ the width of its
-    // dashed rim), the same rule as danger(): the damage zone is exactly the red lane
-    const R = LASH_W + 2;
-    for (let d = 0; d <= LASH_LEN; d += LASH_STEP) {
-      const cx = x0 + ux * d, cy = y0 + uy * d;
-      if ((p.x - cx) ** 2 + ((p.y - cy) / 0.8) ** 2 < R * R) {
-        run.hurtPlayer(e.damage * 0.75, cx, cy, 'lash:' + e.def.id);
-        break;
-      }
-    }
-    // the noodle whip cracking down along the lane, plus sauce flying off it
-    run.fx.sprite(x0, y0, 'fx.noodle_lash', { rot: ang, life: 0.34, fps: 12, layer: 1 });
-    for (let d = 32; d <= LASH_LEN; d += 64) {
-      run.fx.burst(x0 + ux * d, y0 + uy * d, 4, { colors: ['#f3d27a', '#c8421e', '#ffffff'], speed: 140, size: 4, life: 0.35 });
-    }
-    run.fx.ring(x0 + ux * LASH_LEN, y0 + uy * LASH_LEN, 8, 40, 0.3, '#ffffff', 5, false);
-    run.fx.shake(0.12);
-    run.sfx('enemy_dash', { volume: 0.45, pitch: 1.3 }, e.x);
+/** Mark each lane just once. The endpoints stay fixed even if the boss
+ * is pushed back, and the next wave can use the gaps of the first one. */
+function lashFan(run: Run, e: Enemy, base: number, offsets: number[], delay: number) {
+  const lanes = offsets.map(offset => {
+    const angle = base + offset;
+    return {
+      x: e.x + Math.cos(angle) * e.r * .8,
+      y: e.y + Math.sin(angle) * e.r * .8,
+      angle, length: LASH_LEN, radius: LASH_W,
+    };
   });
+  e.signal = { kind: 'lash', wind: delay, lanes };
+  e.telegraph = delay;
+  e.attackPose = delay + .35;
+  run.sfx('enemy_dash', { volume: .6, pitch: .8 }, e.x);
 }
 
-/** A fan of lanes around `base`. */
-function lashFan(run: Run, e: Enemy, base: number, offsets: number[], delay: number) {
-  for (const o of offsets) lash(run, e, base + o, delay);
-  e.telegraph = delay;
-  e.attackPose = delay + 0.35;
-  run.sfx('enemy_dash', { volume: 0.6, pitch: 0.8 }, e.x);
+function strike(run: Run, e: Enemy) {
+  if (e.signal?.kind !== 'lash') return;
+  for (const lane of e.signal.lanes) {
+    const { x, y, length, radius, angle } = lane;
+    const u = Math.cos(angle), v = Math.sin(angle);
+    const p = run.player;
+    const nearest = nearestOnLane(lane, p.x, p.y);
+    if ((p.x - nearest.x) ** 2 + (p.y - nearest.y) ** 2 <= radius * radius)
+      run.hurtPlayer(e.damage * .75, nearest.x, nearest.y, 'lash:' + e.def.id);
+    run.fx.sprite(x, y, 'fx.noodle_lash', { rot: angle, life: .34, fps: 12, layer: 1 });
+    for (let d = 32; d <= length; d += 64) {
+      run.fx.burst(x + u * d, y + v * d, 4, { colors: ['#f3d27a', '#c8421e', '#ffffff'], speed: 140, size: 4, life: .35 });
+    }
+    run.fx.ring(x + u * length, y + v * length, 8, 40, .3, '#ffffff', 5, false);
+  }
+  e.signal = null;
+  run.fx.shake(.18);
+  run.sfx('enemy_dash', { volume: .68, pitch: 1.3 }, e.x);
 }
 
 export const bolognese: Pattern = (run, e, dt) => {
@@ -169,9 +161,12 @@ export const bolognese: Pattern = (run, e, dt) => {
       // it turns to face the lanes (the whip arm points along them)
       e.face = Math.cos(e.ax) >= 0 ? 1 : -1;
       // enraged: the second wave fills the gaps of the first the moment it strikes
-      if (e.bossPhase && t >= delay && t - dt < delay) {
-        lashFan(run, e, e.ax, [-spread * 1.5, -spread * 0.5, spread * 0.5, spread * 1.5], delay2);
-        run.fx.bubble(e, 'Ancora!', -e.r * 2.4, '#ffd0c8', 0.9, true);
+      if (e.signal?.kind === 'lash' && e.telegraph <= 0) {
+        strike(run, e);
+        if (e.bossPhase && t < delay + delay2) {
+          lashFan(run, e, e.ax, [-spread * 1.5, -spread * .5, spread * .5, spread * 1.5], delay2);
+          run.fx.bubble(e, 'Ancora!', -e.r * 2.4, '#ffd0c8', .9, true);
+        }
       }
       return t > delay + (e.bossPhase ? delay2 + 0.35 : 0.4);
     }

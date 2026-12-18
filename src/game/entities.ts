@@ -1,5 +1,6 @@
 /** Runtime entity classes (pooled where it matters). */
 import type { EnemyDef } from './enemies';
+import type { BossSignal } from './bosses/signals';
 import type { WeaponInstance } from './weapons';
 
 let nextId = 1;
@@ -53,6 +54,7 @@ export class Enemy {
   bossPhase = 0;
   bossT = 0;
   bossAttack = '';
+  signal: BossSignal | null = null;
   attackPose = 0; // >0 shows attack sprite
   telegraph = 0; // red warning tint
   buff = 0; // speed buff timer (garlic aura)
@@ -68,6 +70,7 @@ export class Enemy {
   slowDebt = 0;
   leapT = 0; // remaining flight time
   leapDur = 0; // total flight time, excluding the crouch
+
   /** Preview and fire the same radial pattern. Each volley rotates by
    * 0.4 radians, so the gap from the previous volley is no longer safe. */
   burstAngle(index: number) {

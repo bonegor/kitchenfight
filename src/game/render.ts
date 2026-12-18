@@ -11,6 +11,7 @@ import { lightMap, paintLight } from '../gfx/daylight';
 import { HEARTH_RADIUS } from '../gfx/art/auras';
 import { drawArc, drawTrail } from '../gfx/trails';
 import { gestureFrame } from '../gfx/art/gestures';
+import { paintBossSignal } from '../gfx/warnings';
 import type { Input } from '../core/input';
 
 export const FONT = "'Lilita One', 'Trebuchet MS', system-ui, sans-serif";
@@ -363,6 +364,7 @@ export class Renderer {
     for (const s of run.shots) {
       if (s.alive && s.flight) this.warningRing(s.tx, s.ty, s.splashRadius, s.splashRadius * 0.8, 1 - s.remaining / s.flight);
     }
+    for (const e of run.bosses) if (e.signal) paintBossSignal(ctx, e, pl.r, this.protectWarning);
     for (const e of run.enemies) {
       if (!e.alive || e.state !== 1 || (!e.pouncing && e.telegraph <= 0)) continue;
       const paused = (run.freezeT > 0 && !e.boss) || e.freeze > 0 || e.stun > 0;
@@ -500,6 +502,8 @@ export class Renderer {
     ctx.setTransform(z, 0, 0, z, ox, oy);
     ctx.globalAlpha = 1;
   }
+
+  private protectWarning = (x: number, y: number, r: number) => this.protect(x, y, r, r, r, -Infinity);
 
   private protect(x: number, y: number, radius: number, above: number, below: number, depth: number) {
     const i = this.sightlineCount++;
