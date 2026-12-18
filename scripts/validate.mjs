@@ -24,7 +24,8 @@ const res = await page.evaluate(async () => {
   const { sightingToast, extraToast, extraReason } = await import('/src/game/sightings.ts');
   const { ENCOUNTERS, BOSS_TACTICS } = await import('/src/game/bosses/encounters.ts');
   const { Run } = await import('/src/game/run.ts');
-  const { updateEnemy } = await import('/src/game/ai.ts');
+  const { updateEnemy, shoot, hazard, danger } = await import('/src/game/ai.ts');
+  const { dodgeTip } = await import('/src/game/tactics.ts');
   const { BATCHES } = await import('/src/game/batches.ts');
   const { SONGS } = await import('/src/audio/songs/index.ts');
   const { MUSIC_PIECES } = await import('/src/audio/musiccredits.ts');
@@ -36,6 +37,7 @@ const res = await page.evaluate(async () => {
   for (const e of Object.values(ENEMIES)) {
     need.add(e.sprite);
     if (e.boss) need.add(e.sprite + '.attack');
+    if (!dodgeTip(e) || dodgeTip(e).length > 96) problems.push(e.id + ': missing or overlong dodge hint');
     need.add('fx.splat.' + (e.color ?? 'red'));
     need.add('fx.chunk.' + (e.chunk ?? 'tomato'));
     if (e.params?.shot) need.add(e.params.shot);
@@ -70,6 +72,34 @@ const res = await page.evaluate(async () => {
     if (MUSIC_PIECES.filter(p => p.id === id).length !== 1) problems.push(`Invalid music credits for ${id}`);
   }
   for (const p of MUSIC_PIECES) if (!SONGS[p.id]) problems.push(`Missing track ${p.id}`);
+  // A shot or an area can outlive its owner, and both are pooled.
+  // Check real impact, ignored hits, and a clean slot on reuse.
+  {
+    const r = new Run(STAGES[0], CHARACTERS[0], structuredClone(window.__kf.save), {});
+    r.muted = true;
+    const p = r.player;
+    const foe = r.spawnEnemy(ENEMIES.ketchup, p.x - 20, p.y);
+    const shot = shoot(r, foe, 0, 0, 'proj.e_ketchup', 4);
+    shot.x = p.x;
+    shot.y = p.y-8;
+    foe.alive = false;
+    r.compact();
+    r.spawnEnemy(ENEMIES.pollo, p.x+40, p.y);
+    p.iframes = 0;
+    r.updateShots(1/60);
+    r.hurtPlayer(3, 0, 0, 'pollo');
+    if (r.lastAttacker !== 'ketchup' || r.lastDamageSource !== 'shot:proj.e_ketchup') problems.push('Lost the original shooter');
+    p.iframes = 0;
+    const patch = hazard(r, 'ketchup', p.x, p.y, 20, 1, 0.1, 2, 'b_ketchup');
+    r.updateAreas(1/60);
+    if (r.lastAttacker !== 'b_ketchup') problems.push('Lost the spill owner');
+    patch.alive = false;
+    r.compact();
+    if (r.spawnShot().attacker || r.addArea('fire',0,0,10,1).attacker) problems.push('Attacker leaked through a pooled object');
+    danger(r, p.x, p.y, 70, 0.01, 4, 'b_microonde');
+    r.updateAreas(1/30);
+    if (r.lastAttacker !== 'b_microonde') problems.push('Lost the warning owner');
+  }
   let duels = 0, helpers = 0;
   for (const st of STAGES) {
     if (new Set(st.score).size !== 3 || st.score.some(id => !SONGS[id])) problems.push(`${st.id}: invalid score`);
@@ -99,6 +129,8 @@ const res = await page.evaluate(async () => {
         // Keep the body on screen for attacks with visual cues.
         if (boss.state !== 50 && !boss.bossAttack) { boss.x = 140; boss.y = 0; }
       }
+      if (r.shots.some(s => s.attacker !== id) || r.areas.some(a => a.damage > 0 && a.attacker !== id))
+        problems.push(label + ': lost attack attribution');
       for (const id of new Set(r.shots.map(s => s.sprite))) {
         if (!BOSS_PROJECTILES.includes(id)) problems.push(label + ': unregistered boss projectile ' + id);
       }

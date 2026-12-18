@@ -1,6 +1,7 @@
 import type { Run } from '../game/run';
 import { ENEMIES } from '../game/enemies';
-import { BOSS_TACTICS, ENCOUNTERS } from '../game/bosses/encounters';
+import { dodgeTip } from '../game/tactics';
+import { ENCOUNTERS } from '../game/bosses/encounters';
 import { PASSIVES } from '../game/passives';
 import { RECIPE_COMPLETE, recipeById } from '../game/recipes';
 import { shortIntruderName, extraReason, allMethodCrimes } from '../game/sightings';
@@ -63,19 +64,21 @@ function foesPage(run: Run) {
             h('b', {}, d.boss?.title ?? d.name),
             h('span', {}, defeated ? 'Defeated' : faced ? 'In the arena' : formatTime(b.at))),
           h('div', { class: 'step-text' }, encounter?.lesson ?? d.info.crime),
-          h('div', { class: 'duel-tip' }, BOSS_TACTICS[b.id])));
+          h('div', { class: 'duel-tip' }, dodgeTip(d))));
     })),
     h('h3', {}, 'Gli intrusi'),
     h('div', { class: 'intruder-list' }, r.intruders.map(i => {
       const home = i.fromDish ? recipeById(i.fromDish) ?? r : r;
       return h('div', { class: 'lineup-foe' }, img(spriteIconURL(ENEMIES[i.enemy].sprite)),
         h('div', {}, h('b', {}, shortIntruderName(i, home)),
-          h('span', {}, ' · ' + i.en), h('div', { class: 'step-text' }, i.line)));
+          h('span', {}, ' · ' + i.en), h('div', { class: 'step-text' }, i.line),
+          h('div', { class: 'duel-tip' }, dodgeTip(ENEMIES[i.enemy]))));
     })),
     r.extras.length > 0 ? h('h3', {}, allMethodCrimes(r.extras) ? 'Technique' : 'Other intruders') : null,
     h('div', { class: 'intruder-list' }, r.extras.map(id => {
       const d = ENEMIES[id];
-      return h('div', { class: 'lineup-foe' }, img(spriteIconURL(d.sprite)), h('div', {}, h('b', {}, d.name), h('span', {}, ' · ' + d.info.crime), h('div', { class: 'step-text' }, extraReason(id))));
+      return h('div', { class: 'lineup-foe' }, img(spriteIconURL(d.sprite)), h('div', {}, h('b', {}, d.name), h('span', {}, ' · ' + d.info.crime), h('div', { class: 'step-text' }, extraReason(id)),
+        h('div', { class: 'duel-tip' }, dodgeTip(d))));
     })),
   ];
 }

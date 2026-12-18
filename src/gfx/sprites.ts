@@ -327,6 +327,19 @@ export function drawSpriteCanvas(ctx: Ctx, s: Sprite, img: HTMLCanvasElement, x:
   place(ctx, s, img, x, y, scaleX, scaleY, rot);
 }
 
+/** Draw a small character again at portrait resolution. Don't fill the world
+ * sprite cache with oversized animation frames when browsing the recipe book. */
+export function portraitFrame(id: string, index = 0, side = 0): HTMLCanvasElement {
+  if (!side) return frameCanvas(id, index);
+  const spec = specs.get(id) ?? MISSING;
+  const res = side / Math.max(spec.w, spec.h);
+  if (res <= (spec.res ?? RES)) {
+    const frame = cache.get(id)?.frames[index] ?? (index === 0 ? stills.get(id) : undefined);
+    if (frame) return frame;
+  }
+  return renderFrame(spec, index, res);
+}
+
 /** PNG data URL of a sprite frame (for DOM <img> icons/portraits). Cached. */
 const urlCache = new Map<string, string>();
 export function spriteURL(id: string, frame = 0, pad = 0): string {

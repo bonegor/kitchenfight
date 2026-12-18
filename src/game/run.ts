@@ -266,9 +266,10 @@ export class Run {
     return p;
   }
 
-  spawnShot(): EnemyShot {
+  spawnShot(attacker = ''): EnemyShot {
     const s = this.shotPool.pop() ?? new EnemyShot();
     s.alive = true;
+    s.attacker = attacker;
     s.z = 0;
     s.vz = 0;
     s.gravity = 0;
@@ -280,7 +281,7 @@ export class Run {
     return s;
   }
 
-  addArea(kind: AreaKind, x: number, y: number, r: number, life: number, o: { damage?: number; tick?: number; weapon?: WeaponInstance | null; slow?: number; enemy?: boolean; burn?: number; onEnd?: (a: Area) => void } = {}): Area {
+  addArea(kind: AreaKind, x: number, y: number, r: number, life: number, o: { damage?: number; tick?: number; weapon?: WeaponInstance | null; slow?: number; enemy?: boolean; attacker?: string; burn?: number; onEnd?: (a: Area) => void } = {}): Area {
     const a = this.areaPool.pop() ?? new Area();
     a.alive = true;
     a.kind = kind;
@@ -293,6 +294,7 @@ export class Run {
     a.tickT = 0;
     a.slow = o.slow ?? 0;
     a.enemy = o.enemy ?? false;
+    a.attacker = o.attacker ?? '';
     a.weapon = o.weapon ?? null;
     a.onEnd = o.onEnd ?? null;
     a.frame = this.rng.int(0, 3);
@@ -685,6 +687,8 @@ export class Run {
 
   dmgBy: Record<string, number> = {};
   lastDamageSource = '';
+  /** Last enemy to actually inflict damage, independent of how it arrived. */
+  lastAttacker = '';
   /** silent run (title-screen demo / headless sims): no sfx, voices or music changes */
   muted = false;
   /** whether the last hitEnemy() call was a critical hit */
@@ -695,7 +699,7 @@ export class Run {
    *   stopped by the chef's invulnerability frames, but it grants none and pushes nothing: a cloud
    *   underfoot must never shield the chef from the next slam, shot or bite.
    */
-  hurtPlayer(dmg: number, sx: number, sy: number, src = '?', tick = false) {
+  hurtPlayer(dmg: number, sx: number, sy: number, src = '?', tick = false, attacker = '') {
     const p = this.player;
     if (p.iframes > 0 || this.state !== 'playing' || p.hp <= 0 || this.finalBossDefeated) return;
     const d = Math.max(1, dmg - this.stats.armor);
@@ -703,6 +707,7 @@ export class Run {
     this.damageTaken += d;
     this.dmgBy[src] = (this.dmgBy[src] ?? 0) + d;
     this.lastDamageSource = src;
+    this.lastAttacker = attacker || src.slice(src.lastIndexOf(':') + 1);
     if (!tick) p.iframes = 0.5;
     p.hurtT = 0.3;
     // a tick tints the screen a little and never shakes it: it comes every 0.6 s while he stands in the hazard
@@ -1668,7 +1673,7 @@ export class Run {
         const rr = s.r * 0.8 + pl.r * 0.6;
         if ((s.x - pl.x) ** 2 + (s.y - (pl.y - 8)) ** 2 < rr * rr) {
           s.alive = false;
-          this.hurtPlayer(s.damage, s.x, s.y, 'shot:' + s.sprite);
+          this.hurtPlayer(s.damage, s.x, s.y, 'shot:' + s.sprite, false, s.attacker);
           this.fx.burst(s.x, s.y, 6, { color: '#e8312a', speed: 120, size: 3, life: 0.35 });
         }
       }
@@ -1725,7 +1730,7 @@ export class Run {
     // one (the strongest). A tick waits out his invulnerability frames and grants none (hurtPlayer).
     if (hz && pl.hazardT <= 0 && pl.iframes <= 0) {
       pl.hazardT = hz.tick;
-      this.hurtPlayer(hz.damage, hz.x, hz.y, 'area:' + hz.kind, true);
+      this.hurtPlayer(hz.damage, hz.x, hz.y, 'area:' + hz.kind, true, hz.attacker);
     }
   }
 

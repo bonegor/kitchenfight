@@ -8,6 +8,7 @@ import { pauseBook } from './pause';
 import { basketCards, choiceCard } from './rewards';
 import { reportSheet } from './results';
 import { BATCHES } from '../game/batches';
+import { crimePage } from './dossier';
 import { ENCOUNTERS } from '../game/bosses/encounters';
 import { dishPainting, glyph, portrait, wordmark } from './art';
 import { SFX_CREDITS } from '../audio/sfxsamples';
@@ -18,8 +19,8 @@ import { WEAPONS } from '../game/weapons';
 import { PASSIVES, POWERUPS, CHARACTERS, powerupCost, charById } from '../game/passives';
 import { ENEMIES, REGULAR_ENEMY_IDS, BOSS_IDS } from '../game/enemies';
 import { STAGES, DISHES, COURSES, stageById, isDishUnlocked, unlockText, dishesWon, type StageDef } from '../game/stages';
-import { RECIPES, RECIPE_COMPLETE, FRIEND_OR_FOE, recipeById, dishesForIntruder, intruderIn, type RecipeDef, type RecipeIngredient, type RecipeIntruder, type RecipeSource } from '../game/recipes';
-import { shortIntruderName, extraName, extraReason, allMethodCrimes } from '../game/sightings';
+import { RECIPES, RECIPE_COMPLETE, recipeById, type RecipeDef, type RecipeIngredient, type RecipeIntruder, type RecipeSource } from '../game/recipes';
+import { extraName, extraReason, allMethodCrimes } from '../game/sightings';
 import { shortOrigin, COURSE_EN, hostOf, shortDishName } from './recipetext';
 import type { Run, Choice, ChestReward } from '../game/run';
 import type { Enemy } from '../game/entities';
@@ -1538,7 +1539,6 @@ export class UI {
     mk('weapons', 'Armi', img(icon('icon.w.mattarello')));
     mk('passives', 'Rinforzi', img(icon('icon.p.sale')));
     mk('records', 'Record', glyph('cup'));
-    const sev = (n: number) => h('span', { class: 'sev' }, [1, 2, 3, 4, 5].map((i) => h('i', { class: i <= n ? '' : 'off' })));
     // single-column (phone) layout: bring the entry into view when it's tapped
     const revealDetail = () => {
       if (!matchMedia('(max-width: 720px)').matches) return;
@@ -1624,47 +1624,22 @@ export class UI {
     } else if (tab === 'crimes') {
       const ids = [...REGULAR_ENEMY_IDS, ...BOSS_IDS];
       const showE = (id: string) => {
-        const d = ENEMIES[id];
+        mark(list.children[ids.indexOf(id)]);
+        if (detail.dataset.enemy === id) return;
+        detail.dataset.enemy = id;
         const known = seen.has('e:' + id);
-        list.querySelectorAll('.coll-item.sel').forEach((x) => x.classList.remove('sel'));
-        list.children[ids.indexOf(id)]?.classList.add('sel');
-        detail.innerHTML = '';
-        if (!known) {
-          detail.append(h('h3', {}, '???'), h('p', { class: 'why' }, 'Not yet encountered. Keep cooking.'));
-          this.nav.refresh();
-          return;
-        }
-        // the dishes this crime does not belong in: chips that open the recipe. Where the ingredient
-        // itself belongs (Parmigiano in the Alfredo), the chip names the form that is the intruder.
-        const dishes = dishesForIntruder(id);
-        const friendIn = FRIEND_OR_FOE.find((f) => f.enemy === id)?.friendIn ?? [];
-        detail.append(
-          img(foeIcon(d.sprite), 'big'),
-          h('h3', {}, d.name),
-          h('div', { class: 'en' }, d.en + (d.boss ? ' · BOSS' : '')),
-          h('div', { class: 'crime' }, h('b', {}, d.info.crime)),
-          h('div', { class: 'kv' }, 'Severity ', sev(d.info.severity), h('span', { class: 'sub' }, ` · defeated ${s.kills[id] ?? 0}×`)),
-          h('p', { class: 'why' }, d.info.why),
-          dishes.length
-            ? h('div', { class: 'not-in' },
-                h('span', { class: 'lbl' }, 'Non appartiene a:'),
-                dishes.map((r) => {
-                  const intr = friendIn.includes(r.id) ? intruderIn(r, id) : undefined;
-                  const c = h('span', { class: 'dish-chip', 'data-nav': '' }, img(icon(r.sprite), '', r.it), shortDishName(r) + (intr ? ': ' + shortIntruderName(intr, r) : ''));
-                  c.title = `${r.it}: open the recipe`;
-                  c.addEventListener('click', () => { audio.sfx('ui_click'); this.showCollection('recipes', r.id, { tab: 'crimes', focus: id }); });
-                  return c;
-                }),
-              )
-            : '',
-        );
+        detail.replaceChildren(crimePage(ENEMIES[id], known, s.kills[id] ?? 0, ids.indexOf(id), dish => {
+          audio.sfx('ui_click');
+          this.showCollection('recipes', dish, { tab: 'crimes', focus: id });
+        }));
+        detail.scrollTop = 0;
         this.nav.refresh();
       };
-      const start = focus && ids.includes(focus) ? focus : ids[0];
-      ids.forEach((id) => {
+      const start = focus && ids.includes(focus) ? focus : ids.find(id => seen.has('e:' + id)) ?? ids[0];
+      ids.forEach((id, i) => {
         const d = ENEMIES[id];
         const known = seen.has('e:' + id);
-        const it = h('button', { type: 'button', class: 'coll-item' + (known ? '' : ' unseen'), 'aria-label': known ? d.name : 'Undiscovered', 'data-nav': '', ...(id === start ? { 'data-nav-default': '' } : {}) }, img(foeIcon(d.sprite)));
+        const it = h('button', { type: 'button', class: 'coll-item' + (known ? '' : ' unseen') + (d.boss ? ' boss-entry' : ''), 'aria-label': known ? d.name : 'Undiscovered intruder ' + (i + 1), 'data-nav': '', ...(id === start ? { 'data-nav-default': '' } : {}) }, img(foeIcon(d.sprite)));
         onPick(it, () => showE(id));
         it.addEventListener('click', (e) => {
           showE(id);

@@ -42,7 +42,7 @@ export function chase(run: Run, e: Enemy, dt: number, mul = 1, wobble = 0) {
 }
 
 export function shoot(run: Run, e: Enemy, angle: number, speed: number, sprite: string, dmg: number, r = 6) {
-  const s = run.spawnShot();
+  const s = run.spawnShot(e.def.id);
   s.x = e.x + Math.cos(angle) * e.r * 0.6;
   s.y = e.y - e.r * 0.5 + Math.sin(angle) * e.r * 0.6;
   s.vx = Math.cos(angle) * speed;
@@ -56,8 +56,8 @@ export function shoot(run: Run, e: Enemy, angle: number, speed: number, sprite: 
   return s;
 }
 
-export function lobShot(run: Run, e: Enemy, tx: number, ty: number, time: number, sprite: string, dmg: number, onLand: (x: number, y: number) => void) {
-  const s = run.spawnShot();
+export function lobShot(run: Run, e: Enemy, tx: number, ty: number, time: number, sprite: string, dmg: number, onLand: (x: number, y: number, attacker: string) => void) {
+  const s = run.spawnShot(e.def.id);
   s.x = e.x;
   s.y = e.y - e.r * 0.5;
   s.vx = (tx - s.x) / time;
@@ -70,7 +70,7 @@ export function lobShot(run: Run, e: Enemy, tx: number, ty: number, time: number
   s.life = time + 1;
   s.sprite = sprite;
   s.spin = 6;
-  s.onLand = (sh) => onLand(sh.x, sh.y);
+  s.onLand = (sh) => onLand(sh.x, sh.y, sh.attacker);
   return s;
 }
 
@@ -84,16 +84,16 @@ export type HazardKind = 'cream' | 'ketchup' | 'cheese' | 'butter' | 'oil' | 'st
 const LAND_SPLASH: Partial<Record<HazardKind, string[]>> = { floret: ['#79bd57', '#3e8c39', '#a9d273'] };
 
 /** Ground hazard that slows (and optionally hurts) the player. */
-export function hazard(run: Run, kind: HazardKind, x: number, y: number, r: number, life: number, slow: number, damage = 0) {
-  return run.addArea(kind === 'oil' ? 'seedoil' : kind, x, y, r, life, { enemy: true, slow, damage, tick: 0.6 });
+export function hazard(run: Run, kind: HazardKind, x: number, y: number, r: number, life: number, slow: number, damage = 0, attacker = '') {
+  return run.addArea(kind === 'oil' ? 'seedoil' : kind, x, y, r, life, { enemy: true, slow, damage, tick: 0.6, attacker });
 }
 
 /** Telegraphed danger circle that damages the player when it ends. */
-export function danger(run: Run, x: number, y: number, r: number, delay: number, dmg: number, after?: () => void) {
-  const a = run.addArea('warning', x, y, r, delay, { enemy: true });
+export function danger(run: Run, x: number, y: number, r: number, delay: number, dmg: number, attacker = '', after?: () => void) {
+  const a = run.addArea('warning', x, y, r, delay, { enemy: true, attacker });
   a.onEnd = () => {
     const p = run.player;
-    if (dmg > 0 && (p.x - x) ** 2 + ((p.y - y) / 0.8) ** 2 < r * r) run.hurtPlayer(dmg, x, y, 'danger');
+    if (dmg > 0 && (p.x - x) ** 2 + ((p.y - y) / 0.8) ** 2 < r * r) run.hurtPlayer(dmg, x, y, 'danger', false, attacker);
     run.fx.ring(x, y, r * 0.5, r * 1.1, 0.4, '#ff6b4a', 6);
     run.fx.burst(x, y, 10, { colors: ['#ffffff', '#ffd2c2'], speed: 220, size: 4, life: 0.4 });
     after?.();
@@ -213,8 +213,8 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
         // a direct hit of the lob counts like any other enemy shot; the cloud it leaves ticks for a fifth of the touch
         // (the cloud's damage is fixed as the lob is thrown: by the time it lands the thrower may be dead and its pooled body another enemy)
         const cloudDmg = e.damage * LOB_CLOUD_DMG;
-        lobShot(run, e, tx, ty, 0.9, P.shot ?? 'proj.e_generic', e.damage * SHOT_DMG.lobber!, (x, y) => {
-          hazard(run, area, x, y, P.r ?? 34, 3.5, P.slow ?? 0.3, cloudDmg);
+        lobShot(run, e, tx, ty, 0.9, P.shot ?? 'proj.e_generic', e.damage * SHOT_DMG.lobber!, (x, y, attacker) => {
+          hazard(run, area, x, y, P.r ?? 34, 3.5, P.slow ?? 0.3, cloudDmg, attacker);
           run.fx.burst(x, y, 10, { colors: LAND_SPLASH[area as HazardKind] ?? ['#fff6d6', '#f4e3a6'], speed: 140, size: 4, life: 0.5 });
         });
         e.attackPose = 0.3;
@@ -317,7 +317,7 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
           if (t.d < r) run.hurtPlayer(e.damage, e.x, e.y, 'blast:' + e.def.id);
           run.fx.burst(e.x, e.y, 18, { colors: ['#ffd34d', '#ff7b2e', '#ffffff'], speed: 280, size: 5, life: 0.5, additive: true });
           run.fx.ring(e.x, e.y, 10, r, 0.35, '#ffb02e', 6);
-          if (P.cloud) hazard(run, 'cheese', e.x, e.y, r * 0.8, 3, 0.3, 3);
+          if (P.cloud) hazard(run, 'cheese', e.x, e.y, r * 0.8, 3, 0.3, 3, e.def.id);
           run.sfx('explosion', { volume: 0.6 }, e.x);
           run.fx.shake(0.1);
           run.killEnemy(e, null);
@@ -678,7 +678,7 @@ const PATTERNS: Record<string, Pattern> = {
         e.x += e.ax * 420 * dt;
         e.y += e.ay * 420 * dt;
         e.attackPose = 0.1;
-        if (Math.random() < dt * 25) hazard(run, 'ketchup', e.x, e.y + e.r * 0.5, 26, 4, 0.25, 4);
+        if (Math.random() < dt * 25) hazard(run, 'ketchup', e.x, e.y + e.r * 0.5, 26, 4, 0.25, 4, e.def.id);
       }
       return t > 1.3;
     });
@@ -797,7 +797,7 @@ const PATTERNS: Record<string, Pattern> = {
           for (let i = 0; i < 5; i++) {
             const p = run.player;
             // four beats of five circles: a circle is softer than the slam, a careless quake still costs two or three
-            danger(run, p.x + (Math.random() - 0.5) * 300, p.y + (Math.random() - 0.5) * 220, 50, 0.8, e.damage * 0.6);
+            danger(run, p.x + (Math.random() - 0.5) * 300, p.y + (Math.random() - 0.5) * 220, 50, 0.8, e.damage * 0.6, e.def.id);
           }
           run.fx.shake(0.2);
         }
@@ -818,13 +818,16 @@ const PATTERNS: Record<string, Pattern> = {
         if (t > 0.5 && Math.floor((t - dt) * 5) !== Math.floor(t * 5)) {
           const p = run.player;
           const seedDmg = e.damage * 0.6; // fixed as it is thrown (see the lobber)
-          for (let k = 0; k < (e.bossPhase ? 2 : 1); k++)
-            lobShot(run, e, p.x + (Math.random() - 0.5) * 120, p.y + (Math.random() - 0.5) * 90, 0.8, 'proj.e_seed', seedDmg, (x, y) => {
-              danger(run, x, y, 1, 0.01, 0);
+          for (let k = 0; k < (e.bossPhase ? 2 : 1); k++) {
+            const tx = p.x + (Math.random() - 0.5) * 120, ty = p.y + (Math.random() - 0.5) * 90;
+            // Mark the actual landing zone at launch, including the splash radius.
+            run.addArea('warning', tx, ty, 34, 0.8, { enemy: true, attacker: e.def.id });
+            lobShot(run, e, tx, ty, 0.8, 'proj.e_seed', seedDmg, (x, y, attacker) => {
               const pl = run.player;
-              if (Math.hypot(pl.x - x, pl.y - y) < 34) run.hurtPlayer(seedDmg, x, y);
+              if (Math.hypot(pl.x - x, (pl.y - y) / 0.8) < 34) run.hurtPlayer(seedDmg, x, y, 'blast:' + attacker);
               run.fx.burst(x, y, 8, { sprite: 'fx.chunk.pineapple', frames: 4, speed: 140, size: 1, life: 0.6, gravity: 500, up: 120, shrink: false });
             });
+          }
         }
         return t > 1.9;
       }
@@ -939,7 +942,7 @@ const PATTERNS: Record<string, Pattern> = {
         if (first) {
           e.telegraph = 1;
           const p = run.player;
-          for (let i = 0; i < 6; i++) danger(run, p.x + (Math.random() - 0.5) * 260, p.y + (Math.random() - 0.5) * 200, 56, 1.1, e.damage * 0.8);
+          for (let i = 0; i < 6; i++) danger(run, p.x + (Math.random() - 0.5) * 260, p.y + (Math.random() - 0.5) * 200, 56, 1.1, e.damage * 0.8, e.def.id);
         }
         return t > 1.3;
       }
@@ -981,7 +984,7 @@ const PATTERNS: Record<string, Pattern> = {
         if (first) { e.telegraph = 0.4; e.attackPose = 1.8; }
         if (t > 0.4 && Math.floor((t - dt) * 5) !== Math.floor(t * 5)) {
           const p = run.player;
-          lobShot(run, e, p.x + (Math.random() - 0.5) * 180, p.y + (Math.random() - 0.5) * 120, 0.8, 'proj.e_cream', e.damage * 0.5, (x, y) => hazard(run, Math.random() < 0.5 ? 'cream' : 'ketchup', x, y, 44, 6, 0.4, 4));
+          lobShot(run, e, p.x + (Math.random() - 0.5) * 180, p.y + (Math.random() - 0.5) * 120, 0.8, 'proj.e_cream', e.damage * 0.5, (x, y, attacker) => hazard(run, Math.random() < 0.5 ? 'cream' : 'ketchup', x, y, 44, 6, 0.4, 4, attacker));
         }
         return t > 1.8;
       }

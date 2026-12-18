@@ -127,7 +127,7 @@ export const bolognese: Pattern = (run, e, dt) => {
         const d = Math.hypot(dx, dy) || 1;
         const sp = Math.min(240, d * 2.5);
         steer(e, (dx / d) * sp, (dy / d) * sp, dt, 5);
-        if (e.bossPhase && Math.floor((t - dt) * 2.5) !== Math.floor(t * 2.5)) hazard(run, 'ketchup', e.x, e.y + e.r * 0.4, 30, 4, 0.25, 3);
+        if (e.bossPhase && Math.floor((t - dt) * 2.5) !== Math.floor(t * 2.5)) hazard(run, 'ketchup', e.x, e.y + e.r * 0.4, 30, 4, 0.25, 3, e.def.id);
       } else {
         steer(e, 0, 0, dt, 8);
         e.face = run.player.x >= e.x ? 1 : -1;
@@ -195,7 +195,7 @@ export const bolognese: Pattern = (run, e, dt) => {
             // mark the landing spot for the whole flight
             run.addArea('warning', x, y, 38, fly, { enemy: true });
             lobShot(run, e, x, y, fly, MEATBALL, e.damage * 0.55, (lx, ly) => {
-              hazard(run, 'ketchup', lx, ly, 38, 5, 0.3, 3);
+              hazard(run, 'ketchup', lx, ly, 38, 5, 0.3, 3, 'b_bolognese');
               run.fx.burst(lx, ly, 8, { colors: ['#c8421e', '#8a2a1a', '#f3d27a'], speed: 130, size: 4, life: 0.5 });
             });
           }

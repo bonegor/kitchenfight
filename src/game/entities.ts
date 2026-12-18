@@ -200,6 +200,8 @@ export class Projectile {
 
 export class EnemyShot {
   alive = false;
+  /** Copy the ID at launch. The shooter can despawn or be re-used before impact. */
+  attacker = '';
   x = 0;
   y = 0;
   vx = 0;
@@ -258,6 +260,7 @@ export class Area {
   tickT = 0;
   slow = 0;
   enemy = false; // hazard for the player
+  attacker = '';
   weapon: WeaponInstance | null = null;
   sprite = '';
   frame = 0;

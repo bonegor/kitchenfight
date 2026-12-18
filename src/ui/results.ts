@@ -1,5 +1,8 @@
 import type { Run } from '../game/run';
 import { ENEMIES } from '../game/enemies';
+import { ENCOUNTERS } from '../game/bosses/encounters';
+import { extraReason } from '../game/sightings';
+import { dodgeTip } from '../game/tactics';
 import { intruderIn } from '../game/recipes';
 import { formatTime } from '../core/math';
 import { spriteURL, spriteIconURL } from '../gfx/sprites';
@@ -58,15 +61,17 @@ function coinLine(r: Run) {
 }
 
 function recap(run: Run, unlocks: Unlock[], high: boolean) {
-  const id = run.lastDamageSource.split(':').pop()!;
-  const fault = intruderIn(run.recipe, id);
+  const id = run.lastAttacker || run.lastDamageSource.split(':').pop()!;
+  const attacker = ENEMIES[id];
+  const advice = ENCOUNTERS[run.stage.recipe]?.[id]?.lesson ?? intruderIn(run.recipe, id)?.line ?? extraReason(id);
   return [
     recipeRecap(run),
     totals(run, high),
     coinLine(run),
-    run.state === 'dead' && run.lastDamageSource && fault && run.recipe?.id !== 'foodcourt'
-      ? h('div', { class: 'report-lesson' }, img(spriteIconURL(ENEMIES[id].sprite)),
-        h('div', {}, h('b', {}, ENEMIES[id].name), h('span', {}, fault.line))) : null,
+    run.state === 'dead' && run.lastDamageSource && attacker
+      ? h('div', { class: 'report-lesson' }, img(spriteIconURL(attacker.sprite)),
+        h('div', {}, h('b', {}, attacker.name), h('span', {}, advice),
+          h('div', { class: 'duel-tip' }, dodgeTip(attacker)))) : null,
     unlocks.length ? h('div', { class: 'report-unlocks' }, unlocks.map(u =>
       h('div', { class: 'report-unlock' }, img(spriteIconURL(u.icon)), h('span', {}, u.text)))) : null,
   ];

@@ -31,6 +31,46 @@
   border-radius: 6px 15px 15px 6px; box-shadow: inset 9px 0 14px #b56b2412, 0 2px 2px #77340512; overflow-wrap: anywhere;
 }
 .coll-detail h3, .rc-sec { color: #a52c1a; }
+.foe-page { padding: clamp(0px,1vw,12px); }
+.foe-bio { display: flex; align-items: center; gap: clamp(12px,2vw,24px); margin-bottom: 20px; }
+.foe-bio > div:last-child { min-width: 0; flex: 1; }
+.foe-bio h3 { font-size: clamp(26px,3.8vw,44px); text-wrap: balance; margin: 4px 0 6px; }
+.foe-number { color: #9c4527; letter-spacing: 1px; text-transform: uppercase; font-size: 15px; }
+.foe-portrait {
+  position: relative; flex: none; width: clamp(125px,14vw,176px); aspect-ratio: 1; border-radius: 50%;
+  border: 3px solid #6f371f; box-shadow: inset 0 0 0 4px #ffe7a4, inset 0 0 0 6px #9f6628, 0 4px #642e1e;
+  background: radial-gradient(circle,#fff6c1 10%,#ffb23f9c 75%),repeating-conic-gradient(#fac65f 0 12deg,#fda742 12deg 24deg);
+  overflow: hidden; overflow: clip; isolation: isolate;
+}
+.foe-portrait canvas { position: absolute; max-width: none; display: block; inset: 0 auto auto 0; }
+.foe-portrait.concealed canvas { filter: brightness(0) opacity(.68); }
+.foe-portrait canvas { animation: flipbook linear infinite; }
+@keyframes flipbook { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .foe-portrait canvas { animation: none; } }
+.foe-facts { margin-top: 9px; display: flex; gap: 5px 14px; align-items: center; flex-wrap: wrap; font-size: 15px; }
+.foe-tactic {
+  display: flex; align-items: center; gap: 13px; padding: 13px; background: #d7edbc78; border-radius: 11px;
+  font: 16px/1.32 var(--font-serif); color: #342016; border: 1.5px solid #4d812e;
+}
+.foe-tactic b { display: block; font: 18px var(--font-ui); color: #175935; margin-bottom: 3px; }
+.foe-tactic .glyph { color: #19723b; font-size: 28px; flex: none; }
+.foe-page .dish-chip { font: 15px var(--font-ui); color: var(--ink); min-height: 36px; text-align: left; }
+.foe-page .lbl { width: 100%; margin-bottom: 3px; }
+.coll-item.boss-entry:not(.sel) { background: linear-gradient(#ffe49f,#ff9474); }
+@media (max-width: 720px), (max-height: 440px) {
+  .foe-page { padding: 0; }
+  .foe-bio { margin-bottom: 13px; gap: 11px; }
+  .foe-number { font-size: 12px; }
+  .foe-bio h3 { font-size: clamp(22px,6.6vw,29px); }
+  .foe-bio .en { font-size: 14px; }
+  .foe-facts { font-size: 13px; }
+  .foe-portrait { width: clamp(84px,24vw,107px); }
+  .foe-page .crime { font-size: 17px; }
+  .foe-page .why, .foe-tactic { font-size: 15px; }
+  .foe-tactic { padding: 8px; gap: 8px; }
+  .foe-tactic .glyph { font-size: 20px; }
+  .foe-page .dish-chip { font-size: 14px; }
+}
 .rc-head { gap: 18px; }
 .rc-art { width: 32%; max-width: 212px; border-radius: 10px; border: 2px solid #663621; flex: none; overflow: hidden; box-shadow: 0 3px #622e1970; }
 .rc-title { flex: 1; }

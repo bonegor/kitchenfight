@@ -96,7 +96,7 @@ function fume(run: Run, k: King) {
 
 function stinkCloud(run: Run, k: King, x: number, y: number, dmg: number) {
   const r = 52;
-  hazard(run, 'stink', x, y, r, CLOUD_LIFE, 0.4, dmg);
+  hazard(run, 'stink', x, y, r, CLOUD_LIFE, 0.4, dmg, 'b_aglio');
   run.fx.burst(x, y, 10, { colors: STINK_COLS, speed: 90, size: 6, life: 0.8, drag: 2, layer: 0 });
   for (let i = 0; i < 3; i++) puff(run, x + (Math.random() - 0.5) * r, y + (Math.random() - 0.5) * r * 0.6, 0.55, 1.1);
   k.clouds.push({ x, y, r, until: run.time + CLOUD_LIFE, next: run.time + 0.3 });
@@ -297,7 +297,7 @@ export const aglio: Pattern = (run, e, dt) => {
           spots.push([p.x + Math.cos(ang) * d, p.y + Math.sin(ang) * d * 0.8]);
         }
         const cloudDmg = e.damage * 0.12; // fixed now: the clouds open a second later, when the King may have fallen
-        for (const [x, y] of spots) danger(run, x, y, 46, 1.0, e.damage * 0.5, () => stinkCloud(run, k, x, y, cloudDmg));
+        for (const [x, y] of spots) danger(run, x, y, 46, 1.0, e.damage * 0.5, e.def.id, () => stinkCloud(run, k, x, y, cloudDmg));
         run.sfx('enemy_shoot', { volume: 0.5, pitch: 0.7 }, e.x);
       }
       if (t < 0.8 && Math.random() < dt * 26) inhale(run, e);

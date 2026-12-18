@@ -39,7 +39,7 @@ function rimShot(run: Run, e: Enemy, a: number, speed: number, dmg: number, rim:
  * amber rim with a pulsing cream ring, and here grated shreds drift down inside it while it lives.
  */
 function cheeseCloud(run: Run, x: number, y: number, r: number, life: number) {
-  const area = hazard(run, 'cheese', x, y, r, life, 0.35, 3);
+  const area = hazard(run, 'cheese', x, y, r, life, 0.35, 3, 'b_grattugiato');
   const tick = () => {
     // areas are pooled: stop when this one died (or was reused for something else)
     if (!area.alive || area.kind !== 'cheese' || area.x !== x || area.y !== y) return;

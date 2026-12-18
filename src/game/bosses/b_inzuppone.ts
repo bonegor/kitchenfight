@@ -41,7 +41,7 @@ export const inzuppone: Pattern = (run, e, dt) => {
         for (let i = -n; i <= n; i++) {
           const tx = x - Math.sin(e.ax) * i * 76;
           const ty = y + Math.cos(e.ax) * i * 76;
-          danger(run, tx, ty, 49, 1 + Math.abs(i) * 0.14, e.damage * 0.68, () => {
+          danger(run, tx, ty, 49, 1 + Math.abs(i) * 0.14, e.damage * 0.68, e.def.id, () => {
             run.fx.burst(tx, ty, 16, { colors: COFFEE, speed: 185, up: 170, gravity: 420, size: 6, life: 0.67 });
             if (i === 0) run.sfx('boss_shoot', { pitch: 0.62 }, tx);
           });

@@ -90,7 +90,7 @@ export const pepperoni: Pattern = (run, e, dt) => {
     // drips of hot grease where he walks
     if (dt > 0 && run.time >= r.drip && e.state !== 50 && Math.hypot(e.vx, e.vy) > 10) {
       r.drip = run.time + 0.5;
-      hazard(run, 'fire', e.x, e.y + e.r * 0.6, 22, 2.6, 0, e.damage * 0.2);
+      hazard(run, 'fire', e.x, e.y + e.r * 0.6, 22, 2.6, 0, e.damage * 0.2, e.def.id);
     }
   }
   brain(run, e, dt, ['slices', 'roll', 'grease', 'summon', 'roll', 'slices'], 0.95, (a, t, first) => {
@@ -158,7 +158,7 @@ export const pepperoni: Pattern = (run, e, dt) => {
           const fly = 0.8 + i * 0.1;
           run.addArea('warning', x, y, 46, fly, { enemy: true });
           lobShot(run, e, x, y, fly, GREASE, e.damage * 0.5, (lx, ly) => {
-            hazard(run, 'fire', lx, ly, 46, 4, 0, burnDmg);
+            hazard(run, 'fire', lx, ly, 46, 4, 0, burnDmg, 'b_pepperoni');
             run.fx.burst(lx, ly, 12, { colors: GREASE_COL, speed: 150, size: 5, life: 0.6 });
           });
         }

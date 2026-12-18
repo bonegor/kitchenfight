@@ -152,6 +152,6 @@ export const frullatore: Pattern = (run, e, dt) => {
   });
   // overheated: a fire patch at its base every 0.5 s while it moves
   if (e.bossPhase && e.alive && Math.floor((run.time - dt) * 2) !== Math.floor(run.time * 2) && Math.hypot(e.vx, e.vy) > 10) {
-    hazard(run, 'fire', e.x, e.y + e.r * 0.6, 26, 3, 0, e.damage * 0.22);
+    hazard(run, 'fire', e.x, e.y + e.r * 0.6, 26, 3, 0, e.damage * 0.22, e.def.id);
   }
 };

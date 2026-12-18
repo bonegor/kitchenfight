@@ -208,6 +208,18 @@ async function playCampaign() {
   await screen('title');
   assert.equal(await page.evaluate(() => window.__kf.save.wins), 1);
   assert.equal(await page.evaluate(() => window.__kf.save.spent), 0);
+  // A full service uncovers the boss. The bestiary offers a counter
+  // and a link back to the recipe, even in the file:// edition.
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.locator('.cookbook').click();
+  await page.locator('[data-tab="crimes"]').click();
+  await page.locator('.boss-entry[aria-label="Il Barone del Ketchup"]').click();
+  await page.waitForFunction(() => document.querySelector('.foe-portrait canvas')?.width > 300);
+  assert.match(await page.locator('.foe-tactic').innerText(), /sid[e]?ways|spray/);
+  await page.locator('.dish-chip').filter({hasText:'Pomodoro'}).click();
+  assert.match(await page.locator('.rc-head h3').innerText(), /Pomodoro/);
+  await page.locator('.coll-panel .panel-head .btn').click();
+  assert.match(await page.locator('.foe-page h3').innerText(), /Ketchup/);
   await close();
   console.log('Campaign · gamepad, keyboard, mouse, frame timing, pause, upgrades, evolution, rewards and pantry passed');
 }
