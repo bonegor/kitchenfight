@@ -1,0 +1,4 @@
+# Preserve the tested output byte for byte. Rebuild generated bundles
+# from source after merging instead of combining embedded media by line.
+/play/kitchenfight.html binary linguist-generated=true
+/play/Kitchen-Fight-Ricettario.pdf binary linguist-generated=true
