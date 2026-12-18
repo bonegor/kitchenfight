@@ -16,6 +16,7 @@ import { buffFactor, paceFactor, waveSpeed, SERVICE_TIPS, type StageDef } from '
 import { STAGE_ENVS } from '../gfx/stageenv';
 import { envForStage } from '../gfx/envvariants';
 import { Service } from './service';
+import { drawLash } from '../gfx/trails';
 import { recipeById, intruderIn, FRIEND_OR_FOE, foeLineFor, friendLineFor, RECIPE_COMPLETE, type RecipeDef } from './recipes';
 import { sightingToast, extraToast } from './sightings';
 import { RNG, TAU, clamp } from '../core/math';
@@ -783,7 +784,7 @@ export class Run {
     this.breakProps(x, y, r, 2);
     const c = o.color ?? 'fire';
     if (c === 'coffee') {
-      this.fx.sprite(x, y - 6, 'fx.coffee_cloud', { life: 0.5, size: r / 36, size1: r / 30, alpha: 0.95, fps: 8 });
+      this.fx.sprite(x, y, 'fx.espresso', { life: 0.5, size: r / 35, alpha: 0.93, fps: 16 });
       this.fx.burst(x, y, 14, { colors: ['#6b3f22', '#a8714a', '#f3e2c4'], speed: 260, size: 5, life: 0.6 });
       this.fx.ring(x, y, r * 0.4, r * 1.15, 0.35, '#f3e2c4', 5, false);
     } else if (c === 'cheese') {
@@ -2038,40 +2039,4 @@ export class Run {
   has(id: string) {
     return hasSprite(id);
   }
-}
-
-/** Draw a spaghetti lash (wiggly noodle through the chain points). */
-function drawLash(ctx: CanvasRenderingContext2D, p: Projectile) {
-  const { pts, color, seed } = p.data as { pts: { x: number; y: number }[]; color: string; seed: number };
-  const k = p.life / p.max;
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  for (let pass = 0; pass < 2; pass++) {
-    ctx.beginPath();
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i], b = pts[i + 1];
-      const dx = b.x - a.x, dy = b.y - a.y;
-      const n = 10;
-      for (let j = 0; j <= n; j++) {
-        const t = j / n;
-        const w = Math.sin(t * Math.PI * 3 + seed + p.t * 30) * 6 * Math.sin(t * Math.PI);
-        const l = Math.hypot(dx, dy) || 1;
-        const x = a.x + dx * t + (-dy / l) * w;
-        const y = a.y + dy * t + (dx / l) * w;
-        if (i === 0 && j === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-    }
-    ctx.globalAlpha = Math.min(1, k * 2.5);
-    if (pass === 0) {
-      ctx.strokeStyle = '#3a2210';
-      ctx.lineWidth = 7.5 * k + 2;
-    } else {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 4.5 * k + 1;
-    }
-    ctx.stroke();
-  }
-  ctx.restore();
 }

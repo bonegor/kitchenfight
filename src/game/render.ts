@@ -9,6 +9,7 @@ import { TAU, clamp } from '../core/math';
 import { rgba, roundRectPath } from '../gfx/painter';
 import { lightMap, paintLight } from '../gfx/daylight';
 import { HEARTH_RADIUS } from '../gfx/art/auras';
+import { drawArc, drawTrail } from '../gfx/trails';
 import { gestureFrame } from '../gfx/art/gestures';
 import type { Input } from '../core/input';
 
@@ -1081,6 +1082,11 @@ export class Renderer {
         y -= 8 * travel * travel;
       }
     }
+    const v = run.view;
+    if (p.kind !== 'sweep' && p.kind !== 'tornado') {
+      const margin = 52 + p.r + (this.quality === 'high' ? 100 : 0);
+      if (x < v.x0 - margin || x > v.x1 + margin || y - p.z < v.y0 - margin || y - p.z > v.y1 + margin) return;
+    }
     switch (p.kind) {
       case 'sweep':
         this.drawSweep(run, p);
@@ -1097,6 +1103,7 @@ export class Renderer {
         const sr = (p.kind === 'rain' ? Math.max(8, p.r * 0.6) : 10) * k;
         ctx.ellipse(x, y, sr, sr * 0.4, 0, 0, TAU);
         ctx.fill();
+        if (this.quality === 'high') drawTrail(ctx, p, x, y - p.z, run.player, 1);
         if (p.glow) this.glow(x, y - p.z, 26 * p.scale, p.glow, 0.7);
         if (p.sprite) drawSprite(ctx, p.sprite, 0, x, y - p.z, p.scale, p.scale, p.rot);
         return;
@@ -1111,10 +1118,11 @@ export class Renderer {
       ctx.ellipse(p.x, p.y + p.r * 0.85, p.r * 0.9, p.r * 0.3, 0, 0, TAU);
       ctx.fill();
     }
-    if (p.glow) this.glow(x, y, Math.max(16, p.r * 2.2) * p.scale, p.glow, 0.6);
     let alpha = 1;
     if (p.kind === 'orbit' && p.life < 0.3) alpha = p.life / 0.3;
     if (p.kind === 'bounce' && p.life < 0.25) alpha = p.life / 0.25;
+    if (this.quality === 'high') drawTrail(ctx, p, x, y, run.player, alpha);
+    if (p.glow) this.glow(x, y, Math.max(16, p.r * 2.2) * p.scale, p.glow, 0.5 * alpha);
     ctx.globalAlpha = alpha;
     const sy = p.kind === 'arc' && p.t < 0.1 ? 0.55 + p.t * 4.5 : 1;
     drawSprite(ctx, p.sprite, p.frame, x, y, p.scale, p.scale * sy, p.rot);
@@ -1137,22 +1145,14 @@ export class Renderer {
     const fade = 1 - Math.pow(k, 3);
     const px = pl.x, py = pl.y - 12;
     if (p.arc) {
-      // full spin
+      // Nonna sweeps twice, left or right according to the chef's facing.
       const a = k * TAU * 2 * p.dir;
       const r = p.radius;
-      ctx.save();
-      ctx.globalAlpha = 0.5 * fade;
-      ctx.lineCap = 'round';
-      for (let i = 0; i < 3; i++) {
-        ctx.strokeStyle = i === 0 ? '#fff4c8' : i === 1 ? 'rgba(255,211,77,0.7)' : 'rgba(255,255,255,0.5)';
-        ctx.lineWidth = (r * 0.45) * (1 - i * 0.3);
-        ctx.beginPath();
-        ctx.ellipse(px, py, r * (0.75 - i * 0.05), r * 0.62 * (0.75 - i * 0.05), 0, a - p.dir * 1.6, a, p.dir < 0);
-        ctx.stroke();
-      }
-      ctx.restore();
-      if (p.glow) this.glow(px + Math.cos(a) * r * 0.8, py + Math.sin(a) * r * 0.65, 34, p.glow, 0.6);
-      drawSprite(ctx, p.sprite, 0, px + Math.cos(a) * r * 0.78, py + Math.sin(a) * r * 0.64, 1.1, 1.1, a + Math.PI / 2);
+      drawArc(ctx, 'fx.nonnaSpin', 0, px, py, r, 0.85, a, p.dir, fade * 0.93);
+      const tipX = px + Math.cos(a) * r * 0.79;
+      const tipY = py + Math.sin(a) * r * 0.67;
+      if (p.glow) this.glow(tipX, tipY, 34, p.glow, 0.54 * fade);
+      drawSprite(ctx, p.sprite, 0, tipX, tipY, 1.15, 1.15, a + Math.PI / 2);
       return;
     }
     const dir = p.dir;
@@ -1195,26 +1195,11 @@ export class Renderer {
   }
 
   private drawTornado(p: Projectile) {
-    const ctx = this.ctx;
-    const r = p.r;
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.globalAlpha = 0.85;
-    for (let i = 0; i < 7; i++) {
-      const yy = -i * r * 0.28;
-      const rr = r * (0.35 + i * 0.12);
-      const a = this.t * 9 + i * 0.9;
-      ctx.strokeStyle = i % 2 ? '#f6dc8a' : '#e9c46a';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(0, yy, rr, rr * 0.32, 0, a, a + 4.2);
-      ctx.stroke();
-      ctx.fillStyle = '#2b2522';
-      ctx.beginPath();
-      ctx.arc(Math.cos(a * 1.3) * rr, yy + Math.sin(a * 1.3) * rr * 0.32, 1.6, 0, TAU);
-      ctx.fill();
-    }
-    ctx.restore();
+    const s = p.r / 54;
+    const frame = Math.floor(p.t * 15) + p.id;
+    this.ctx.globalAlpha = 0.88;
+    drawSprite(this.ctx, 'fx.cacio', frame, p.x, p.y, s, s);
+    this.ctx.globalAlpha = 1;
   }
 
   private drawShots(run: Run) {

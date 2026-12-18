@@ -8,7 +8,7 @@
 import { defineSprite } from '../sprites';
 import {
   Ctx, Pt, ellipsePath, circlePath, roundRectPath, polyPath, smoothPath, line, speckle, glint, rng, rgba,
-  shade, light, mix, starPath,
+  shade, light, starPath,
 } from '../painter';
 import { S, composite, radial, linear, softGlow, sparklePath, tube, CompositeOpts } from './items_kit';
 import { flamePath, angerMark, heartPath, basilLeaf } from './items_objects';
@@ -580,64 +580,6 @@ fx('fx.ketchup_puddle', 66, 48, (ctx) => {
     glint(ctx, x - r * 0.3, y - r * 0.25, r * 0.4, r * 0.15, -0.1, 0.7);
   }
 }, { res: 2 });
-
-// ===========================================================================
-// COFFEE CLOUD — moka explosion, 4 expanding frames
-// ===========================================================================
-fx('fx.coffee_cloud', 80, 80, (ctx, f) => {
-  const t = f / 3;
-  const r = 16 + t * 18;
-  const a = 1 - t * 0.45;
-  // dark coffee core fades as it expands
-  softGlow(ctx, 0, 0, r * 1.15, '#7a4a2a', 0.35 * a);
-  const R = rng(70 + f);
-  const n = 7 + f * 2;
-  const blobs: [number, number, number][] = [];
-  for (let i = 0; i < n; i++) {
-    const ang = (i / n) * Math.PI * 2 + R() * 0.4;
-    const d = r * (0.45 + t * 0.35) * (0.8 + R() * 0.3);
-    blobs.push([Math.cos(ang) * d, Math.sin(ang) * d * 0.9, r * (0.42 - t * 0.12) * (0.8 + R() * 0.4)]);
-  }
-  if (f < 3) blobs.push([0, 0, r * 0.55]);
-  ctx.save();
-  ctx.globalAlpha = a;
-  // shadow (coffee brown)
-  ctx.fillStyle = mix('#7a4a2a', '#c9a27a', t);
-  ctx.beginPath();
-  for (const [x, y, rr] of blobs) circlePath(ctx, x + rr * 0.1, y + rr * 0.12, rr);
-  ctx.fill();
-  // body (crema)
-  ctx.fillStyle = mix('#c9894a', '#e8d2b0', t);
-  ctx.beginPath();
-  for (const [x, y, rr] of blobs) circlePath(ctx, x - rr * 0.03, y - rr * 0.03, rr * 0.93);
-  ctx.fill();
-  // highlights (milky foam)
-  ctx.fillStyle = mix('#f2d2a6', '#fff6e8', t);
-  ctx.beginPath();
-  for (const [x, y, rr] of blobs) circlePath(ctx, x - rr * 0.25, y - rr * 0.28, rr * 0.55);
-  ctx.fill();
-  ctx.restore();
-  if (f >= 2) {
-    // hollow centre as the ring dissipates
-    ctx.save();
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = radial(ctx, 0, 0, r * 0.7, [[0, `rgba(0,0,0,${f === 3 ? 0.75 : 0.4})`], [1, 'rgba(0,0,0,0)']]);
-    ctx.beginPath();
-    circlePath(ctx, 0, 0, r * 0.7);
-    ctx.fill();
-    ctx.restore();
-  }
-  // flying coffee droplets / grounds
-  for (let i = 0; i < 6 + f * 2; i++) {
-    const ang = R() * Math.PI * 2, d = r * (0.9 + R() * 0.35);
-    ctx.fillStyle = i % 2 ? '#4a2412' : '#7a4a2a';
-    ctx.globalAlpha = a;
-    ctx.beginPath();
-    ellipsePath(ctx, Math.cos(ang) * d, Math.sin(ang) * d, 1.2 + R(), 0.8 + R() * 0.5, ang);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-}, { frames: 4, res: 2 });
 
 // ===========================================================================
 // LAVA CRATER — 2 frames (hot, cooling)

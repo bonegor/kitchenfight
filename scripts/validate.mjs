@@ -220,6 +220,43 @@ const res = await page.evaluate(async () => {
       }
     }
   }
+  // Exercise the real attack code for each normal and evolved weapon.
+  // The target stays alive so a close-range burst cannot suppress a chain.
+  {
+    const drawer = window.__kf.renderer;
+    const c = drawer.ctx;
+    c.save();
+    try {
+      for (const def of Object.values(WEAPONS)) {
+        const r = new Run(STAGES[0], CHARACTERS[0], structuredClone(window.__kf.save), {});
+        r.muted = true;
+        r.weapons.length = 0;
+        r.addWeapon(def.id);
+        const w = r.weapons[0];
+        w.level = def.maxLevel;
+        w.cd = 0;
+        const {x,y} = r.player;
+        Object.assign(r.view,{x0:x-500,y0:y-720,x1:x+500,y1:y+500});
+        const target = r.spawnEnemy(ENEMIES.ketchup,x+96,y);
+        target.spawnT = 0;
+        target.hp = target.maxHp = 10000;
+        r.grid.insert(target);
+        r.updateWeapons(1/30);
+        r.updateProjectiles(1/30);
+        if (!w.state.r && !r.projectiles.length) problems.push(def.id + ': no attack');
+        c.setTransform(1,0,0,1,212-x,212-y);
+        drawer.drawAuras(r);
+        for (const p of r.projectiles) {
+          if (p.sprite) need.add(p.sprite);
+          drawer.drawProjectile(r,p);
+          const m = c.getTransform();
+          if (c.globalAlpha !== 1 || c.globalCompositeOperation !== 'source-over' ||
+              m.a !== 1 || m.b || m.c || m.d !== 1 || m.e !== 212-x || m.f !== 212-y)
+            problems.push(def.id + ': leaked canvas state');
+        }
+      }
+    } finally { c.restore(); }
+  }
   // Multi-hit totals stay with a particular spawn, even in a tight crowd.
   {
     const { FX } = await import('/src/game/fx.ts');
@@ -362,7 +399,7 @@ const res = await page.evaluate(async () => {
   }
   problems.push(...stageRuleProblems());
   ['fx.servizio', 'fx.butter_puddle', 'fx.seedoil_puddle', 'fx.floret_patch'].forEach((i) => need.add(i));
-  ['pickup.xp1','pickup.xp2','pickup.xp3','pickup.xp4','pickup.coin','pickup.coinbag','pickup.cannolo','pickup.lasagna','pickup.bell','pickup.spumante','pickup.gelato','pickup.chest','pickup.chest_gold','ui.chest','ui.emblem','icon.coin','icon.kill','icon.star','fx.puff','fx.steam','fx.spark','fx.heart','fx.confetti','fx.feather','fx.coffee_cloud','fx.lava_crater','fx.fire_patch','fx.oil_slick','fx.pesto','fx.cream_puddle','fx.ketchup_puddle','proj.e_cream','proj.e_seed','proj.e_pepperoni','proj.e_generic','proj.e_ketchup','proj.mattarello','proj.mattarello_nonna','proj.ciabatta','proj.ciabatta_oro','proj.coltello','proj.coltello_mille','proj.olive','proj.olive_oro','proj.forchetta','proj.tridente','proj.pizza','proj.pizza_celeste','proj.rotella','proj.rotella_oro','proj.peperoncino','proj.moka','proj.moka_turbo','proj.vesuvio','proj.meteor','proj.forma','proj.forma_oro','proj.basilico','fx.pigeon_fly'].forEach((i) => need.add(i));
+  ['pickup.xp1','pickup.xp2','pickup.xp3','pickup.xp4','pickup.coin','pickup.coinbag','pickup.cannolo','pickup.lasagna','pickup.bell','pickup.spumante','pickup.gelato','pickup.chest','pickup.chest_gold','ui.chest','ui.emblem','icon.coin','icon.kill','icon.star','fx.puff','fx.steam','fx.spark','fx.heart','fx.confetti','fx.feather','fx.espresso','fx.cacio','fx.lava_crater','fx.fire_patch','fx.oil_slick','fx.pesto','fx.cream_puddle','fx.ketchup_puddle','proj.e_cream','proj.e_seed','proj.e_pepperoni','proj.e_generic','proj.e_ketchup','proj.mattarello','proj.mattarello_nonna','proj.ciabatta','proj.ciabatta_oro','proj.coltello','proj.coltello_mille','proj.olive','proj.olive_oro','proj.forchetta','proj.tridente','proj.pizza','proj.pizza_celeste','proj.rotella','proj.rotella_oro','proj.peperoncino','proj.moka','proj.moka_turbo','proj.vesuvio','proj.meteor','proj.forma','proj.forma_oro','proj.basilico','fx.pigeon_fly'].forEach((i) => need.add(i));
   // stage env props (base envs + every dish's variant with its decor)
   for (const st of STAGES) envForStage(st);
   for (const env of Object.values(STAGE_ENVS)) {
@@ -373,11 +410,14 @@ const res = await page.evaluate(async () => {
       need.add(env.tile(cx, cy));
     }
   }
+  const motion = ['oven','woodoven','chill','syrup','cacio','espresso','forkArc','nonnaSpin',
+    ...['steel','oil','leaf','spin','flour','espresso','kiln','celeste'].map(s => 'wake.' + s)].map(s => 'fx.' + s);
+  for (const id of motion) need.add(id);
   const missing = [...need].filter((id) => !S.hasSprite(id));
   // Check all walk cycles and special attacks, including the baked rim. A
   // still of frame zero alone misses swinging hands, flying hats and feet.
-  let poses = 0;
-  for (const id of S.spriteIds().filter(id => /^(chef|boss|enemy)\./.test(id))) {
+  let poses = 0, effects = 0;
+  for (const id of S.spriteIds().filter(id => /^(chef|boss|enemy)\./.test(id) || motion.includes(id))) {
     const { frames } = S.getSprite(id);
     for (const [i, canvas] of frames.entries()) {
       const w = canvas.width, h = canvas.height;
@@ -387,10 +427,10 @@ const res = await page.evaluate(async () => {
       for (let x = 0; x < w; x++) cropped ||= ink(x, 0) || ink(x, h - 1);
       for (let y = 0; y < h; y++) cropped ||= ink(0, y) || ink(w - 1, y);
       if (cropped) problems.push(id + ' touches the edge of frame ' + i);
-      poses++;
+      if (motion.includes(id)) effects++; else poses++;
     }
   }
-  return { poses, duels, helpers, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
+  return { poses, effects, weapons: Object.keys(WEAPONS).length, duels, helpers, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
     enemies: Object.values(ENEMIES).filter(e => !e.boss).length, bosses: Object.values(ENEMIES).filter(e => e.boss).length,
     ingredients: Object.keys(INGREDIENTS).length, medals: MEDALS.length, checked: need.size, missing, problems, placeholders: PLACEHOLDER_IDS, envs: Object.keys(STAGE_ENVS), total: S.spriteIds('').length };
 });
