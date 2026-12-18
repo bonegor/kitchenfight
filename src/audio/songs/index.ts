@@ -25,6 +25,7 @@ import { boss } from './boss';
 import { finalboss } from './finalboss';
 import { victory } from './victory';
 import { gameover } from './gameover';
+import { tavola } from './tavola';
 
 export const SONGS: Record<MusicId, SongDef> = {
   title,
@@ -51,4 +52,5 @@ export const SONGS: Record<MusicId, SongDef> = {
   finalboss,
   victory,
   gameover,
+  tavola,
 };

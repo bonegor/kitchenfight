@@ -35,6 +35,7 @@ export type MusicId =
   | 'foodcourt' // La Food Court
   | 'boss' // mini-boss fights
   | 'finalboss' // final boss fights
+  | 'tavola' // A tavola! · Giro d’Italia
   | 'victory' // victory (short, may loop softly)
   | 'gameover'; // defeat (short, sad-comic)
 

@@ -37,6 +37,7 @@
 .album .painting { width: 100%; height: 100%; border: 1px solid #7d4929; }
 .album b { color: #a42e1b; line-height: 1; font: normal 14cqh/1 var(--font-title); }
 .maestro > i { background: url('../artwork/maestro.webp') center / cover no-repeat; }
+.tavola-sleeve > i { background-position: 79% 0; background-size: 590% auto; }
 .canzoni > i { background-image: url('../artwork/canzoni.webp'); }
 .album:has(.maestro) { grid-template-rows: 1fr; }
 .album:has(.maestro) b {

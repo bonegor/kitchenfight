@@ -1,5 +1,5 @@
 /**
- * L’ultimo caffè — an original café waltz for the three desserts.
+ * L’ultimo caffè — an original café waltz for Tiramisù in Treviso.
  * A five-note call (D, A, B♭, A, G) leans into the flat sixth. After the
  * turn into F it comes back upside down in the left hand of the piano.
  * The celesta and triangle play the clinks of two espresso cups. Every

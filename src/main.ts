@@ -16,6 +16,7 @@ import './styles/results.css';
 import './styles/jukebox.css';
 import './styles/kitchen.css';
 import './styles/credits.css';
+import './styles/finale.css';
 import './gfx/art/index';
 // the audio engine registers itself (optional at dev time)
 import.meta.glob('./audio/index.ts', { eager: true });
@@ -302,7 +303,7 @@ class App {
       st.bosses.forEach(({ at }, i) => run.schedule(at - 45, () => {
         if (this.run !== run) return;
         const final = i === st.bosses.length - 1;
-        void audio.preload(final ? ['gameover', 'finalboss', 'victory'] : ['gameover', 'boss', st.score[i + 1]]);
+        void audio.preload(final ? ['gameover', 'finalboss', run.tourFinale ? 'tavola' : 'victory'] : ['gameover', 'boss', st.score[i + 1]]);
       }));
       // Use game time so a paused kitchen never starts talking in a menu.
       run.schedule(0.4, () => {
@@ -377,7 +378,8 @@ class App {
     }
     this.persist();
     audio.setMusicMuffled(false);
-    audio.playMusic(victory ? 'victory' : 'gameover', { fade: 0.3, restart: true });
+    const ending = run.tourFinale ? 'tavola' : 'victory';
+    audio.playMusic(victory ? ending : 'gameover', { fade: 0.3, restart: true });
     // the run's tracks pushed the title out of the music cache: render it again while the results
     // are on screen, so 'back to the title' does not wait (and the title is not silent after a game over)
     // (with a new dish unlocked the results lead to Il Menù first: its music too)

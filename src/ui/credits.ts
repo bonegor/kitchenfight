@@ -23,7 +23,7 @@ function kitchen() {
 }
 
 function soundtrack(play: (i: number, button: HTMLButtonElement) => void) {
-  const originals = MUSIC_PIECES.filter(p => p.dish).length;
+  const originals = MUSIC_PIECES.filter(p => p.composer === 'Kitchen Fight').length;
   return h('div', { class: 'credit-score' },
     h('p', {}, originals + ' original pieces and ' + (MUSIC_PIECES.length - originals) + ' arrangements. Pick a record to listen.'),
     h('div', { class: 'credit-tracks' }, MUSIC_PIECES.map((track, i) => {

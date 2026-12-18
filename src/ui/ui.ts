@@ -7,6 +7,7 @@ import { jukebox } from './jukebox';
 import { pauseBook } from './pause';
 import { basketCards, choiceCard } from './rewards';
 import { reportSheet } from './results';
+import { lastSupper, tourProgress } from './finale';
 import { BATCHES } from '../game/batches';
 import { kitchenPage } from './kitchen';
 import { crimePage } from './dossier';
@@ -447,6 +448,11 @@ export class UI {
     }
     if (!list && dy) {
       const page = this.screen.querySelector<HTMLElement>('.panel-body');
+      const replay = page?.querySelector<HTMLElement>('.replay-ending');
+      if (dy > 0 && replay && cur !== replay && page?.scrollTop === 0) {
+        this.nav.focus(replay);
+        return true;
+      }
       if (page && this.canScroll(page, dy)) {
         this.scrollBox(page, dy);
         return true;
@@ -1491,8 +1497,12 @@ export class UI {
     const recipe = run.recipe;
     const el = reportSheet(run, victory, retired, unlocks, newRecord, actions,
       recipe && BATCHES[recipe.id] ? () => this.showKitchen(recipe) : undefined);
-    results();
-    if (unlocks.length) setTimeout(() => { if (this.screen === el) audio.sfx('ui_unlock'); }, 600);
+    if (victory && run.tourFinale) {
+      this.show(lastSupper(this.app.save, results), 'finale', results);
+    } else {
+      results();
+      if (unlocks.length) setTimeout(() => { if (this.screen === el) audio.sfx('ui_unlock'); }, 600);
+    }
   }
 
   // ------------------------------------------------------------------ shop
@@ -1781,6 +1791,16 @@ export class UI {
           h('div', { class: 'stat-box' }, h('div', { class: 'v' }, s.totalKills.toLocaleString()), h('div', { class: 'k' }, 'Crimes stopped')),
           h('div', { class: 'stat-box' }, h('div', { class: 'v' }, s.totalCoins.toLocaleString()), h('div', { class: 'k' }, 'Service coins')),
         ),
+        tourProgress(s, () => {
+          const close = () => {
+            this.showCollection('records');
+            const replay = this.screen?.querySelector<HTMLElement>('.replay-ending');
+            if (replay) this.nav.focus(replay, false);
+            audio.playMusic(this.bookReturn ? 'menu' : 'title');
+          };
+          audio.playMusic('tavola', { fade: 0.4, restart: true });
+          this.show(lastSupper(s, close, true), 'finale', close);
+        }),
         h('table', { class: 'dmg records' },
           h('thead', {}, h('tr', {},
             h('th', {}, 'Dish'),

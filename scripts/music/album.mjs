@@ -1,5 +1,5 @@
 /**
- * Package the original dish themes in menu order. Uses the same samples,
+ * Package the original dish themes in menu order, then the finale. Uses the same samples,
  * mixer, seam trim, dither and fade as Save WAV in Il giradischi.
  * npm run soundtrack -- [destination] [--sleeve-only]
  */
@@ -34,8 +34,10 @@ async function jackets(tracks) {
       const length = pieces => Math.round(pieces.reduce((t, p) => t + p.seconds, 0));
       const time = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
       document.querySelector('#total').textContent = time(length(list));
-      const split = Math.ceil(list.length / 2);
-      for (const [i, side] of [list.slice(0, split), list.slice(split)].entries()) {
+      const dishes = list.filter(p => p.dish);
+      const finale = list.find(p => p.id === 'tavola');
+      const split = Math.ceil(dishes.length / 2);
+      for (const [i, side] of [dishes.slice(0, split), dishes.slice(split)].entries()) {
         const el = add(document.querySelector('#sides'), 'div');
         const head = add(el, 'h3', i ? 'Lato B' : 'Lato A');
         add(head, 'span', time(length(side)));
@@ -49,6 +51,11 @@ async function jackets(tracks) {
           add(row, 'time', time(Math.round(track.seconds)));
         }
       }
+      const end = document.querySelector('#bonus');
+      add(end, 'i', finale.n);
+      add(end, 'b', finale.piece);
+      add(end, 'small', finale.where + ' · ' + finale.note);
+      add(end, 'time', time(Math.round(finale.seconds)));
       await document.fonts.ready;
       if ([...document.fonts].some(font => font.status !== 'loaded')) throw Error('Missing cover fonts');
       if ([...document.querySelectorAll('li, section')].some(el => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight))
@@ -68,12 +75,13 @@ async function makeAlbum() {
     songFile: path.join(ROOT, 'src/audio/musiccredits.ts'), render: true, samples: true,
   });
   const { MUSIC_PIECES, INSTRUMENT_CREDITS } = modules.user;
-  const tracks = MUSIC_PIECES.filter(p => p.dish).map((p, i) => {
+  const tracks = MUSIC_PIECES.filter(p => p.dish || p.id === 'tavola').map((p, i) => {
     const s = modules.SONGS[p.id];
     const steps = s.form.reduce((n, k) => n + s.sections[k].bars * s.barSteps, 0);
-    return { ...p, n: pad(i + 1), seconds: 60 * steps / s.stepsPerBeat / s.bpm };
+    const tail = s.loopFrom === null ? (s.tail ?? 2.5) : 0;
+    return { ...p, n: pad(i + 1), seconds: 60 * steps / s.stepsPerBeat / s.bpm + tail };
   });
-  assert.equal(tracks.length, 14, 'Check the number of tracks on the reverse sleeve');
+  assert.equal(tracks.length, 15, 'Check the number of tracks on the reverse sleeve');
   await fs.mkdir(dir, { recursive: true });
   await jackets(tracks);
   if (sleeveOnly) return;
@@ -108,8 +116,8 @@ async function makeAlbum() {
   }
   await fs.writeFile(path.join(dir, 'Kitchen Fight.m3u8'), order.join('\n') + '\n');
   await fs.writeFile(path.join(dir, 'Credits.txt'), [
-    name, '14 original instrumentals · Kitchen Fight! · 2026', 'https://github.com/bonegor/kitchenfight/tree/main',
-    '', 'The music was written for the fourteen recipes in the game. Each piece plays once, with a short fade at the repeat.',
+    name, '15 original instrumentals · Kitchen Fight! · 2026', 'https://github.com/bonegor/kitchenfight/tree/main',
+    '', 'Tracks 1–14 accompany the fourteen recipes, each played once with a short fade at the repeat. Track 15 closes the story.',
     'Cover illustration made with OpenAI ImageGen. Type set in Lobster and Lilita One.', '',
     ...tracks.map(t => t.n + '  ' + t.piece + '  /  ' + t.where + '  /  ' + t.note),
     '', 'Instruments in the game', '', credits,

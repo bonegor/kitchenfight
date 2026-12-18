@@ -357,6 +357,20 @@ const res = await page.evaluate(async () => {
     for (const ev of st.events) if (ev.enemy && !ENEMIES[ev.enemy]) problems.push(`${st.id}: event enemy ${ev.enemy} unknown`);
     if (!envForStage(st)) problems.push(`${st.id}: env ${st.env} missing`);
   }
+  // Any dish can be the last one. The old Giro medal, a recipe star
+  // without a win, and a Food Court record must never trigger the end.
+  const bonus = STAGES.find(s => s.id === 'foodcourt');
+  for (const last of DISHES) {
+    const save = structuredClone(window.__kf.save);
+    save.achievements.push('giro');
+    for (const stage of STAGES) save.records[stage.id] = { wins: Number(last !== stage), perfect: true };
+    const finals = st => new Run(st, CHARACTERS[0], save, {}).tourFinale;
+    const repeat = DISHES.find(d => d !== last);
+    if (!finals(last) || finals(repeat) || finals(tastingStage(last)) || finals(bonus))
+      problems.push(last.id + ': incorrect tour finale qualification');
+    save.records[last.id].wins++;
+    if (finals(last)) problems.push(last.id + ': repeated the ending on a replay');
+  }
   for (const dish of DISHES) {
     const theme = MUSIC_PIECES.filter(p => p.dish === dish.id);
     if (theme.length !== 1 || theme[0].id !== dish.score[0] || !theme[0].piece?.trim())

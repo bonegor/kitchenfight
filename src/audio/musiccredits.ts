@@ -36,6 +36,7 @@ export const MUSIC_PIECES: readonly PieceCredit[] = [
   { id: 'cannoli', where: 'Cannoli', piece: 'Festa di ricotta', composer: 'Kitchen Fight', year: 2026, note: 'Siciliana', dish: 'cannoli' },
   { id: 'panettone', where: 'Panettone', piece: 'La notte dei canditi', composer: 'Kitchen Fight', year: 2026, note: 'Festive carillon', dish: 'panettone' },
   { id: 'dolci', where: 'Tiramisù', piece: 'L’ultimo caffè', composer: 'Kitchen Fight', year: 2026, note: 'Café waltz', dish: 'tiramisu' },
+  { id: 'tavola', where: 'Giro d’Italia', piece: 'A tavola!', composer: 'Kitchen Fight', year: 2026, note: 'Finale' },
   { id: 'kitchen', where: 'La Cucina', piece: 'Anvil Chorus (Il trovatore)', composer: 'Giuseppe Verdi', year: 1853 },
   { id: 'trattoria', where: 'La Trattoria', piece: "Brindisi “Libiamo ne' lieti calici” (La traviata)", composer: 'Giuseppe Verdi', year: 1853 },
   { id: 'streets', where: 'I Vicoli di Napoli', piece: 'La Danza, with the traditional Tarantella Napoletana', composer: 'Gioachino Rossini', year: 1835 },

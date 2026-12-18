@@ -1,4 +1,5 @@
 import { h } from './dom';
+import supper from '../artwork/tavola.webp';
 
 /** In-menu paintings are atlases. Crop inside each cell to keep neighbouring paint
  * out of the picture at fractional CSS zoom and on high density displays. */
@@ -27,8 +28,10 @@ export function dishPainting(id: string, name: string) {
 
 const scenes = ['menu', 'kitchen', 'trattoria', 'streets', 'foodcourt', 'boss', 'finalboss', 'victory', 'gameover'];
 /** One record jacket for each track. The original themes share the dish
- * painting with the cookbook. The other ten have their own illustrations. */
+ * painting with the cookbook. The finale and the ten arrangements have their own illustrations. */
 export function recordPainting(track: { id: string; dish?: string; where: string }) {
+  if (track.id === 'tavola') return h('span', { class: 'painting tavola-sleeve', role: 'img', 'aria-label': 'Lights on the Bay of Naples' },
+    h('i', { style: { backgroundImage: 'url("' + supper + '")' } }));
   if (track.dish) return dishPainting(track.dish, track.where);
   const scene = scenes.indexOf(track.id);
   if (scene >= 0) return panel('canzoni', scene, 3, 3, track.where);

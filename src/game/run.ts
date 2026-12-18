@@ -12,7 +12,7 @@ import { PASSIVES, POWERUPS } from './passives';
 import { ENEMIES, EnemyDef, ELITE_DMG, SPEED_JITTER } from './enemies';
 import { updateEnemy, onEnemyDeath } from './ai';
 import { Director } from './director';
-import { buffFactor, paceFactor, waveSpeed, SERVICE_TIPS, type StageDef } from './stages';
+import { buffFactor, paceFactor, waveSpeed, SERVICE_TIPS, DISHES, dishesWon, dishWon, type StageDef } from './stages';
 import { STAGE_ENVS } from '../gfx/stageenv';
 import { envForStage } from '../gfx/envvariants';
 import { Service } from './service';
@@ -116,6 +116,8 @@ export class Run {
   coins = 0;
   tips = 0;
   firstWinBonus = 0;
+  /** This dish would fill the last empty place at Nonna’s table. */
+  readonly tourFinale: boolean;
   killsBy: Record<string, number> = {};
   weapons: WeaponInstance[] = [];
   passives: { id: string; level: number }[] = [];
@@ -179,6 +181,8 @@ export class Run {
 
   constructor(stage: StageDef, char: CharacterDef, public save: SaveData, public hooks: RunHooks) {
     this.stage = stage;
+    this.tourFinale = !stage.tasting && DISHES.some(d => d.id === stage.id) &&
+      !dishWon(save, stage.id) && dishesWon(save) === DISHES.length - 1;
     this.char = char;
     const env = envForStage(stage) ?? Object.values(STAGE_ENVS)[0];
     this.world = new World(env, this.rng.int(0, 1000));

@@ -191,7 +191,8 @@ async function playCampaign() {
       ingredients: r.recipeGot.length, tips: r.tips, health: p.hp === r.stats.maxHp, evolved: r.evolutionsDone.length };
     // Real director and combat callbacks must hand back the score at a new
     // movement. Test the request, independent of how fast the worker renders.
-    const cue = () => window.__kfSampler.status().requested;
+    const live = !!(window.AudioContext || window.webkitAudioContext);
+    const cue = () => live ? window.__kfSampler.status().requested : window.__kfSampler?.status().playing ?? null;
     const music = [cue()];
     for (const [i, slot] of r.stage.bosses.entries()) {
       r.director.spawnBoss(slot.id, slot.hp, i === r.stage.bosses.length - 1);
@@ -204,7 +205,8 @@ async function playCampaign() {
       music.push(cue());
     }
     const expected = ['pomodoro', 'boss', 'trattoria', 'boss', 'kitchen', 'finalboss'];
-    if (music.join() !== expected.join()) throw new Error('Unexpected service score ' + music.join());
+    if (live ? music.join() !== expected.join() : music.some(Boolean))
+      throw new Error('Unexpected service score ' + music.join());
     r.time = 937;
     k.finishRun(true);
     return result;
@@ -270,6 +272,68 @@ async function playCampaign() {
   assert.match(await page.locator('.foe-page h3').innerText(), /Ketchup/);
   await close();
   console.log('Campaign · gamepad, keyboard, mouse, frame timing, pause, upgrades, evolution, rewards and pantry passed');
+}
+
+async function finishTour() {
+  const { page, screen, playing, close } = await session({ viewport: { width: 568, height: 320 } });
+  // A v2 save with every former dish and the old Giro medal. Both the
+  // medal and bonus win survive the upgrade, but neither counts as dessert.
+  await page.evaluate(() => {
+    const s = window.__kf.save;
+    for (const id of 'pomodoro carbonara alfredo amatriciana cacioepepe margherita marinara diavola ragu pesto vongole cannoli panettone foodcourt'.split(' ')) {
+      s.records[id] = { wins:1, bestTime:925, bestLevel:36, bestKills:1340, perfect:true };
+    }
+    Object.assign(s, { wins:14, runs:20, achievements:['giro'], totalKills:21789 });
+    localStorage.setItem('kitchenfight.save.v2', JSON.stringify(s));
+  });
+  await page.reload();
+  await screen('title');
+  await page.locator('.cookbook').click();
+  await page.locator('[data-tab="records"]').click();
+  assert.equal(await page.locator('.tour-marks .won').count(), 13);
+  assert.equal(await page.locator('.replay-ending').count(), 0);
+  await page.evaluate(() => window.__kf.startRun('enzo', 'tiramisu'));
+  await playing();
+  await page.evaluate(() => {
+    const k = window.__kf;
+    if (!k.run.tourFinale) throw new Error('Missing tour finale');
+    k.run.time = 935;
+    k.finishRun(true);
+  });
+  await screen('finale');
+  if (await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext)))
+    assert.equal(await page.evaluate(() => window.__kfSampler.status().requested), 'tavola');
+  const winner = await page.evaluate(() => window.__kf.save);
+  assert.equal(winner.wins, 15);
+  assert.equal(winner.achievements.filter(id => id === 'giro').length, 1);
+  assert.equal(winner.records.tiramisu.wins, 1);
+  const [photo] = await Promise.all([page.waitForEvent('download'), page.locator('.save-postcard').click()]);
+  const png = await readFile(await photo.path());
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16), 1800);
+  assert.equal(png.readUInt32BE(20), 1200);
+  await page.locator('.end-tour').click();
+  await screen('results');
+  // The replay point must also work in a new session, without a Run.
+  await page.reload();
+  await screen('title');
+  await page.setViewportSize({ width:390, height:844 });
+  await page.locator('.cookbook').click();
+  await page.locator('[data-tab="records"]').click();
+  assert.equal(await page.locator('.tour-marks .won').count(), 14);
+  assert.match(await page.locator('.tour-counter').innerText(), /13 \/ 14 recipes complete/);
+  await page.keyboard.press('ArrowDown');
+  await page.locator('.replay-ending.focus').waitFor();
+  await page.keyboard.press('Enter');
+  await screen('finale');
+  await page.keyboard.press('Escape');
+  await screen('collection');
+  await page.locator('.replay-ending.focus').waitFor();
+  const saved = await page.evaluate(() => window.__kf.save);
+  for (const key of ['wins','totalCoins','coins','totalKills','runs','records','achievements'])
+    assert.deepEqual(saved[key], winner[key], 'replay changed ' + key);
+  await close();
+  console.log('Finale · legacy Giro medal, bonus, full-size postcard and replay passed');
 }
 
 async function touchTasting() {
@@ -387,7 +451,7 @@ async function creditsAndMusic() {
   assert.match(sources, /Sonatina Symphonic Orchestra/);
   assert.match(sources, /Oculus Audio Pack/);
   await page.getByRole('button', { name: 'Music' }).click();
-  assert.equal(await page.locator('[data-piece]').count(), 24);
+  assert.equal(await page.locator('[data-piece]').count(), 25);
   await page.locator('[data-piece=mare]').click();
   await screen('music');
   const live = await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
@@ -412,7 +476,7 @@ async function creditsAndMusic() {
     }
     return covers.size;
   });
-  assert.equal(sleeves, 24, 'one sleeve for each piece');
+  assert.equal(sleeves, 25, 'one sleeve for each piece');
   // Verify a complete stereo recording, even in a web view without Web Audio.
   const [recording] = await Promise.all([page.waitForEvent('download'), page.locator('.save-score').click()]);
   assert.match(recording.suggestedFilename(), /Vento di mare\.wav/);
@@ -541,6 +605,7 @@ try {
   browser = await driver.launch();
   console.log(`Testing ${engine} ${browser.version()} with ${offline ? 'file' : 'HTTP'} loading`);
   await playCampaign();
+  await finishTour();
   await touchTasting();
   await creditsAndMusic();
   await oldSave();

@@ -1,6 +1,6 @@
 # Menu illustrations
 
-The seven original paintings use the built-in OpenAI ImageGen tool. The key art sets the look for the portraits and the food. The portraits also use the original seven-chef selection screen as a reference. The second plate sheet and dessert sheet use the first plate sheet for visual continuity. The record art uses the title painting and, for the scene grid, the in-game sprites of the Ketchup Baron and the Pineapple King.
+The eight original paintings use the built-in OpenAI ImageGen tool. The key art sets the look for the portraits and the food. The portraits also use the original seven-chef selection screen as a reference. The second plate sheet and dessert sheet use the first plate sheet for visual continuity. The record art uses the title painting and, for the scene grid, the in-game sprites of the Ketchup Baron and the Pineapple King. The final supper follows the portrait sheet.
 
 The game ships WebP copies of the full paintings. The interface crops the atlas cells in CSS, keeping the whole picture in one resource. All text, borders, badges, gameplay animation and combat sprites are drawn separately. The filenames below link to the final assets and each prompt records the corresponding art direction.
 
@@ -99,4 +99,23 @@ ROW THREE, LEFT to RIGHT:
 8. Victory! Radiant portrait of Chef Enzo from reference 1 holding up a gleaming gold trophy, open mouth in a huge victorious grin, gold confetti, cerulean sky. Only Enzo.
 9. Defeat! Comic portrait of the SAME Chef Enzo slumped on the table, sad moustache drooping under a flopped white chef's hat, tragic single teardrop and tomato splat on his cheek, moody teal background. Only Enzo.
 Each jacket image is readable at thumbnail size, one dominant focal point, bold forms and gesture. Full vibrant painted cartoon film quality like classic Italian tourism posters. 3x3 regular GRID. No lettering or captions.
+```
+
+## [tavola.webp](../../src/artwork/tavola.webp)
+
+```text
+Create one original, widescreen landscape 16:9 final story illustration for this Italian cooking action game, the heartwarming ending of an adventure. Use the attached original character design sheet for appearance, clothes, color and drawing style only. No panels or grid. One seamless horizontal full-bleed illustration, breathtakingly polished, composed like a classic hand-painted Italian advertising poster and a joyful hand-drawn animated feature. Velvety dark outlines, brilliant gouache, subtle tactile brushwork, painted light, lively character acting, expressive silhouettes and faces. No text of any kind, no logo, no title, no banner, no border.
+
+THE MOMENT. Everyone is finally gathered at a long red and cream gingham dinner table at a beautiful open-air trattoria in coastal Italy, just after sunset. An animated little Ketchup Bottle was the villain of the first act. Now he's been invited to supper! In the foreground near the center, on the red check tablecloth, the little bright red bottle with yellow squeeze nozzle, white cartoon gloves and tan shoes, exactly as in the cast sheet but now sweet and grateful, tenderly hugs a single golden french fry, smiling shyly up at Nonna. Grandma's made a little paper cone of fries especially for him, playfully set on its own saucer next to his place, far from the spaghetti. The human family is laughing with him. Strong warm triangular focal point, every eye and hand contributing to the story. Appetizing Italian dishes on blue and white ceramic plates arranged on the gingham, especially a bowl of spaghetti with fresh tomato and basil by Enzo, a Margherita pizza near Peppe, bread, a little tiramisu with cocoa and savoiardi, amber candles, a sprig of basil. No ketchup sauce on the pasta! Crisp appetizing details.
+
+CAST. Exactly these SIX people, ONE kitten, ONE tiny ketchup bottle friend, one of each, no more. Recognizably the same designs as the reference. All of them visible at the same table in one natural composition, warm inviting body language, no fighting or posing for camera. From left to right across the table in a lively shallow arc:
+1. At left, Peppe the plump clean-shaven pizza cook in white paper cap and red strap, raising a triangular pizza slice with a grin.
+2. Next to him, Sofia, brown skin, high chestnut ponytail with gold-studded navy headband, navy chef jacket, saffron scarf, laughing.
+3. FRONT CENTER LEFT, prominent Chef Enzo with his trademark large white toque, thick curled dark moustache, red scarf, white jacket, green apron, broad grin of delighted surprise as he sets down a bowl of spaghetti.
+4. FRONT CENTER RIGHT, the star of this scene, Nonna Pina the plump elderly woman with big silver hair bun, round black glasses, purple blouse, ivory embroidered apron, kindly eyes, smiling down at the little bottle.
+5. Behind her, Fra Tommaso the chubby bald monk in brown robes with fluffy white beard, laughing.
+6. Far right, warm and outgoing Zia Concetta with dark curly hair, gold hoop earrings, white polka dots on red dress and matching red headscarf, laughing with Tommaso.
+And clearly visible at the table's near right corner, the one adorable orange tabby kitten Micio in his tiny white chef hat, bright green eyes and bell collar. His paws and whiskers test a fresh basil leaf. Count exactly 6 humans, the cat and ketchup bottle.
+
+SETTING. Luminous string lights swoop above under vines and a few cascading purple bougainvillea blossoms, deep turquoise indigo twilight, in the distance the sparkling Bay of Naples and silhouette of Mount Vesuvius with tiny distant golden fireworks and a last band of apricot sunset reflected on the water. Cinematic warm golden rim light against the saturated deep blue evening air. Elegant, nostalgic, funny and full of affection rather than chaotic. Compose for a landscape postcard, all key faces including hats, kitten, bottle, food and hands well inside the frame with comfortable margins, leave a little visible twilight sky and lights above. Rich, delicious, lovingly detailed, graphic and readable when reduced. Single image, no typography.
 ```

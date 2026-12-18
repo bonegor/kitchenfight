@@ -1,6 +1,6 @@
 # La musica in cucina
 
-**Fourteen original pieces for fourteen recipes · 22 minutes and 3 seconds**
+**Fourteen recipe themes and a closing toast · 23 minutes and 35 seconds**
 
 The score lives in [the song files](../../src/audio/songs). At the start of a service you hear
 the theme for the recipe on your plate. The first two bosses interrupt the music with a battle cue.
@@ -67,6 +67,14 @@ Four bell notes pass through the orchestra. A quiet choir, horn and celesta acco
 Tiramisù · 3/4 · 1:29<br>
 The five notes of the café waltz return upside down in the left hand of the piano, like a reflection in a cup.
 
+**15 · [A tavola!](../../src/audio/songs/tavola.ts)**<br>
+Giro d’Italia · 6/8 · 1:33<br>
+Nonna calls everyone to the table. The melody of the Tiramisù waltz slips between the beats,
+then guitar brings back the Pomodoro tarantella. Listen for two glasses touching after the last chord.
+
+The closing piece plays when you win your fourteenth different dish in full service. You can
+replay the scene from **Ricettario → Record** and save a postcard with your own totals.
+
 ## Listening
 
 Select **Music** on the title screen. Pick a record to hear its loop, or turn on **Play all**
@@ -85,12 +93,12 @@ from the repository root.
 npm run soundtrack
 ```
 
-[The album builder](../../scripts/music/album.mjs) writes the 14 new tracks to `dist-album/`
-in menu order. They are stereo MP3s at 48 kHz and 256 kb/s with ID3 cover art, titles,
+[The album builder](../../scripts/music/album.mjs) writes the 15 originals to `dist-album/`
+in menu order, ending with *A tavola!*. They are stereo MP3s at 48 kHz and 256 kb/s with ID3 cover art, titles,
 credits and track numbers. It also creates a UTF-8 playlist, separate front and back jackets
 and a credits file. An optional output directory can follow `npm run soundtrack --`.
 The game and album use the same [recording code](../../src/audio/recording.ts), with triangular
-dither and a 2.5-second cosine fade into the repeat. Pressing **Save WAV** in the game keeps
+dither and a 2.5-second cosine fade into the repeat on looping pieces. Pressing **Save WAV** in the game keeps
 the uncompressed audio at the game renderer’s sample rate.
 
 [Instrument sources](../credits/music-samples.md) · [Illustrations and prompts](../credits/illustration.md) ·
@@ -98,13 +106,13 @@ the uncompressed audio at the game renderer’s sample rate.
 
 ## Listening and render checks
 
-The game has 14 original themes and 10 arrangements. All 24 played in Chromium and compiled
+The game has 15 original pieces and 10 arrangements. All 25 played in Chromium and compiled
 without timing or range warnings. The instrumental parts and the fallback mix were measured
-separately. The 14 final MP3s measured −16.8 to −16.2 LUFS integrated, with a maximum true
+separately. The 15 final MP3s measured −16.8 to −16.2 LUFS integrated, with a maximum true
 peak of −1.4 dBTP after decoding.
 
 The numbers below come from the game renderer. Time is one pass to the nearest second.
-Levels describe the loop body, or the whole cue for the one-shot. The fourth and fifth
+Levels describe the loop body, or the whole cue for a one-shot. The fourth and fifth
 columns are the sampled 48 kHz mix and the synthesised 44.1 kHz mix in LUFS. Peak is the
 sampled file’s sample peak. Seam is the mismatch between the two sides of the sampled
 loop, measured in dBFS. The renderer compares matching tails before the repeat.
@@ -125,6 +133,7 @@ loop, measured in dBFS. The renderer compares matching tails before the repeat.
 | `cannoli` | 1:33 | 1,823 | -16.42 | -16.59 | -2.62 | -150.5 |
 | `panettone` | 1:35 | 1,748 | -16.46 | -16.55 | -3.71 | -144.5 |
 | `dolci` | 1:29 | 1,705 | -16.51 | -16.48 | -2.29 | -150.5 |
+| `tavola` | 1:33 | 1,779 | -16.48 | -16.34 | -4.07 | one-shot |
 | `title` | 1:09 | 3,264 | -16.35 | -16.19 | -2.04 | -150.5 |
 | `menu` | 1:02 | 706 | -16.90 | -17.22 | -2.60 | -144.5 |
 | `kitchen` | 1:32 | 1,684 | -16.28 | -16.22 | -2.46 | -150.5 |

@@ -54,12 +54,17 @@
   }
   h3 span { font-size: 24px; letter-spacing: 3px; color: #ffd26b; }
   ol { list-style: none; padding: 0 8px; }
-  li { border-bottom: 2px dotted #bb996e; height: 111px; display: flex; gap: 15px; align-items: center; }
+  li { border-bottom: 2px dotted #bb996e; height: 98px; display: flex; gap: 15px; align-items: center; }
   li div { flex: 1; }
   li b { font-weight: normal; font-size: 30px; white-space: nowrap; }
   li small { display: block; font-size: 23px; color: #81502f; margin-top: 5px; }
   li i { font: normal 34px Lilita, sans-serif; color: #b43322; width: 43px; }
   time { font-size: 26px; color: #126044; }
+  #bonus { display: flex; align-items: center; padding: 0 16px; height: 70px; gap: 16px; color: #fff6db; background: #932a20; border-radius: 9px; margin-bottom: 20px; }
+  #bonus i { font: normal 33px Lilita, sans-serif; color: #ffda84; width: 43px; }
+  #bonus b { font: 39px/1 Lobster, cursive; }
+  #bonus small { margin-left: 9px; font-size: 24px; color: #ffda84; }
+  #bonus time { margin-left: auto; font-size: 28px; color: #fff8df; }
   footer { padding-top: 3px; font-size: 22px; display: flex; justify-content: space-between; }
   footer span { color: #95442e; }
 </style>
@@ -78,7 +83,8 @@
       <aside><small>STEREO</small><span id="total"></span><small>KF · 01</small></aside>
     </header>
     <div id="sides"></div>
-    <footer>14 recipes &nbsp; · &nbsp; 14 original themes <span>Kitchen Fight! &nbsp; / &nbsp; 2026</span></footer>
+    <div id="bonus"></div>
+    <footer>14 recipes &nbsp; · &nbsp; 15 original themes <span>Kitchen Fight! &nbsp; / &nbsp; 2026</span></footer>
   </section>
 </body>
 </html>
