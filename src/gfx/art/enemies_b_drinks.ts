@@ -12,6 +12,7 @@ import {
   eyePair, cheeks, clipTo, shakeLines,
 } from './enemies_b_kit';
 import { moustache } from './hero';
+import { sprint } from './sprint';
 
 // ---------------------------------------------------------------------------
 // 2. CAPPUCCINO RITARDATARIO — r14. Teal cup, towering foam with a latte heart,
@@ -161,16 +162,30 @@ const CARAMEL = '#e39a2f';
 const CARAMEL_SH = '#a9611a';
 const STRAW = '#ff4f9a';
 
-function drawFrappe(ctx: Ctx, f: number) {
+function drawFrappe(ctx: Ctx, f: number, attack = false) {
   const { ph, s } = cyc(f);
   const jit = f % 2 ? 0.4 : -0.4;
 
-  // far arm (pumping)
-  hoseArm(ctx, -9.6, -1, -15.4 - s * 2, 3.6 - s * 2.4, { bend: -0.2, thick: 1.9, handR: 2.4 });
-  // legs (sprinting)
-  legs(ctx, 0, 8, f, { len: 5.2, spread: 8, thick: 2.3, color: LIMB, shoe: '#ff5aa5', stride: 7 });
+  const rush = attack && f >= 2;
+  if (attack) {
+    const shift = [-1, -3, 1, 0][f];
+    const drop = [0, 3.2, -.8, -1.6][f];
+    sprint(ctx, f, shift, 6 + drop, 13.2, '#fa4191', .85);
+    ctx.save();
+    ctx.translate(shift, drop);
+    ctx.rotate([-.14, -.25, .31, .45][f]);
+    const [x, y] = [[-16, -5], [-18, -9], [-18, 5], [-16, 8]][f];
+    hoseArm(ctx, -9, -1, x, y, { bend: .21, thick: 2, handR: 3 });
+  } else {
+    hoseArm(ctx, -9.6, -1, -15.4 - s * 2, 3.6 - s * 2.4, { bend: -.2, thick: 1.9, handR: 2.4 });
+    legs(ctx, 0, 8, f, { len: 5.2, spread: 8, thick: 2.3, color: LIMB, shoe: '#ff5aa5', stride: 7 });
+  }
 
-  // straw (behind the cream)
+  // The striped straw trails the sprint. Rotate about the rim, not the lid.
+  ctx.save();
+  ctx.translate(2.5, -16);
+  if (attack) ctx.rotate([.15, .41, -.75, -1.17][f]);
+  ctx.translate(-2.5, 16);
   const st: Pt[] = [[2.5, -16], [11.5, -34]];
   inkLine(ctx, st, 3.2, STRAW, false, 1.2);
   clipTo(ctx, (c) => {
@@ -185,6 +200,8 @@ function drawFrappe(ctx: Ctx, f: number) {
     }
   });
   line(ctx, [[3.3, -18.5], [10.6, -33]], 0.6, '#ffd1e6', false, 0.8);
+
+  ctx.restore();
 
   // cup
   const cup = (c: Ctx) => cylPath(c, 0, -11, 8.2, 11, 7.4, 3, 2.2);
@@ -222,6 +239,13 @@ function drawFrappe(ctx: Ctx, f: number) {
   // plastic rim
   shape(ctx, (c) => ringPath(c, 0, -11, 11.6, 3.3, 10.2, 2.4), { fill: '#f1f6fa', ink: 1.2, shadow: 'none' });
 
+  ctx.save();
+  // Fold the upper tiers over without unseating the bottom of the cream.
+  if (attack) {
+    ctx.translate(0, -11);
+    ctx.transform(1, 0, [-.1, -.21, .22, .39][f], [.96, .82, 1.12, 1][f], 0, 0);
+    ctx.translate(0, 11);
+  }
   // whipped-cream mountain (3 tiers + curl), one silhouette
   const tier = (x: number, y: number, w: number, h: number, bumps: number) => (c: Ctx) => {
     c.moveTo(x - w, y);
@@ -270,19 +294,33 @@ function drawFrappe(ctx: Ctx, f: number) {
     const a = R() * Math.PI;
     line(ctx, [[x - Math.cos(a) * 0.8, y - Math.sin(a) * 0.8], [x + Math.cos(a) * 0.8, y + Math.sin(a) * 0.8]], 0.95, cols[i % cols.length]);
   }
-  glint(ctx, -3, -26.6, 1.1, 0.6, -0.6, 0.9);
+  glint(ctx, -3, -26.6, 1.1, .6, -.6, .9);
+  ctx.restore();
+  if (rush) {
+    const drip = f === 2 ? 0 : 6;
+    for (const [x, y, r, color] of [[-13, -19, 2.3, CREAM], [-8, -23, 1.4, CARAMEL], [-17, -15, 1.1, STRAW]] as const) {
+      shape(ctx, c => ellipsePath(c, x - drip, y + drip * .27, r * 1.33, r, -.33),
+        { fill: color, ink: .92, shadow: 'none' });
+    }
+  }
 
   // face: sugar-rush (huge eyes, pin pupils, maniac grin)
   ctx.save();
   ctx.translate(jit * 0.5, 0);
   eye(ctx, -3.6, -4.6, 3.6, { look: [0.3, -0.05], pupil: 0.26, squash: 1.18 });
   eye(ctx, 4.8, -4.8, 4.1, { look: [0.25, 0.05], pupil: 0.3, squash: 1.18 });
-  brow(ctx, -3.9, -10.4, 5.2, -0.32, 1.45);
-  brow(ctx, 5.1, -11, 5.8, 0.38, 1.45);
+  brow(ctx, -3.9, -10.4, 5.2, attack ? .32 : -.32, 1.45);
+  brow(ctx, 5.1, -11, 5.8, attack ? -.43 : .38, 1.45);
   mouth(ctx, 1.2, 2.4, 11.6, 'grin', { open: 1.05, tongue: true });
   ctx.restore();
   cheeks(ctx, [[-6.6, 0.6], [9.6, 0.2]], 1.6, 0.9, '#ff5f9e', 0.45);
 
+  if (attack) {
+    const [x, y] = [[14, 3], [12, 6], [18, -9], [20, -14]][f];
+    hoseArm(ctx, 9.8, -1, x, y, { bend: rush ? -.21 : .34, thick: 2.2, handR: 3.5 });
+    ctx.restore();
+    return;
+  }
   // jitter lines (vibrating with sugar)
   shakeLines(ctx, -13.2 + jit, -3, -1, 3, 2.6, 2.8, INK, 0.65, 0.9);
   shakeLines(ctx, 13.2 - jit, -5, 1, 3, 2.6, 2.8, INK, 0.65, 0.9);
@@ -292,6 +330,7 @@ function drawFrappe(ctx: Ctx, f: number) {
 }
 
 enemySprite('frappe', 48, 58, 39, drawFrappe);
+enemySprite('frappe.attack', 66, 68, 46, (c, f) => drawFrappe(c, f, true));
 
 // ---------------------------------------------------------------------------
 // 12. GLASSA BALSAMICA — r13. A smug, monocled squeeze bottle of balsamic

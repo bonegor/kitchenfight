@@ -729,24 +729,24 @@ function handlePath(c: Ctx, px: number, py: number, ang: number, D: number, rl: 
   ellipsePath(c, cx, cy, rl, rw, ang);
 }
 
-function drawForbici(ctx: Ctx, f: number) {
-  const open = [0.34, 0.56, 0.34, 0.05][f];
-  const bA = -0.7; // blade bisector: up and forward
-  const hA = Math.PI / 2 + 0.2; // handle bisector: down to the floor
+function drawForbici(ctx: Ctx, f: number, attack = false) {
+  const open = (attack ? [.56, .87, .4, .035] : [.34, .56, .34, .05])[f];
+  const bA = attack ? [-.94, -.6, -.15, -.06][f] : -.7;
+  const hA = bA + Math.PI / 2 + .9; // turn both rigid halves about the pivot
   const D = 12.0;
   const L = 20;
   // rigid halves: A (upper blade + front leg) turns by -open, B by +open
   const aBlade = bA - open, aHandle = hA - open;
   const bBlade = bA + open, bHandle = hA + open;
   const loops: [number, number, number][] = [[aHandle, 5.8, 4.6], [bHandle, 4.8, 4.0]];
-  const px = 1.2;
+  const px = attack ? [-1, -3, 1, 2][f] : 1.2;
   // put the lowest loop on the floor (y ≈ +12.6)
   let low = -99;
   for (const [ang, rl, rw] of loops) {
     const yy = D * Math.sin(ang) + Math.abs(Math.sin(ang)) * rl + Math.abs(Math.cos(ang)) * rw;
     low = Math.max(low, yy);
   }
-  const py = 12.6 - low;
+  const py = attack && f >= 2 ? -2.6 : 12.6 - low;
 
   const drawHandle = (ang: number, rl: number, rw: number) => {
     const ux = Math.cos(ang), uy = Math.sin(ang);
@@ -788,7 +788,7 @@ function drawForbici(ctx: Ctx, f: number) {
       c.lineTo(m1[0], m1[1]);
       c.quadraticCurveTo((m1[0] + m2[0]) / 2 - 1.2, (m1[1] + m2[1]) / 2 - 1.0, m2[0], m2[1]);
       c.closePath();
-    }, { fill: '#5b1320', ink: 1.2, shadow: 'none' });
+    }, { fill: attack ? '#b40f20' : '#5b1320', ink: 1.2, shadow: 'none' });
     const tg = mp(bBlade, 1, 8);
     shape(ctx, (c) => ellipsePath(c, tg[0] - 0.6, tg[1] - 1.4, 3.0, 1.6, bA + 0.3), { fill: '#e8616e', ink: 0, shadow: 'none' });
   }
@@ -809,13 +809,25 @@ function drawForbici(ctx: Ctx, f: number) {
   // clenched steel grimace
   line(ctx, [[hx - 0.6, hy + 3.4], [hx + 1.6, hy + 3.0], [hx + 3.8, hy + 3.4]], 0.9, INK, true);
   line(ctx, [[hx + 3.6, hy + 3.4], [hx + 4.4, hy + 2.6]], 0.7, INK, false);
-  eyes(ctx, { x: hx + 0.6, y: hy - 1.1, r: 2.85, sp: 5.6, look: [0.45, -0.15], brow: { ang: 0.62, th: 1.6, dy: 1.2 } });
+  eyes(ctx, { x: hx + 0.6, y: hy - 1.1, r: attack ? 3.2 : 2.85, sp: 5.6,
+    look: [.45, attack ? .1 : -.15], iris: attack ? '#d92612' : undefined,
+    brow: { ang: attack ? .74 : .62, th: 1.6, dy: 1.2 } });
   // sharp sparkle on the upper blade tip
   const tA: Pt = [px + Math.cos(aBlade) * L, py + Math.sin(aBlade) * L];
-  sparkle(ctx, tA[0] - 0.2, tA[1] + 0.6, f === 3 ? 3.4 : 2.2, 0.95);
+  sparkle(ctx, tA[0] - .2, tA[1] + .6, attack ? [3, 4.5, 2, 5][f] : f === 3 ? 3.4 : 2.2, .95);
+  if (attack && f === 1) {
+    // A mirrored glint marks the widest gap.
+    sparkle(ctx, px + Math.cos(bBlade) * L, py + Math.sin(bBlade) * L, 3.4);
+  }
+  if (attack && f === 3) {
+    for (const side of [-1, 1]) {
+      inkLine(ctx, [[19, py - 1 + side * 4], [22.5, py - 1 + side * 7.8]], 1.5, '#fff183', false, .9);
+    }
+  }
 }
 
 reg('forbici', 42, 49, 17, 33, drawForbici);
+reg('forbici.attack', 56, 56, 26, 36, (c, f) => drawForbici(c, f, true));
 
 // ===========================================================================
 // 5/6. PASTA SCOTTA (r16) + PASTINA SCOTTA (r10). A saggy, swollen, glossy

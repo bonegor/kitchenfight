@@ -171,9 +171,12 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
           e.telegraph = e.timer;
           e.ax = t.dx;
           e.ay = t.dy;
+          e.face = e.ax >= 0 ? 1 : -1;
         }
       } else if (e.state === 1) {
         steer(e, -e.ax * 20, -e.ay * 20, dt, 10);
+        // Back up while keeping the open jaws pointed along the lane.
+        e.face = e.ax >= 0 ? 1 : -1;
         e.timer -= dt;
         if (e.timer <= 0) {
           // commit to the telegraphed direction (fair & dodgeable)
@@ -190,7 +193,7 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
         const step = Math.min(e.timer, dt);
         e.x += e.vx * step;
         e.y += e.vy * step;
-        e.face = e.vx > 0 ? 1 : -1;
+        e.face = e.ax >= 0 ? 1 : -1;
         e.anim += step * 20;
         if (Math.random() < dt * 30) run.fx.streak(e.x, e.y - e.r * 0.4, -e.vx * 0.3, -e.vy * 0.3, '#ffffff', 0.2, 3);
         e.timer -= dt;

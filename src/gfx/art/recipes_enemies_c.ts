@@ -37,6 +37,7 @@
  */
 import { thrower, windUp, type ThrowPose } from './throws';
 import { defineSprite } from '../sprites';
+import { sprint } from './sprint';
 import {
   Ctx, Pt, INK, shape, group, line, inkLine, ellipsePath, circlePath, roundRectPath, smoothPath, polyPath, blobPath,
   speckle, glint, legs, eye, brow, mouth, rng, shade,
@@ -109,16 +110,18 @@ function sliceFace(ctx: Ctx, x: number, y: number, rx: number, ry: number, seed:
   glint(ctx, x - rx * 0.35, y - ry * 0.45, rx * 0.3, ry * 0.14, -0.3, 0.7);
 }
 
-function drawSalameUsa(ctx: Ctx, f: number) {
+function drawSalameUsa(ctx: Ctx, f: number, attack = false) {
   const { s } = cyc(f);
-  // frame 1: crouched wind-up (leans back); frame 3: stretched forward (end of a dash)
-  const lean = [0, -0.1, 0, 0.08][f];
-  const dy = [0, 1.2, 0, -0.4][f];
-  legs(ctx, -1, 4, f, { len: 7, spread: 12, thick: 2.8, color: LIMB, shoe: SHOE, stride: 6 });
+  const dash = attack && f >= 2;
+  const lean = (attack ? [-.18, -.35, .19, .08] : [0, -.1, 0, .08])[f];
+  const dy = (attack ? [1.2, 3.5, -.8, -1.6] : [0, 1.2, 0, -.4])[f];
+  const dx = attack ? [-1, -3, 0, .8][f] : 0;
+  if (attack) sprint(ctx, f, dx - 2, dy, 11, SHOE, 1.25);
+  else legs(ctx, -1, 4, f, { len: 7, spread: 12, thick: 2.8, color: LIMB, shoe: SHOE, stride: 6 });
   // far arm, tucked back like a sprinter
-  hoseArm(ctx, -8, -1 + dy, -15 - s * 1.2, 1 + dy, { bend: -0.3, thick: 1.9, handR: 2.2 });
+  hoseArm(ctx, -8, -1 + dy, dash ? -23 : -15 - s * 1.2, 1 + dy, { bend: -.3, thick: 1.9, handR: dash ? 3 : 2.2 });
   ctx.save();
-  ctx.translate(0, dy);
+  ctx.translate(dx, dy);
   ctx.rotate(lean);
   const X0 = -16, X1 = 15, Y = -7, R = 9;
   const body = (c: Ctx) => stickPath(c, X0, X1, Y, R);
@@ -136,28 +139,44 @@ function drawSalameUsa(ctx: Ctx, f: number) {
   });
   // the crimped tie at the back end + its string
   shape(ctx, (c) => roundRectPath(c, X0 - 7.6, Y - 3.6, 3.2, 7.2, 1.2), { fill: '#e9d9b8', ink: 1.2, shadow: '#b9a47c', shadowOffset: [-0.6, -0.6] });
-  inkLine(ctx, [[X0 - 7.2, Y - 1.4], [X0 - 10.4, Y - 4 + s * 0.8], [X0 - 12.6, Y - 2.6 + s]], 0.9, '#efe2c2', true, 0.7);
+  if (attack) {
+    // The crimp and two ends of the casing string whip out on release.
+    for (const side of [-1, 1]) {
+      const t = side * (f === 2 ? 3 : 5);
+      const u = dash ? -33 : -28;
+      inkLine(ctx, [[-23.5, Y], [u + 4, Y + t - s * 1.6], [u, Y + t * .6 + s * 2.2]], 1.5, '#fff0bd', true, .85);
+    }
+  } else inkLine(ctx, [[X0 - 7.2, Y - 1.4], [X0 - 10.4, Y - 4 + s * .8], [X0 - 12.6, Y - 2.6 + s]], .9, '#efe2c2', true, .7);
   // the cut front: one slice already sliced off, leaning on it
   sliceFace(ctx, X1, Y, 3.6, R - 0.2, 21, 1.6);
-  rot(ctx, X1 + 4.6, Y + 1.6, 0.35, () => sliceFace(ctx, 0, 0, 2.2, 6.4, 23, 1.2));
+  if (!attack) rot(ctx, X1 + 4.6, Y + 1.6, .35, () => sliceFace(ctx, 0, 0, 2.2, 6.4, 23, 1.2));
   // grease beading off the underside (animated drip)
   const d = [2.2, 3, 3.8, 2.8][f];
   shape(ctx, (c) => dripPath(c, -4, Y + R - 0.4, 2, d), { fill: GREASE, ink: 0.8, shadow: 'none', gloss: [{ x: -4.2, y: Y + R + d - 1.6, rx: 0.4, ry: 0.4, alpha: 0.95 }] });
   shape(ctx, (c) => dripPath(c, 7, Y + R - 0.4, 1.6, d * 0.7), { fill: GREASE, ink: 0.7, shadow: 'none' });
   // face, close to the cut end: furious, ready to ram
-  eyePair(ctx, 4.6, -9, 2.9, { sp: 7.6, look: [0.5, 0.1], near: 1.1, brow: 0.55, browDy: 1.45, browTh: 1.5 });
+  eyePair(ctx, 4.6, -9, 2.9, { sp: 7.6, look: [.5, attack ? -lean : .1], near: 1.1, brow: attack ? .73 : .55, browDy: 1.45, browTh: 1.5 });
   mouth(ctx, 6, -3.2, 7.4, 'snarl', { teeth: true, open: 0.9 });
   cheeks(ctx, [[0.2, -4.8], [10.6, -5]], 1.5, 0.8, '#ff9a6a', 0.35);
   // a bead of grease sweating off the brow
   const sy0 = -13 + [0, 0.6, 1.1, 0.5][f];
   shape(ctx, (c) => teardrop(c, -3.2, sy0, 1, 2.8), { fill: '#ffc46a', ink: 0.6, shadow: GREASE, shadowOffset: [-0.4, -0.5] });
   ctx.restore();
+  // It grabs the loose slice by the edge and leads with it like a shield.
+  if (attack) {
+    const [x, y, a] = [[15, 2, .78], [11, 6, 1.1], [20, -2, -.22], [22.5, -5, .15]][f];
+    hoseArm(ctx, 8 + dx, .65 + dy, x, y, { bend: -.29, thick: 2.3, handR: 3.5 });
+    rot(ctx, x + 5.1, y - 1, a, () => sliceFace(ctx, 0, 0, dash ? 3.4 : 4.2, 8.6, 23, 1.7));
+    if (f === 2) twinkle(ctx, x + 6.6, y - 6, 3.4);
+    return;
+  }
   // near arm: a fist forward (frame 1 pulled back to wind up)
   const ax = [16, 12, 16, 18][f], ay = [-2, -1, -3, -4][f];
   hoseArm(ctx, 9, -2 + dy, ax, ay + dy, { bend: 0.35, thick: 1.9, handR: 2.3 });
 }
 
 enemy('salame_usa', 66, 44, 26, drawSalameUsa);
+enemy('salame_usa.attack', 76, 52, 30, (c, f) => drawSalameUsa(c, f, true), 40);
 
 // ===========================================================================
 // 2. CANNOLO DI SFOGLIA — r14, chase with 3 layers. The puff-pastry horn of Venice.

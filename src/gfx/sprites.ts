@@ -178,11 +178,11 @@ export function getTinted(id: string, color: string, frame = 0): HTMLCanvasEleme
   return c;
 }
 
-/** Telegraph a boss attack with an amber edge and a hot red silhouette
+/** Telegraph an attack with an amber edge and a hot red silhouette
  * behind the original artwork. Raise opacity to a power before expanding
  * the mask so soft glows and steam don't turn into featureless red discs. */
 const ALERT_PAD = 8;
-export function bossOutline(s: Sprite, frame: number): HTMLCanvasElement {
+export function warningOutline(s: Sprite, frame: number): HTMLCanvasElement {
   const key = s.id + '|signal|' + frame;
   const old = tintCache.get(key);
   if (old) return old;
@@ -206,17 +206,18 @@ export function bossOutline(s: Sprite, frame: number): HTMLCanvasElement {
       c.drawImage(mask, pad + Math.round(Math.cos(t) * radius), pad + Math.round(Math.sin(t) * radius));
     }
   };
-  ring(5.5, 16);
+  const small = s.id.startsWith('enemy.');
+  ring(small ? 3.2 : 5.5, small ? 12 : 16);
   m.globalCompositeOperation = 'source-in';
   m.fillStyle = '#ffed91';
   m.fillRect(0, 0, mask.width, mask.height);
-  ring(2.6, 8);
+  ring(small ? 1.4 : 2.6, 8);
   tintCache.set(key, edge);
   return edge;
 }
 
-export function drawBossOutline(ctx: Ctx, s: Sprite, frame: number, x: number, y: number, sx: number, sy: number, tilt: number) {
-  const edge = bossOutline(s, frame);
+export function drawWarningOutline(ctx: Ctx, s: Sprite, frame: number, x: number, y: number, sx: number, sy: number, tilt: number) {
+  const edge = warningOutline(s, frame);
   ctx.save();
   ctx.translate(x, y);
   if (tilt) ctx.rotate(tilt);
@@ -254,7 +255,7 @@ export function warmSprites(icons: Iterable<string>, prefixes: string[], paceMs 
       }
       queue.push(() => { getSprite(id); });
     }
-    if (id.startsWith('boss.') && id.endsWith('.attack')) queue.push(() => { bossOutline(getSprite(id), 0); });
+    if (id.startsWith('boss.') && id.endsWith('.attack')) queue.push(() => { warningOutline(getSprite(id), 0); });
   }
   let active = true;
   let index = 0;

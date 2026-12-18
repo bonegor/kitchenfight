@@ -4,7 +4,7 @@
 import type { Run } from './run';
 import type { Enemy, Projectile, Pickup, Area } from './entities';
 import type { PropInst } from './world';
-import { getSprite, spriteSpec, drawSprite, getTinted, drawBossOutline, hasSprite, drawSpriteCanvas, setFastBase, clearFastBase } from '../gfx/sprites';
+import { getSprite, spriteSpec, drawSprite, getTinted, drawWarningOutline, hasSprite, drawSpriteCanvas, setFastBase, clearFastBase } from '../gfx/sprites';
 import { TAU, clamp } from '../core/math';
 import { rgba, roundRectPath } from '../gfx/painter';
 import { lightMap, paintLight } from '../gfx/daylight';
@@ -17,7 +17,6 @@ import type { Input } from '../core/input';
 export const FONT = "'Lilita One', 'Trebuchet MS', system-ui, sans-serif";
 
 /** The red flicker on an enemy that is winding up an attack. */
-const TELL_RED = '#ff2a1a';
 
 /**
  * What the DOM HUD covers, in CSS px from the top left of the screen. `top`: where its fixed top band ends (XP
@@ -690,15 +689,19 @@ export class Renderer {
     if (e.boss && e.bossPhase) sid += '.rage';
     let frame = e.boss ? Math.floor(this.t * 7 + e.id) & 3 : Math.floor(e.anim) & 3;
     // behaviour-specific key frames (the art has poses for these)
-    if (def.behavior === 'charger') {
-      if (e.state === 1) frame = 1;
-      else if (e.state === 2) frame = e.timer < 0.12 ? 3 : 1;
+    const charging = def.behavior === 'charger' && (e.state === 1 || e.state === 2);
+    const boiling = def.behavior === 'kamikaze' && e.state === 1;
+    if (charging) {
+      sid += '.attack';
+      frame = e.state === 1 ? (e.timer > (def.params?.windup ?? .5) * .55 ? 0 : 1)
+        : e.timer > (def.params?.dashTime ?? .4) * .51 ? 2 : 3;
     } else if (def.behavior === 'hopper') {
       frame = e.state === 1 ? 3 : e.squash > 0.3 ? 1 : 0;
     } else if (def.behavior === 'burster' || def.behavior === 'ghost') {
       frame = Math.floor(this.t * 11 + e.id) & 3; // spin / waving hem play on a timer
-    } else if (def.behavior === 'kamikaze' && e.state === 1) {
-      frame = Math.floor(this.t * 16) & 1 ? 1 : 3; // rattling fuse
+    } else if (boiling) {
+      sid += '.attack';
+      frame = Math.floor(clamp(1 - e.timer / (def.params?.fuse ?? .8), 0, .999) * 4);
     } else if (e.pouncing) {
       sid += '.attack';
       frame = e.leapT === e.leapDur ? 0 : e.leapT > e.leapDur * .64 ? 1 : e.leapT > e.leapDur * .32 ? 2 : 3;
@@ -738,7 +741,7 @@ export class Renderer {
       scx *= 1 + e.squash * 0.22;
       scy *= 1 - e.squash * 0.18;
     }
-    const moving = !throwing && Math.abs(e.vx) + Math.abs(e.vy) > 8;
+    const moving = !throwing && !charging && !boiling && Math.abs(e.vx) + Math.abs(e.vy) > 8;
     const bob = moving && e.z === 0 ? -Math.abs(Math.sin(e.anim * Math.PI * 0.5)) * 1.6 : 0;
     let tilt = moving && !e.boss ? Math.sin(e.anim * Math.PI * 0.5) * 0.06 : 0;
     if (e.pouncing && e.leapT < e.leapDur) {
@@ -786,17 +789,16 @@ export class Renderer {
     }
     const frozen = (run.freezeT > 0 && !e.boss) || e.freeze > 0;
     const warning = e.telegraph > 0 && !throwing && !frozen && (e.boss || e.stun <= 0);
-    if (e.boss && warning) {
+    if (warning) {
       ctx.globalAlpha = alpha * (run.fx.flashesEnabled ? .81 + .18 * Math.sin(this.t * 14) : .93);
-      drawBossOutline(ctx, s, frame % s.frames.length, x, y, scx, scy, tilt);
+      drawWarningOutline(ctx, s, frame % s.frames.length, x, y, scx, scy, tilt);
       ctx.globalAlpha = alpha;
     } else if (alpha !== 1 || e.elite) ctx.globalAlpha = alpha;
     drawSpriteCanvas(ctx, s, s.frames[frame % s.frames.length], x, y, scx, scy, tilt);
-    // Keep the face and held objects legible during a boss windup.
+    // Keep the face and held objects legible during a windup.
     let tint: string | null = null;
     let ta = 0;
-    if (warning && !e.boss) { tint = TELL_RED; ta = run.fx.flashesEnabled ? 0.35 + 0.25 * Math.sin(this.t * 16) : 0.38; }
-    else if (e.flash > 0 && run.fx.flashesEnabled) { tint = '#ffffff'; ta = Math.min(warning ? .22 : .65, e.flash / .09); }
+    if (e.flash > 0 && run.fx.flashesEnabled) { tint = '#ffffff'; ta = Math.min(warning ? .22 : .65, e.flash / .09); }
     else if (frozen) { tint = '#8fd4ff'; ta = 0.55; }
     else if (e.burn > 0) { tint = '#ff7a1a'; ta = 0.18 + 0.12 * Math.sin(this.t * 20 + e.id); }
     else if (e.buff > 0) { tint = '#b5f05a'; ta = 0.22; }

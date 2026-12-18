@@ -239,15 +239,19 @@ const res = await page.evaluate(async () => {
         gone.value !== 9600 || gone.alive || !flying.magnet || flying.value !== 7 || chest.kind !== 'chest' || !chest.alive)
       problems.push('XP merging leaked value or changed a protected pickup');
   }
-  // A wind-up pauses when its owner does. Compare at both 30 and 60 Hz
+  // A wind-up pauses when its owner does. Compare at 24 to 144 Hz
   // and ensure a final partial frame cannot carry a dash beyond the lane.
   for (const def of Object.values(ENEMIES).filter(e => ['charger', 'kamikaze'].includes(e.behavior))) {
-    for (const hz of [30, 60]) {
+    const id = def.sprite + '.attack';
+    need.add(id);
+    if (S.getSprite(id).frames.length !== 4) problems.push(def.id + ': missing sprint or fuse poses');
+    for (const hz of [24, 30, 60, 144]) {
       const dt = 1 / hz;
       const r = new Run(STAGES[0], CHARACTERS[0], structuredClone(window.__kf.save), {});
       r.muted = true;
       const charger = def.behavior === 'charger';
-      const e = r.spawnEnemy(def, charger ? -152 : -48, 0);
+      const dir = hz === 30 || hz === 144 ? 1 : -1;
+      const e = r.spawnEnemy(def, dir * (charger ? -152 : -48), 0);
       e.spawnT = e.timer = 0;
       r.player.iframes = 4;
       r.world.resolve = () => {}; // exercise an unobstructed dash
@@ -263,6 +267,7 @@ const res = await page.evaluate(async () => {
       e.slow = 5;
       e.slowAmt = 0.4;
       for (let i=0; i<2*hz && e.alive && e.state === 1; i++) {
+        if (charger && e.face !== dir) { problems.push(def.id + ': aimed away from lane'); break; }
         if (Math.abs(e.timer - e.telegraph) > 1e-6) { problems.push(def.id + ': warning drifted'); break; }
         r.updateEnemies(dt);
       }
@@ -760,9 +765,13 @@ const res = await page.evaluate(async () => {
     portraits++;
   }
   {
-    for (const id of S.spriteIds('boss.').filter(id => id.endsWith('.attack'))) {
+    const warnings = S.spriteIds('boss.').filter(id => id.endsWith('.attack'));
+    for (const e of Object.values(ENEMIES)) {
+      if (['charger','kamikaze'].includes(e.behavior)) warnings.push(e.sprite + '.attack');
+    }
+    for (const id of warnings) {
       const actor = S.getSprite(id);
-      const outline = S.bossOutline(actor, 0), w = outline.width, h = outline.height;
+      const outline = S.warningOutline(actor, 0), w = outline.width, h = outline.height;
       const pixels = outline.getContext('2d').getImageData(0,0,w,h).data;
       let red = 0, amber = 0, clipped = false;
       for (let i=0; i<w*h; i++) if (pixels[i*4+3]>100) {
@@ -770,7 +779,8 @@ const res = await page.evaluate(async () => {
         if (pixels[i*4+1] < 90) red++;
         if (pixels[i*4+1] > 170) amber++;
       }
-      if (red < 100 || amber < 100 || clipped || outline !== S.bossOutline(actor,0))
+      const min = id.startsWith('enemy.') ? 40 : 100;
+      if (red < min || amber < min || clipped || outline !== S.warningOutline(actor,0))
         problems.push(id + ': missing, uncached or clipped warning light');
     }
     const keep = 'boss.ketchup', drop = 'boss.deepdish', color = '#ff00df';

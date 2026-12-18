@@ -343,10 +343,10 @@ const LABEL_CREAM = '#f7ebcd';
 const CARBO = '#f4dc84';
 const GUANCIALE = '#f39aa6';
 
-function drawScatoletta(ctx: Ctx, f: number) {
-  const rot = [0, 0.07, -0.05, 0.035][f];
-  const bulge = [1, 1.035, 1, 1.07][f];
-  const lift = [0.4, 1.6, 0.8, 2.8][f];
+function drawScatoletta(ctx: Ctx, f: number, attack = false) {
+  const rot = (attack ? [-.16, .08, -.1, .07] : [0, .07, -.05, .035])[f];
+  const bulge = (attack ? [1.01, 1.12, 1.13, 1.21] : [1, 1.035, 1, 1.07])[f];
+  const lift = (attack ? [3.8, 6, 5, 6.4] : [.4, 1.6, .8, 2.8])[f];
 
   legs(ctx, 0, 10, f, { len: 2.8, spread: 11, thick: 2.4, color: LIMB, shoe: '#2d2422', stride: 3.4 });
 
@@ -376,7 +376,8 @@ function drawScatoletta(ctx: Ctx, f: number) {
       c.ellipse(0, 5.4, RX + 1, RY, 0, 0, Math.PI, false);
       c.closePath();
     };
-    shape(ctx, lab, { fill: LABEL_RED, ink: 0, shadow: shade(LABEL_RED, 0.25), shadowOffset: [-2.8, 0] });
+    shape(ctx, lab, { fill: attack ? ['#d02c16', '#fd4b1b', '#fc731b', '#ffab2d'][f] : LABEL_RED,
+      ink: 0, shadow: shade(LABEL_RED, .25), shadowOffset: [-2.8, 0] });
     // cream stripes
     ctx.save();
     ctx.lineWidth = 1.3;
@@ -422,11 +423,28 @@ function drawScatoletta(ctx: Ctx, f: number) {
   ctx.fillStyle = GUANCIALE;
   ctx.fillRect(7.2, YT + 2, 1.2, 1);
 
+  // The pressurised sauce forces a coil of spaghetti out of the hot tin.
+  if (attack) {
+    const rise = [4, 7, 11, 16][f];
+    steamCurl(ctx, 10.1, YT, rise + 7, f * 1.5, 2.7, .87);
+    steamCurl(ctx, 7, YT - 2, rise + 5, f, 1.5, .82);
+    for (let i = 0; i <= f; i++) {
+      const x = 1.3 + i * .72 + Math.sin(f * 3 + i) * 1.8, y = YT - 2 - 3.3 * i;
+      shape(ctx, c => ringPath(c, x, y, 7.7 - i, 3.3, 5 - i, .95), {
+        fill: CARBO, ink: 1.1, shadow: '#cf6b1f', shadowOffset: [-.8,-1.2] });
+      glint(ctx, x + .2, y - 2, 2.3, .46, 0, .95);
+      if (i % 2) shape(ctx, c => roundRectPath(c, x + 3.7, y, 2.6, 2.6, .6), {
+        fill: GUANCIALE, ink: .8, shadow: '#e23e28', shadowOffset: [-.5,-1] });
+    }
+    if (f >= 2) for (const [x, y, r] of [[11, -18, 1.7], [5, -25, 1], [1, -22, 1.3]]) {
+      shape(ctx, c => circlePath(c, x + f - 2, y + 3 - f * 2, r), { fill: '#ffcb35', ink: 1, shadow: 'none' });
+    }
+  }
   // lid, popping up at the front-right (hinged at the back-left)
   ctx.save();
   ctx.translate(-9.4, YT - 0.8);
-  ctx.rotate(-0.16 - lift * 0.05);
-  ctx.translate(9.4 + 0.6, -lift * 0.8);
+  ctx.rotate(attack ? [-.62, -.99, -1.32, -1.74][f] : -.16 - lift * .05);
+  ctx.translate(10, attack ? -.8 : -lift * .8);
   shape(ctx, (c) => ellipsePath(c, 0, 0, RX, RY + 0.4), { fill: '#e2e6ee', ink: 1.6, shadow: TIN_SH, shadowOffset: [-1.4, -1.2] });
   ctx.beginPath();
   ellipsePath(ctx, 0, 0, RX - 2.2, RY - 1);
@@ -434,13 +452,15 @@ function drawScatoletta(ctx: Ctx, f: number) {
   ctx.lineWidth = 0.6;
   ctx.stroke();
   // pull-tab ring
-  shape(ctx, (c) => ringPath(c, 5.4, -0.6, 2.8, 1.6, 1.5, 0.7), { fill: '#f1f3f7', ink: 1, shadow: 'none' });
+  shape(ctx, c => attack ? ringPath(c, 6.1, -2.6, 3.2, 2.5, 1.9, 1.1) : ringPath(c, 5.4, -.6, 2.8, 1.6, 1.5, .7),
+    { fill: '#f1f3f7', ink: 1, shadow: 'none' });
   glint(ctx, -4, -1.2, 1.6, 0.5, -0.1, 0.9);
   ctx.restore();
 
   // face: deranged
-  eye(ctx, -1.8, -2.4, 3.05, { look: [0.4, 0.15], lid: 'angry-l', pupil: 0.36 });
-  eye(ctx, 5.6, -2.7, 3.75, { look: [0.3, 0.1], lid: 'angry-r', pupil: 0.3 });
+  const panic = attack && f >= 2;
+  eye(ctx, -1.8, -2.4, panic ? 3.7 : 3.05, { look: [.4, .15], lid: panic ? 'none' : 'angry-l', pupil: panic ? .19 : .36 });
+  eye(ctx, 5.6, -2.7, panic ? 4.3 : 3.75, { look: [.3, .1], lid: panic ? 'none' : 'angry-r', pupil: panic ? .21 : .3 });
   brow(ctx, -2, -6.8, 4.8, 0.5, 1.55);
   brow(ctx, 6, -8, 5.6, -0.5, 1.55);
   // jagged can-opener grin
@@ -476,13 +496,18 @@ function drawScatoletta(ctx: Ctx, f: number) {
     shakeLines(ctx, -14.6, -1, -1, 3, 2.6, 3, INK, 0.75, 1);
     shakeLines(ctx, 14.8, -2, 1, 3, 2.6, 3, INK, 0.75, 1);
   }
-  if (f === 3) {
+  if (attack && f === 3) {
+    for (const [x, y] of [[-18, -29], [12, -32], [18, -16]]) {
+      inkLine(ctx, [[x * .88, y + 3.2], [x, y]], 2.2, '#fff183', false, 1.1);
+    }
+  } else if (f === 3) {
     puff(ctx, 9.6, -17.6, 1.8, '#ffffff', '#d8dbe4', 0.85, 0.8);
     puff(ctx, -6.6, -17, 1.4, '#ffffff', '#d8dbe4', 0.7, 0.8);
   }
 }
 
 enemySprite('scatoletta', 42, 48, 30, drawScatoletta);
+enemySprite('scatoletta.attack', 62, 64, 42, (c, f) => drawScatoletta(c, f, true));
 
 // ---------------------------------------------------------------------------
 // 4. SPARGIPOLVERE — r14. A shifty green shaker of powdered "parmesan",
