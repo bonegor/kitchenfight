@@ -239,6 +239,55 @@
   .comic > span:last-child { font-size: 18px; padding: 6px; border-width: 2px; }
   .story li strong { font-size: 16px; }
 }
+/* The two services share a dish list, and a switch that stays beside the title as it scrolls. */
+.service-switch {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 3px; border: 2px solid #522d1d; border-radius: 17px;
+  padding: 3px; background: #e8cfaa; box-shadow: inset 0 2px 3px #64331e38, 0 2px 0 #fff;
+}
+.service-switch button {
+  display: flex; align-items: center; justify-content: center; gap: .55em;
+  font: inherit; font-size: 19px; line-height: 1.07; text-align: left;
+  padding: 6px clamp(14px,1.9vw,28px) 7px; color: #713e22;
+  background: none; border: none; border-radius: 12px; cursor: pointer;
+  outline: none; white-space: nowrap; touch-action: manipulation;
+}
+.service-switch small { display: block; font-size: .73em; margin-top: 2px; }
+.service-switch .glyph { font-size: 1.23em; }
+.service-switch [aria-pressed=true] {
+  background: linear-gradient(#1b8b68,#086049); color: #fffdf3;
+  box-shadow: inset 0 1px #54b295, 0 2px #074535, 0 0 0 1px #074535; text-shadow: 0 1px #084431;
+}
+.service-switch [aria-pressed=true] .glyph { color: #ffde86; }
+.service-switch [aria-pressed=true] small { color: #ebffe8; }
+.service-switch button.focus, :where(body:not(.keys-nav)) .service-switch button:hover {
+  outline: 3px solid #ffbd24; outline-offset: 1px; box-shadow: 0 0 0 5px #5b3519;
+}
+@media (max-width: 950px), (max-height: 550px) {
+  .service-switch button { font-size: 16px; padding: 5px 11px 6px; gap: 7px; }
+  .menu-panel .panel-head { align-items: center; }
+  .menu-meta { padding-bottom: 0; }
+}
+@media (max-width: 810px) {
+  .menu-panel .chef-chip { font-size: 0; padding: 0; gap: 0; }
+  .menu-panel .chef-chip .brigata { width: 30px; }
+  .menu-panel .panel-head { gap: 7px; }
+}
+@media (max-width: 702px) {
+  .service-switch .glyph { display: none; }
+  .service-switch button { text-align: center; }
+}
+@media (max-width: 635px) and (min-height: 481px), (max-width: 529px) {
+  .menu-panel .panel-head { flex-wrap: wrap; }
+  .service-switch { order: 2; flex: 1 1 100%; }
+  .service-switch button { padding: 4px 5px 5px; }
+}
+@media (max-width: 635px) and (max-height: 480px) {
+  .menu-panel .panel-head { padding-inline: 9px; gap: 4px; }
+  .menu-panel .panel-head > div:first-child { flex: 0 1 auto; }
+  .menu-panel .panel-head .sub, .menu-panel .menu-meta .tag.gold { display: none; }
+  .service-switch button { padding: 3px 7px 4px; }
+}
 @media (max-width: 390px) {
   .menu-panel .panel-head { gap: 4px; }
   .menu-meta { gap: 5px; }
@@ -246,6 +295,14 @@
   .chef-chip .brigata { width: 29px; }
   .menu-meta .tag { padding: 2px 7px; }
   .panel-foot .btn { font-size: 18px; padding-inline: 11px; }
+}
+@media (max-width: 365px) {
+  .menu-panel .panel-head { padding: 6px 10px 4px; }
+  .menu-panel .panel-head .sub { display: none; }
+  .menu-panel .menu-meta .tag { padding: 2px 6px; font-size: 13px; }
+  .menu-panel .menu-meta .brigata { width: 25px; }
+  .menu-panel .checker-strip { height: 12px; }
+  .menu-panel .menu-scroll { padding-inline: 8px; }
 }
 @media (max-height: 600px) {
   .comic { display: none; }
@@ -275,6 +332,31 @@
   .chef-bio .lock-note { font-size: 14px; margin-top: 5px; }
   .char-detail { min-height: 0; grid-template-columns: 18% 1fr; }
   .chef-spot { min-height: 100px; }
+}
+@media (max-width: 380px) and (max-height: 600px) {
+  .in-menu .menu-panel .panel-foot .btn > div { display: block; margin: 0 !important; }
+  .in-menu .menu-panel .panel-foot .btn { padding: 4px 11px 6px; }
+}
+@media (max-height: 410px) {
+  .menu-panel > .checker-strip { height: 9px; }
+  .menu-panel .panel-head { padding-block: 4px; }
+  .menu-panel .panel-head .sub { display: none; }
+  .menu-panel .menu-scroll { padding-top: 2px; }
+  .menu-panel .dish-info { padding-block: 6px 8px; gap: 3px; }
+  .menu-panel .dish-info h4 { font-size: 23px; }
+  .menu-panel .dish-info .en { font-size: 14px; }
+  .menu-panel .dish-card .origin { display: none; }
+  .menu-panel .dish-pic { min-height: 110px; }
+  .in-menu .menu-panel .panel-foot { padding: 4px 8px 10px; }
+  .in-menu .menu-panel .panel-foot .btn { font-size: 17px; padding-block: 4px 5px; }
+}
+@media (max-height: 345px) {
+  .menu-panel .dish-info .en { display: none; }
+  .menu-panel .dish-info h4 { font-size: 21px; }
+  .menu-panel .dish-info { padding-block: 5px 6px; gap: 2px; }
+  .menu-panel .dish-card .rec { padding-top: 0; }
+  .menu-panel .course-head { margin: 0 0 6px; padding: 0; }
+  .menu-panel .course-head h3 { font-size: 20px; }
 }
 @media (min-width: 560px) and (max-height: 480px) {
   .chefs-panel { width: min(100%,840px); }

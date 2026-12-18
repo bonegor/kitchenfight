@@ -60,6 +60,23 @@ async function playCampaign() {
   }
   assert.equal(await page.locator('.char-card').count(), 0);
   assert.equal(await page.locator('.dish-card').count(), 15);
+  for (const [key, focus] of [
+    ['ArrowRight', '[data-dish=carbonara]'],
+    ['ArrowUp', '[data-service=full]'],
+    ['ArrowRight', '[data-service=tasting]'],
+    ['Enter', '[data-dish=carbonara]'],
+  ]) {
+    await page.keyboard.press(key);
+    await page.locator(focus + '.focus').waitFor();
+  }
+  assert.equal(await page.locator('.dish-card').count(), 14);
+  assert.equal(await page.locator('.dish-card.locked, [data-dish=foodcourt]').count(), 0);
+  await page.keyboard.press('ArrowUp');
+  await page.locator('[data-service=tasting].focus').waitFor();
+  await page.keyboard.press('ArrowDown');
+  await page.locator('[data-dish=carbonara].focus').waitFor();
+  await page.locator('[data-service=full]').click();
+  await page.locator('[data-dish=carbonara].focus.locked').waitFor();
   // A locked card is a preview, with Back returning to the same dish.
   await page.locator('.dish-card').nth(1).click();
   await screen('collection');
@@ -345,6 +362,15 @@ async function touchTasting() {
   await page.reload();
   await screen('title');
   assert.deepEqual(await page.evaluate(() => window.__kf.save.unlockedChars), ['enzo']);
+  // The menu can also start a tasting on a locked dish. Campaign selection stays put.
+  await page.evaluate(() => window.__kf.ui.showStageSelect());
+  await page.locator('[data-service=tasting]').tap();
+  await page.locator('[data-dish=carbonara]').tap();
+  await playing();
+  assert.deepEqual(await page.evaluate(() => {
+    const { run, save } = window.__kf;
+    return [run.stage.id, run.stage.tasting, save.lastStage, save.unlockedStages];
+  }), ['carbonara', true, 'pomodoro', ['pomodoro']]);
   await close();
   console.log('Mobile · touch controls, cooking checklist, print, tasting, final boss and save isolation passed');
 }

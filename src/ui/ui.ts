@@ -220,12 +220,19 @@ export class UI {
    * overlaps), so the wide finale card and the next course are not skipped for the Back
    * button. Left / right go to the card beside it on the same row, else to the previous /
    * next card in reading order (never to a faraway card or the Back button).
-   * Up on the top row stays put: nothing is above it, and the fallback would step sideways.
+   * Up from the top row reaches the service switch. Down returns to that same dish.
    * False = not on a card, or no card below: the normal spatial move takes over (the Back button).
    */
   private menuMove(dx: number, dy: number): boolean {
     const cur = this.nav.cur;
-    if (this.current !== 'stageselect' || !cur?.classList.contains('dish-card') || !this.screen) return false;
+    if (this.current !== 'stageselect' || !cur || !this.screen) return false;
+    if (cur.hasAttribute('data-service')) {
+      const next = dy > 0 ? this.screen.querySelector<HTMLElement>('.dish-card[data-nav-default]')
+        : dx ? this.screen.querySelector<HTMLElement>(dx < 0 ? '[data-service=full]' : '[data-service=tasting]') : null;
+      if (next && next !== cur) this.nav.focus(next);
+      return true;
+    }
+    if (!cur.classList.contains('dish-card')) return false;
     const cards = Array.from(this.screen.querySelectorAll<HTMLElement>('.dish-card'));
     const r0 = cur.getBoundingClientRect();
     const cx0 = (r0.left + r0.right) / 2;
@@ -253,6 +260,7 @@ export class UI {
       }
     }
     if (!best && dx) best = cards[cards.indexOf(cur) + dx] ?? null;
+    if (!best && dy < 0) best = this.screen.querySelector<HTMLElement>('[data-service][aria-pressed=true]');
     if (best) this.nav.focus(best);
     return !!best || !!dx || dy < 0;
   }
@@ -492,6 +500,8 @@ export class UI {
 
   showTitle() {
     this.bookReturn = undefined;
+    if (this.tastingMenu) this.selectedStage = this.app.save.lastStage;
+    this.tastingMenu = false;
     const menuButton = (cls: string, art: Node, title: string, sub: string, go: () => void) =>
       this.btn(h('span', { class: 'poster-action' }, art,
         h('span', {}, h('span', { lang: 'it' }, title), h('small', {}, sub))),
@@ -558,7 +568,7 @@ export class UI {
           h('ol', {},
             step('proj.mattarello', 'Fight off the impostors', move + ' Your weapons fire automatically.'),
             step('ingr.pomodoro', 'Cook the recipe', 'Follow the green arrow to each ingredient. Collect them all for a star and a full heal.'),
-            step('boss.ketchup', 'Defend the dish', 'Pick up XP to grow stronger. Survive 15 minutes, then beat the final boss.')),
+            step('boss.ketchup', 'Defend the dish', 'Pick up XP to grow stronger. Face the final boss at 15 minutes, or try a 3-minute tasting.')),
         ),
         h('div', { class: 'panel-foot' }, this.btn('Andiamo!', 'big green', next, "Let’s go", { 'data-nav-default': '' })),
       ),
@@ -650,10 +660,17 @@ export class UI {
     return isDishUnlocked(this.app.save, id);
   }
 
-  showStageSelect(focusDish?: string) {
+  private tastingMenu = false;
+
+  showStageSelect(focusDish?: string, tasting = this.tastingMenu) {
+    this.tastingMenu = tasting;
     const save = this.app.save;
-    if (!this.isStageUnlocked(this.selectedStage)) this.selectedStage = STAGES[0].id;
-    audio.preload([stageById(this.selectedStage).score[0]]).catch(() => undefined);
+    const menu = tasting ? DISHES : STAGES;
+    if (!tasting && !this.isStageUnlocked(this.selectedStage)) this.selectedStage = STAGES[0].id;
+    // The bonus gauntlet has no tasting. Its neighbour is the last recipe on the menu.
+    let highlighted = focusDish ?? this.selectedStage;
+    if (!menu.some(st => st.id === highlighted)) highlighted = menu[menu.length - 1].id;
+    audio.preload([stageById(highlighted).score[0]]).catch(() => undefined);
     // Warm the music of the stage the player is looking at. Debounced: the render worker can't
     // cancel a track, so browsing across cards must not queue a ~100 s render per card.
     let warmT = 0;
@@ -666,15 +683,42 @@ export class UI {
     const char = charById(this.selectedChar);
     const won = dishesWon(save);
     const perfect = DISHES.filter((st) => save.records[st.id]?.perfect).length;
-    let highlighted = focusDish ?? this.selectedStage;
     const read = () => {
       clearTimeout(warmT);
       this.bookReturn = highlighted;
       this.showCollection('recipes', highlighted);
     };
+    const scroll = h('div', { class: 'panel-body menu-scroll' });
+    const switchMode = (short: boolean) => {
+      const active = short === tasting;
+      return h('button', { type: 'button', 'data-nav': '', 'data-service': short ? 'tasting' : 'full',
+        'aria-pressed': String(active), onclick: () => {
+          const current = scroll.querySelector<HTMLElement>('.dish-card[data-nav-default]');
+          if (active) {
+            if (current) this.nav.focus(current);
+            return;
+          }
+          clearTimeout(warmT);
+          audio.sfx('ui_click');
+          // A wheel or touch scroll need not move focus. In that case stay near the visible dishes.
+          const anchor = current && this.visibleShare(current) > .3 ? current
+            : Array.from(scroll.querySelectorAll<HTMLElement>('.dish-card')).find(node => this.visibleShare(node) > .5);
+          const offset = anchor && anchor.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+          this.showStageSelect(anchor?.dataset.dish ?? highlighted, short);
+          const target = this.screen?.querySelector<HTMLElement>('.dish-card[data-nav-default]');
+          const box = this.screen?.querySelector<HTMLElement>('.menu-scroll');
+          if (target && box && offset !== null && offset !== undefined && target.dataset.dish === anchor?.dataset.dish) {
+            box.scrollTop += target.getBoundingClientRect().top - box.getBoundingClientRect().top - offset;
+          }
+        } },
+        glyph(short ? 'clock' : 'cup'),
+        h('span', {}, short ? 'Tasting' : 'Full service',
+          h('small', {}, short ? '3 min · Coins only' : '15 min · Win stars')));
+    };
     const courses = h('div', { class: 'menu-courses' });
+    scroll.appendChild(courses);
     for (const course of COURSES) {
-      const stages = STAGES.filter((st) => st.course === course);
+      const stages = menu.filter((st) => st.course === course);
       if (!stages.length) continue;
       const cards = h('div', { class: 'course-cards' });
       courses.appendChild(h('section', { class: 'course' + (stages.length === 1 ? ' single' : ''), style: `--n:${stages.length}` },
@@ -682,10 +726,14 @@ export class UI {
         cards,
       ));
       for (const st of stages) {
-        const unlocked = this.isStageUnlocked(st.id);
-        const card = this.dishCard(st, won);
+        const unlocked = tasting || this.isStageUnlocked(st.id);
+        const card = this.dishCard(st, won, tasting);
         card.toggleAttribute('data-nav-default', st.id === highlighted);
         card.addEventListener('navfocus', () => {
+          if (highlighted !== st.id) {
+            scroll.querySelector('[data-nav-default]')?.removeAttribute('data-nav-default');
+            card.setAttribute('data-nav-default', '');
+          }
           highlighted = st.id;
           // only a dish that can be played is remembered: a locked one would reopen the menu on dish 1
           if (!unlocked) return;
@@ -703,10 +751,12 @@ export class UI {
           audio.preload([st.score[0]]).catch(() => undefined); // renders while the run loads
           audio.sfx('ui_confirm');
           this.selectedStage = st.id;
-          save.lastChar = this.selectedChar;
-          save.lastStage = st.id;
-          this.app.persist();
-          this.app.startRun(this.selectedChar, st.id);
+          if (!tasting) {
+            save.lastChar = this.selectedChar;
+            save.lastStage = st.id;
+            this.app.persist();
+          } else this.bookReturn = st.id;
+          this.app.startRun(this.selectedChar, st.id, tasting);
         });
         cards.appendChild(card);
       }
@@ -715,14 +765,15 @@ export class UI {
       h('div', { class: 'paper panel menu-panel' },
         h('div', { class: 'checker checker-strip' }),
         h('div', { class: 'panel-head' },
-          h('div', {}, h('h2', {}, 'Il Menù'), h('div', { class: 'sub' }, 'Choose your dish')),
+          h('div', {}, h('h2', {}, 'Il Menù'), h('div', { class: 'sub' }, tasting ? 'All ' + DISHES.length + ' dishes open' : 'Choose your dish')),
+          h('div', { class: 'service-switch', role: 'group', 'aria-label': 'Game mode' }, switchMode(false), switchMode(true)),
           h('div', { class: 'menu-meta' },
             h('span', { class: 'chef-chip' }, portrait(char.id, char.name), char.name),
             h('span', { class: 'tag green', title: 'Dishes won' }, glyph('cup'), ' ' + won + '/' + DISHES.length),
             h('span', { class: 'tag gold', title: 'Recipes completed' }, glyph('star'), ' ' + perfect),
           ),
         ),
-        h('div', { class: 'panel-body menu-scroll' }, courses),
+        scroll,
         h('div', { class: 'panel-foot' },
           this.btn('Indietro', 'cream', () => this.showCharSelect(), 'Back'),
           this.btn(h('span', {}, glyph('book'), ' Ricetta'), 'green', read, 'Read recipe')),
@@ -734,11 +785,11 @@ export class UI {
   }
 
   /** Menu cards use a shared plate atlas, without building every stage's scenery up front. */
-  private dishCard(st: StageDef, won: number): HTMLElement {
+  private dishCard(st: StageDef, won: number, tasting: boolean): HTMLElement {
     const save = this.app.save;
     const r = recipeById(st.recipe);
-    const unlocked = this.isStageUnlocked(st.id);
-    const rec = save.records[st.id];
+    const unlocked = tasting || this.isStageUnlocked(st.id);
+    const rec = tasting ? undefined : save.records[st.id];
     const pic = h('div', { class: 'dish-pic' },
       dishPainting(st.id, st.name),
       !unlocked ? h('span', { class: 'lock-coin' }, glyph('lock')) : null,
@@ -759,7 +810,7 @@ export class UI {
         h('span', { class: 'lbl' }, glyph('check')),
         r.ingredients.map((i) => titled(i.sprite, 'ing', i.it)),
       ),
-      h('div', { class: 'icon-row no', title: 'Intrusi: ingredients that do not belong' },
+      h('div', { class: 'icon-row no', title: 'Intrusi: mix-ups and shortcuts to avoid' },
         h('span', { class: 'lbl' }, glyph('cross')),
         intr.map((i, k) => titled(ENEMIES[i.enemy]?.sprite ?? '', k < cut ? 'foe' : 'foe x', i.it)),
         cut < intr.length ? h('span', { class: 'more' }, '+' + (intr.length - cut)) : null,
@@ -777,7 +828,7 @@ export class UI {
       }
       foot = h('div', { class: 'lock-note' }, unlockText(st) + progress);
     } else if (!rec) {
-      foot = h('div', { class: 'rec' }, h('span', { class: 'tag new' }, glyph('play'), ' Ready to cook'));
+      foot = h('div', { class: 'rec' }, h('span', { class: 'tag new' }, glyph('play'), tasting ? ' Play tasting' : ' Ready to cook'));
     } else {
       foot = h('div', { class: 'rec' },
         h('span', { class: 'tag', title: 'Best time' }, glyph('clock'), ' ' + formatTime(rec.bestTime ?? 0)),
@@ -787,7 +838,8 @@ export class UI {
       );
     }
     // the card is the size container (container queries pick a vertical or a side-by-side layout)
-    return h('button', { type: 'button', 'aria-label': st.name + (unlocked ? '' : '. Locked. ' + unlockText(st) + '. Open recipe'), class: 'dish-card' + (unlocked ? '' : ' locked') + (st.id === 'tiramisu' ? ' finale' : ''), 'data-nav': '', 'data-dish': st.id },
+    const action = tasting ? '. Play tasting' : unlocked ? '. Play full service' : '. Locked. ' + unlockText(st) + '. Open recipe';
+    return h('button', { type: 'button', 'aria-label': st.name + action, class: 'dish-card' + (unlocked ? '' : ' locked') + (st.id === 'tiramisu' ? ' finale' : ''), 'data-nav': '', 'data-dish': st.id },
       h('div', { class: 'dc' },
         pic,
         h('div', { class: 'dish-info' },

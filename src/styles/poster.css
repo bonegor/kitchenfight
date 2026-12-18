@@ -202,6 +202,9 @@
   .utility > span { font-size: 13px; padding: .54em .32em; }
   .utility .glyph { width: .95em; height: .95em; }
 }
+@media (max-width: 635px) and (orientation: landscape) {
+  .cookbook .poster-action small { font-size: 10px; letter-spacing: -.025em; }
+}
 @media (prefers-reduced-motion: reduce) {
   .sun-motes, .press-start::after { display: none; }
   .menu-col, .loading .bar i { transition: none; animation: none; }
