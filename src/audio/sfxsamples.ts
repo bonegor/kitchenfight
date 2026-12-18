@@ -14,6 +14,7 @@
  *   non-gapless decoder leaves in front of the attack. Silent tails are cut too.
  */
 import type { SfxId } from './audio';
+import { EVOLUTIONS, EVOLUTION_MIX, type EvolutionSound } from './evolved';
 import { readUrl } from './readurl';
 import manifestJson from './assets/sfx/manifest.json';
 
@@ -204,6 +205,21 @@ export class SfxSamples {
         volVar: m.vv,
         synth: m.syn === null || m.syn === undefined ? 0 : dbToGain(m.syn),
       });
+      if (id.startsWith('w_')) for (const cue of Object.keys(EVOLUTION_MIX) as EvolutionSound[]) {
+        const [base, bed, layer] = EVOLUTION_MIX[cue];
+        if (id !== base) continue;
+        const def = EVOLUTIONS[cue];
+        // The performance count follows the new gesture. Shorter sample
+        // sets (e.g. the single metal fork) share the same decoded PCM.
+        const takes = Array.from({ length: def.variants ?? 1 }, (_, i) => i % vb.length);
+        this.recs.set(cue, {
+          bufs: takes.map(i => vb[i]!),
+          gains: takes.map(i => dbToGain(m.g[i] + bed)),
+          pitchVar: def.pitchVar ?? m.pv,
+          volVar: def.volVar ?? m.vv,
+          synth: dbToGain(layer),
+        });
+      }
     };
     // the menu first (it is on screen before any run), then the most frequent sounds; rare, big cues that only play
     // well into a run (and make up much of the bytes) last

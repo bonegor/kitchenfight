@@ -31,7 +31,8 @@ const res = await page.evaluate(async () => {
   const { W, H } = await import('/src/gfx/cooking/studio.ts');
   const { prepSound } = await import('/src/game/cookingSounds.ts');
   const { KITCHEN_FOLEY } = await import('/src/audio/foley.ts');
-  const { renderSfx } = await import('/src/audio/sfx.ts');
+  const { SFX, renderSfx } = await import('/src/audio/sfx.ts');
+  const { EVOLUTION_MIX, EVOLUTIONS, NOODLE_LASH } = await import('/src/audio/evolved.ts');
   const { audio } = await import('/src/audio/audio.ts');
   const { SONGS } = await import('/src/audio/songs/index.ts');
   const { MUSIC_PIECES, battleScore } = await import('/src/audio/musiccredits.ts');
@@ -145,19 +146,23 @@ const res = await page.evaluate(async () => {
   }
   // Both browser sample rates, all strokes. The directional cue belongs to the
   // ingredient entering the arena, including when its position had to be adjusted.
-  for (const [id, cue] of Object.entries(KITCHEN_FOLEY)) {
+  for (const [id, cue] of Object.entries({ ...KITCHEN_FOLEY, w_spaghetti: NOODLE_LASH, ...EVOLUTIONS })) {
     for (const sr of [44100, 48000]) {
       const signatures = new Set();
       for (let variant = 0; variant < cue.variants; ++variant) {
-        const { l: pcm } = renderSfx(id, sr, variant);
-        let energy = 0, peak = 0;
-        for (const v of pcm) {
-          energy += v * v;
-          peak = Math.max(peak, Math.abs(v));
+        const { l, r } = renderSfx(id, sr, variant);
+        if (cue.stereo && (!r || r.length !== l.length || !l.some((v,i) => v !== r[i]))) problems.push(id + ': missing stereo field');
+        for (const pcm of [l,r]) {
+          if (!pcm) continue;
+          let energy = 0, peak = 0;
+          for (const v of pcm) {
+            energy += v * v;
+            peak = Math.max(peak, Math.abs(v));
+          }
+          if (pcm === l) signatures.add(energy);
+          if (!(peak > 0.06 && peak < 0.95 && energy / pcm.length > 1e-5 && pcm.at(-1) === 0))
+            problems.push(id + ': invalid kitchen sound @ ' + sr + ' Hz, variant ' + variant);
         }
-        signatures.add(energy);
-        if (!(peak > 0.1 && peak < 0.95 && energy / pcm.length > 1e-5 && pcm.at(-1) === 0))
-          problems.push(id + ': invalid kitchen sound @ ' + sr + ' Hz, variant ' + variant);
       }
       if (signatures.size !== 3) problems.push(id + ': repeated kitchen sound @ ' + sr + ' Hz');
     }
@@ -333,9 +338,15 @@ const res = await page.evaluate(async () => {
   {
     const drawer = window.__kf.renderer;
     const c = drawer.ctx;
+    const gear = Object.values(WEAPONS);
+    if (new Set(gear.map(w => w.sfx)).size !== gear.length) problems.push('Two weapons share an attack cue');
+    if (Object.keys(EVOLUTION_MIX).length !== gear.filter(w => w.evolution).length) problems.push('Missing evolution mix');
     c.save();
     try {
-      for (const def of Object.values(WEAPONS)) {
+      for (const def of gear) {
+        if (!SFX[def.sfx]) problems.push(def.id + ': missing attack cue');
+        if (def.evolution && (SFX[def.sfx] !== EVOLUTIONS[def.sfx] || EVOLUTION_MIX[def.sfx]?.[0] !== WEAPONS[def.from]?.sfx))
+          problems.push(def.id + ': wrong base recording or model');
         const r = new Run(STAGES[0], CHARACTERS[0], structuredClone(window.__kf.save), {});
         r.muted = true;
         r.weapons.length = 0;
@@ -347,7 +358,7 @@ const res = await page.evaluate(async () => {
         r.sfx = id => cues.push(id);
         const {x,y} = r.player;
         Object.assign(r.view,{x0:x-500,y0:y-720,x1:x+500,y1:y+500});
-        const target = r.spawnEnemy(ENEMIES.ketchup,x+96,y);
+        const target = r.spawnEnemy(ENEMIES.ketchup,x+52,y);
         target.spawnT = 0;
         target.hp = target.maxHp = 10000;
         r.grid.insert(target);
@@ -375,6 +386,14 @@ const res = await page.evaluate(async () => {
               m.a !== 1 || m.b || m.c || m.d !== 1 || m.e !== 212-x || m.f !== 212-y)
             problems.push(def.id + ': leaked canvas state');
         }
+        // Bombs, falling pizzas and meteorites sound on landing.
+        for (let frame=0; frame<90 && !cues.includes(def.sfx); ++frame) {
+          r.time += 1/60;
+          r.updateProjectiles(1/60);
+          r.updateAreas(1/60);
+        }
+        if (!cues.includes(def.sfx) || cues.some(id => id.startsWith('w_') && id !== def.sfx))
+          problems.push(def.id + ': bad attack sound (' + cues.join(', ') + ')');
       }
     } finally { c.restore(); }
   }

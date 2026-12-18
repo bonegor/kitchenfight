@@ -838,9 +838,10 @@ export class Run {
 
   /** Delayed strike (Vesuvio). */
   strike(w: WeaponInstance, x: number, y: number, r: number, dmg: number, sprite: string, delay: number, fire: boolean) {
+    const cue = w.def.sfx; // The weapon can evolve during the descent.
     const warn = this.addArea('warning', x, y, r, delay, {});
     warn.onEnd = () => {
-      this.explode(x, y, r, dmg, w, { color: 'fire', knock: 1.6, sfx: 'w_vesuvio', shake: 0.08 });
+      this.explode(x, y, r, dmg, w, { color: 'fire', knock: 1.6, sfx: cue, shake: 0.08 });
       this.fx.decal(x, y, 'fx.lava_crater', this.rng.int(0, 1), r / 28, 0.8, 8);
       if (fire) this.addArea('fire', x, y, r * 0.8, 2.5, { damage: dmg * 0.18, tick: 0.4, weapon: w, burn: dmg * 0.1 });
     };
@@ -890,7 +891,7 @@ export class Run {
       p.data = { pts, color, seed: this.rng.next() * 100 };
       p.faceVel = false;
       p.draw = drawLash;
-      this.sfx('w_spaghetti', { volume: 0.7 });
+      this.sfx(w.def.sfx, { volume: w.def.evolution ? 0.7 : 0.84 });
     }
   }
 
@@ -911,7 +912,7 @@ export class Run {
         e.burnDps = Math.max(e.burnDps, burn);
       }
     }
-    if (tmpE.length) this.sfx('w_forno', { volume: 0.25 });
+    if (tmpE.length) this.sfx(w.def.sfx, { volume: 0.25 });
     this.breakProps(p.x, p.y, r, 1);
   }
 

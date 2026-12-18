@@ -159,7 +159,7 @@ def({
       p.oy = -6 + Math.floor(i / 2) * 22;
       p.r = 1;
       p.faceVel = false;
-      run.sfx('w_mattarello', { pitch: 0.95 + Math.random() * 0.1 });
+      run.sfx(w.def.sfx, { pitch: 0.95 + Math.random() * 0.1 });
     });
   },
 });
@@ -172,7 +172,7 @@ def({
   maxLevel: 1,
   evolution: true,
   from: 'mattarello',
-  sfx: 'w_mattarello',
+  sfx: 'w_mattarello_nonna',
   base: S({ damage: 34, cooldown: 1.15, area: 1.15, amount: 1, duration: 0.42, knockback: 2.2, pierce: Infinity, hitDelay: 0.2 }),
   levels: [],
   fire(run, w) {
@@ -189,7 +189,7 @@ def({
     p.onHit = (_p, e) => {
       if (e.hp <= 0) run.heal(0.6);
     };
-    run.sfx('w_mattarello', { pitch: 0.8 });
+    run.sfx(w.def.sfx);
   },
 });
 
@@ -227,7 +227,7 @@ def({
       p.life = p.max = 4;
       p.spin = 16;
       p.faceVel = false;
-      run.sfx('w_ciabatta');
+      run.sfx(w.def.sfx);
     });
   },
 });
@@ -240,7 +240,7 @@ def({
   maxLevel: 1,
   evolution: true,
   from: 'ciabatta',
-  sfx: 'w_ciabatta',
+  sfx: 'w_ira_nonna',
   base: S({ damage: 30, cooldown: 1.15, speed: 1.2, amount: 3, area: 1.2, pierce: 9, hitDelay: 0, interval: 0.1, knockback: 1.5 }),
   levels: [],
   fire(run, w) {
@@ -263,7 +263,7 @@ def({
         if (!e.boss) e.stun = Math.max(e.stun, 0.6);
         _p.target = null; // pick a new victim
       };
-      run.sfx('w_ciabatta', { pitch: 1.15 });
+      run.sfx(w.def.sfx);
     });
   },
 });
@@ -301,7 +301,7 @@ def({
       p.vy = Math.sin(a) * sp;
       p.r = 7;
       p.life = p.max = 1.1;
-      run.sfx('w_coltelli', { volume: 0.7 });
+      run.sfx(w.def.sfx, { volume: 0.7 });
     });
   },
 });
@@ -314,7 +314,7 @@ def({
   maxLevel: 1,
   evolution: true,
   from: 'coltelli',
-  sfx: 'w_coltelli',
+  sfx: 'w_mille_coltelli',
   base: S({ damage: 15, cooldown: 0.11, speed: 1.15, amount: 1, pierce: 3, interval: 0, knockback: 0.5 }),
   levels: [],
   fire(run, w) {
@@ -332,7 +332,11 @@ def({
       p.life = p.max = 1;
       p.glow = '#8fd8ff';
     }
-    if (Math.random() < 0.35) run.sfx('w_coltelli', { volume: 0.45, pitch: 1.2 });
+    // Each sound is a three-knife fan. Space it by blade count so
+    // individual throws stay crisp, including the first after evolving.
+    const knives = w.state.knives ?? 0;
+    if (knives === 0) run.sfx(w.def.sfx, { volume: .52 });
+    w.state.knives = (knives + 1) % 3;
   },
 });
 
@@ -366,7 +370,7 @@ def({
       p.vy = Math.sin(a) * sp;
       p.r = 6;
       p.life = p.max = 1.6;
-      run.sfx('w_olive', { volume: 0.7 });
+      run.sfx(w.def.sfx, { volume: 0.7 });
     });
   },
 });
@@ -379,7 +383,7 @@ def({
   maxLevel: 1,
   evolution: true,
   from: 'olive',
-  sfx: 'w_olive',
+  sfx: 'w_olive_oro',
   base: S({ damage: 24, cooldown: 0.5, speed: 1.2, amount: 2, pierce: 5, interval: 0.06, knockback: 0.8 }),
   levels: [],
   fire(run, w) {
@@ -399,7 +403,7 @@ def({
         void pp;
       };
     });
-    run.sfx('w_olive', { volume: 0.6, pitch: 1.2 });
+    run.sfx(w.def.sfx, { volume: .6 });
   },
 });
 
@@ -436,7 +440,7 @@ def({
       p.scale = Math.min(1.5, 0.85 + s.area * 0.15);
       p.faceVel = false;
     }
-    run.sfx('w_forchette', { volume: 0.6 });
+    run.sfx(w.def.sfx, { volume: 0.6 });
   },
 });
 
@@ -448,13 +452,13 @@ def({
   maxLevel: 1,
   evolution: true,
   from: 'forchette',
-  sfx: 'w_forchette',
+  sfx: 'w_tridente',
   base: S({ damage: 24, cooldown: 99999, speed: 1.15, amount: 4, duration: 99999, area: 1.25, pierce: Infinity, hitDelay: 0.35, knockback: 2.4 }),
   levels: [],
-  fire(run) {
+  fire(run, w) {
     // update() already placed the permanent ring on the first frame.
     // Ring the tines once, without restarting their orbit after the chest.
-    run.sfx('w_forchette', { volume: 0.62, pitch: 0.84 });
+    run.sfx(w.def.sfx, { volume: .62 });
   },
   update(run, w) {
     const s = w.stats(run);
@@ -518,7 +522,7 @@ def({
       p.spin = 9 * side;
       p.faceVel = false;
       p.life = p.max = 3;
-      run.sfx('w_pizza');
+      run.sfx(w.def.sfx);
     });
   },
 });
@@ -531,7 +535,7 @@ def({
   maxLevel: 1,
   evolution: true,
   from: 'pizza',
-  sfx: 'w_pizza',
+  sfx: 'w_pizza_celeste',
   base: S({ damage: 46, cooldown: 1.7, speed: 1, amount: 5, area: 1.2, pierce: Infinity, interval: 0.09, knockback: 2 }),
   levels: [],
   fire(run, w) {
@@ -555,7 +559,7 @@ def({
       p.faceVel = false;
       p.life = p.max = 2;
       p.onExpire = (pp) => {
-        run.explode(pp.x, pp.y, pp.r, pp.damage, w, { color: 'cheese', knock: 2, sfx: 'w_pizza', shake: 0.12 });
+        run.explode(pp.x, pp.y, pp.r, pp.damage, w, { color: 'cheese', knock: 2, sfx: w.def.sfx, shake: 0.12 });
       };
     });
   },
@@ -594,7 +598,7 @@ def({
       p.spin = 20;
       p.faceVel = false;
       p.life = p.max = s.duration;
-      run.sfx('w_rotella', { volume: 0.7 });
+      run.sfx(w.def.sfx, { volume: 0.7 });
     });
   },
 });
@@ -607,7 +611,7 @@ def({
   maxLevel: 1,
   evolution: true,
   from: 'rotella',
-  sfx: 'w_rotella',
+  sfx: 'w_ruota_fortuna',
   base: S({ damage: 20, cooldown: 2.4, speed: 1.2, amount: 3, duration: 4, area: 1.3, pierce: Infinity, hitDelay: 0.25, knockback: 1, crit: 0.3, critMul: 3, interval: 0.1 }),
   levels: [],
   fire(run, w) {
@@ -631,7 +635,7 @@ def({
         if (run.lastCrit && Math.random() < 0.15) run.dropPickup('coin', e.x, e.y, 1);
       };
     });
-    run.sfx('w_rotella', { pitch: 1.2 });
+    run.sfx(w.def.sfx);
   },
 });
 
@@ -670,7 +674,7 @@ def({
         run.addArea('fire', pp.x, pp.y, 40 * s.area, s.duration, { damage: s.damage, tick: 0.4, weapon: w, burn: s.damage * 0.5 });
         run.sfx('burn', { volume: 0.5 });
       };
-      run.sfx('w_peperoncino', { volume: 0.6 });
+      run.sfx(w.def.sfx, { volume: 0.6 });
     });
   },
 });
@@ -683,7 +687,7 @@ def({
   maxLevel: 1,
   evolution: true,
   from: 'peperoncino',
-  sfx: 'w_peperoncino',
+  sfx: 'w_inferno',
   base: S({ damage: 12, cooldown: 1.8, speed: 1, amount: 4, duration: 3.5, area: 1.35, pierce: Infinity, interval: 0.1, knockback: 0 }),
   levels: [],
   fire(run, w) {
@@ -728,7 +732,7 @@ def({
       p.spin = 7;
       p.faceVel = false;
       p.onExpire = (pp) => {
-        run.explode(pp.x, pp.y, 64 * s.area, pp.damage, w, { color: 'coffee', knock: 2.4, sfx: 'w_moka', shake: 0.15 });
+        run.explode(pp.x, pp.y, 64 * s.area, pp.damage, w, { color: 'coffee', knock: 2.4, sfx: w.def.sfx, shake: 0.15 });
       };
     });
   },
@@ -742,7 +746,7 @@ def({
   maxLevel: 1,
   evolution: true,
   from: 'moka',
-  sfx: 'w_moka',
+  sfx: 'w_moka_turbo',
   base: S({ damage: 48, cooldown: 2.3, speed: 1, amount: 2, area: 1.25, pierce: Infinity, knockback: 2.5, interval: 0.2 }),
   levels: [],
   fire(run, w) {
@@ -754,7 +758,7 @@ def({
       p.spin = 8;
       p.faceVel = false;
       p.onExpire = (pp) => {
-        run.explode(pp.x, pp.y, 70 * s.area, pp.damage, w, { color: 'coffee', knock: 2.6, sfx: 'w_moka', shake: 0.18 });
+        run.explode(pp.x, pp.y, 70 * s.area, pp.damage, w, { color: 'coffee', knock: 2.6, sfx: w.def.sfx, shake: 0.18 });
         for (let k = 0; k < 3; k++) {
           const a = (k / 3) * TAU + Math.random();
           const q = baseProj(run, w, s, 'proj.moka');
@@ -805,7 +809,7 @@ def({
   maxLevel: 1,
   evolution: true,
   from: 'spaghetti',
-  sfx: 'w_spaghetti',
+  sfx: 'w_cacio_pepe',
   base: S({ damage: 16, cooldown: 1.2, area: 1.2, amount: 5, pierce: Infinity, knockback: 0.4, hitDelay: 0.3 }),
   levels: [],
   fire(run, w) {
@@ -871,7 +875,7 @@ def({
   maxLevel: 1,
   evolution: true,
   from: 'vesuvio',
-  sfx: 'w_vesuvio',
+  sfx: 'w_pompei',
   base: S({ damage: 52, cooldown: 2.1, area: 1.35, amount: 6, pierce: Infinity, interval: 0.08, knockback: 1.8 }),
   levels: [],
   fire(run, w) {
@@ -920,7 +924,7 @@ def({
       p.layer = 0;
       p.bounces = 2;
       p.life = p.max = s.duration;
-      run.sfx('w_forma', { volume: 0.8 });
+      run.sfx(w.def.sfx, { volume: 0.8 });
     });
   },
 });
@@ -933,7 +937,7 @@ def({
   maxLevel: 1,
   evolution: true,
   from: 'forma',
-  sfx: 'w_forma',
+  sfx: 'w_forma_oro',
   base: S({ damage: 64, cooldown: 3.4, speed: 1.15, amount: 2, duration: 5, area: 1.35, pierce: Infinity, hitDelay: 0.45, knockback: 3.5, interval: 0.3 }),
   levels: [],
   fire(run, w) {
@@ -955,7 +959,7 @@ def({
       p.onHit = (_p, e) => {
         if (e.hp <= 0 && Math.random() < 0.18) run.dropPickup('coin', e.x, e.y, 1);
       };
-      run.sfx('w_forma', { volume: 0.8, pitch: 1.1 });
+      run.sfx(w.def.sfx, { volume: .8 });
     });
   },
 });
@@ -993,7 +997,7 @@ def({
       p.life = p.max = 2.4;
       p.data = Math.random() * TAU; // flutter phase
     });
-    run.sfx('w_basilico', { volume: 0.55 });
+    run.sfx(w.def.sfx, { volume: 0.55 });
   },
 });
 
@@ -1005,7 +1009,7 @@ def({
   maxLevel: 1,
   evolution: true,
   from: 'basilico',
-  sfx: 'w_basilico',
+  sfx: 'w_pesto',
   base: S({ damage: 17, cooldown: 1.0, speed: 1.15, amount: 5, pierce: 1, interval: 0.05, knockback: 0.4, area: 1 }),
   levels: [],
   fire(run, w) {
@@ -1028,7 +1032,7 @@ def({
         void pp;
       };
     });
-    run.sfx('w_basilico', { volume: 0.6, pitch: 1.1 });
+    run.sfx(w.def.sfx, { volume: .6 });
   },
 });
 
@@ -1065,7 +1069,7 @@ def({
   maxLevel: 1,
   evolution: true,
   from: 'forno',
-  sfx: 'w_forno',
+  sfx: 'w_forno_legna',
   base: S({ damage: 13, cooldown: 0.4, area: 2.1, pierce: Infinity, knockback: 0.4 }),
   levels: [],
   fire(run, w) {

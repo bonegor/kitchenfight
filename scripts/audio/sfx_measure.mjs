@@ -617,12 +617,22 @@ if (!onlyIds.length) {
       for (let i = 0; i < k(1.5); i++) ev.push([t, 'enemy_dash', { volume: 0.5, pan: pan() }]);
       for (let i = 0; i < k(0.8); i++) ev.push([t, 'enemy_split', { volume: 0.4, pan: pan() }]);
     }
-    // all 14 weapons on their cooldowns (with volleys) - a maxed-out late-game build
+    // Every weapon at once, upgrading halfway through. A real player can
+    // only carry six. Keep volley timings fixed across both stress runs.
+    const { EVOLUTION_MIX } = await import('/src/audio/evolved.ts');
+    const upgrades = new Map(Object.entries(EVOLUTION_MIX).map(([id,[base]]) => [base, id]));
     const weapons = [['w_mattarello', 1.0, 2, 0.14, { pitch: 1 }], ['w_ciabatta', 1.3, 3, 0.12, {}], ['w_coltelli', 0.8, 5, 0.07, { volume: 0.7 }],
       ['w_olive', 0.9, 3, 0.09, { volume: 0.7 }], ['w_forchette', 3.6, 1, 0, { volume: 0.6 }], ['w_pizza', 1.6, 2, 0.12, {}], ['w_rotella', 2.5, 2, 0.15, { volume: 0.7 }],
       ['w_peperoncino', 2.0, 3, 0.15, { volume: 0.6 }], ['w_moka', 2.6, 2, 0.25, { volume: 0.8 }], ['w_spaghetti', 1.2, 1, 0, { volume: 0.7 }],
       ['w_vesuvio', 2.2, 3, 0.12, { volume: 0.8 }], ['w_forma', 3.8, 2, 0.4, { volume: 0.8 }], ['w_basilico', 1.0, 3, 0.07, { volume: 0.55 }], ['w_forno', 0.5, 1, 0, { volume: 0.25 }]];
-    for (const [id, cd, n, iv, o] of weapons) for (let t = 0.6 + rnd(); t < T; t += cd) for (let i = 0; i < n; i++) ev.push([t + i * iv, id, { ...o, pan: pan() }]);
+    for (const [id, cd, n, iv, o] of weapons) {
+      if (!upgrades.has(id)) throw new Error('Missing evolution in the combat mix for ' + id);
+      for (let t = 0.6 + rnd(); t < T; t += cd) {
+        const which = t < T / 2 ? id : upgrades.get(id);
+        const opts = which === 'w_spaghetti' ? { volume: 0.84 } : o;
+        for (let i = 0; i < n; i++) ev.push([t + i * iv, which, { ...opts, pan: pan() }]);
+      }
+    }
     // rare, important sounds that must never be dropped
     // Compress a whole service into one stress pass, with room between the
     // tails so each isolated cue measurement belongs to one source.
@@ -781,7 +791,7 @@ if (!onlyIds.length) {
   });
   const c = stress.compare;
   docParts.push('### Stress test (20 s busy fight + music, real engine, offline render)', '',
-    `${stress.events} sfx calls (hits ~45/s, XP pickups ~35/s with combo pitch ramp, deaths, shots, burns, explosions, all 14 weapons on cooldown, ${stress.importantCalls} rare cues over Sugo in fuga); ` +
+    `${stress.events} sfx calls (hits ~45/s, XP pickups ~35/s with combo pitch ramp, deaths, shots, burns, explosions, all 14 weapons on cooldown with all 14 evolutions taking over halfway through, ${stress.importantCalls} rare cues over Sugo in fuga); ` +
       `${stress.played} played after rate limiting / voice stealing.`, '',
     'The dry cooking cue and the rest of the mix are measured separately before compression. Each value is the loudest 100 ms within the first 300 ms of the cue.', '',
     '| cue | LK100 | rest of mix | difference (LU) |', '|---|---|---|---|',

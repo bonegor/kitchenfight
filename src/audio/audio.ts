@@ -12,6 +12,7 @@
  * The game calls ONLY what is exported here.
  */
 
+import type { EvolutionSound } from './evolved';
 import type { RivalMusicId } from './songs/rivali';
 
 export type MusicId =
@@ -47,6 +48,7 @@ export type PrepSound =
   | 'prep_grind' | 'prep_dough' | 'prep_grate' | 'prep_scatter' | 'prep_coffee';
 
 export type SfxId =
+  | EvolutionSound
   | PrepSound
   // UI
   | 'ui_hover' | 'ui_click' | 'ui_back' | 'ui_confirm' | 'ui_buy' | 'ui_error' | 'ui_unlock' | 'ui_tick'

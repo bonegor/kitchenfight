@@ -8,13 +8,13 @@ function cue(len: number, gain: number, gen: (g: Gen) => void): SfxDef {
   return { synthOnly: true, priority: true, variants: 3, minGap: 0.1, maxVoices: 1, pitchVar: 0.025, volVar: 0.03, len, gain, gen };
 }
 
-function hit(gain: number, decay: number, attack = 0.0007) {
+export function hit(gain: number, decay: number, attack = 0.0007) {
   return (t: number) => gain * Math.min(1, t / attack) * Math.exp(-t / decay);
 }
 
 /** Short damped modes. Hard blows excite the board's upper modes and the
  * metal blade. Dough damps both and leaves the low wooden knock. */
-function board(g: Gen, at: number, force: number, hard: boolean) {
+export function board(g: Gen, at: number, force: number, hard: boolean) {
   const scale = 1 + g.rng.bi() * 0.064;
   const modes = hard
     ? [
@@ -36,13 +36,13 @@ function board(g: Gen, at: number, force: number, hard: boolean) {
 
 /** Individual air bubbles chirp upwards as they collapse. The smaller
  * ones ring higher and decay sooner. */
-function bubble(g: Gen, at: number, f: number, gain: number) {
+export function bubble(g: Gen, at: number, f: number, gain: number) {
   const tau = 0.0038 + 5.2 / f;
   const bend = 0.16 + 0.32 * g.rng.next();
   g.tone(at, tau * 6, (t) => f * (1 + bend * (1 - Math.exp(-t / tau))), hit(gain, tau, 0.0015));
 }
 
-function stream(g: Gen, at: number, duration: number, pitch: number, volume: number) {
+export function stream(g: Gen, at: number, duration: number, pitch: number, volume: number) {
   g.noise(
     at,
     duration,
@@ -59,7 +59,7 @@ function stream(g: Gen, at: number, duration: number, pitch: number, volume: num
 }
 
 /** A thin bowl, struck on the rim and damped with a free hand. */
-function rim(g: Gen, at: number, force: number, base: number) {
+export function rim(g: Gen, at: number, force: number, base: number) {
   g.bell(
     at,
     [

@@ -170,7 +170,8 @@ class Synth:
     def dir() -> str:
         if Synth._dir is None:
             h = hashlib.sha1()
-            for p in ('src/audio/sfx.ts', 'src/audio/dsp.ts', 'scripts/audio/sfx_synth_render.mjs'):
+            for p in ('src/audio/sfx.ts', 'src/audio/dsp.ts', 'src/audio/foley.ts', 'src/audio/evolved.ts',
+                      'scripts/audio/sfx_synth_render.mjs'):
                 with open(os.path.join(REPO, p), 'rb') as f:
                     h.update(f.read())
             d = os.path.join(Src.cache, 'synth-' + h.hexdigest()[:16])
@@ -856,8 +857,8 @@ def build_design() -> dict:
     D['w_spaghetti'] = Design([V(L(SLAP + f'slapstick_rr{s}.wav', dur=0.09, tau=0.02, hp=600),
                                  L('ocu:GORESqsh_BloodSquishSlimy_OS_0' + k, t0=t0, at=0.01, dur=0.14, tau=0.05, hp=300, gain=-2))
                                for s, k, t0 in (('1', '3', 1.148), ('2', '4', 1.652), ('3', '1', 0.505))],
-                              lift=1.5, why='the synthesized whip was the quietest weapon (a 30 ms click); the wet slap needs a little more to read',
-                              pv=0.07, vv=0.08, note='wet-noodle whip: slapstick crack + squish; 3 round-robins')
+                              synth=-3.0, pv=0.07, vv=0.08,
+                              note='wet-noodle whip with a slapstick crack, falling sweep and two water drops (3 takes)')
     # volcanic rock lands: all recordings (bass drum + timpani boom, rocky crunch, heavy wooden thud)
     D['w_vesuvio'] = Design([V(L(BD2 + 'bassdrum_hit_ff.wav', dur=0.9, fo=0.4, hp=30, rate=0.9, eq=(('low', 90, 3),)),
                                L('ocu:GOREBone_BonesBreaking_OS_01', t0=0.155, dur=0.5, gain=-7, hp=500, fo=0.2),
@@ -1273,6 +1274,9 @@ def write_credits(design: dict, manifest: dict, meas: dict, refs: dict) -> None:
              '`src/audio/assets/sfx/` is mixed from the source files below (trimmed, re-pitched, filtered, layered,',
              'loudness-matched and encoded as MP3). Where an id lists a synth layer, the game also plays its original',
              'synthesized sound (`src/audio/sfx.ts`), which is also the fallback whenever the MP3s cannot be decoded.', '',
+             'The 14 weapon evolutions reuse the decoded recording for the corresponding base weapon. Each has',
+             'three new synthesized performances and a separate balance in `src/audio/evolved.ts`. Kitchen actions',
+             'in `src/audio/foley.ts` are entirely synthesized. The measurements below include these runtime mixes.', '',
              '## Attribution (required: CC BY 4.0, CC Sampling Plus 1.0)', '',
              'The same lines are in `src/audio/assets/sfx/manifest.json` (`credits`) and exported by `src/audio/sfxsamples.ts`',
              'as `SFX_CREDITS`, for the in-game Credits screen and the README:', '']

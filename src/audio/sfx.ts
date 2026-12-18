@@ -4,6 +4,7 @@
  * Per-id rate limits / voice caps keep combat from turning into mush.
  */
 import type { SfxId } from './audio';
+import { EVOLUTIONS, NOODLE_LASH } from './evolved';
 import { KITCHEN_FOLEY } from './foley';
 import { addPartials, Biquad, centsToRatio, clamp, ksString, mtof, type Partial, Rng, Svf, TAU } from './dsp';
 
@@ -966,6 +967,7 @@ export const SFX: Record<SfxId, SfxDef> = {
   },
 
   // ---------------------------------------------------------------- weapons
+  ...EVOLUTIONS,
   w_mattarello: {
     len: 0.3,
     gain: -13,
@@ -1087,18 +1089,7 @@ export const SFX: Record<SfxId, SfxDef> = {
       g.noise(0.33, 0.25, ad(0.003, 0.06, 0.35), 'bp', () => 1100, 1.5);
     },
   },
-  w_spaghetti: {
-    len: 0.26,
-    gain: -13,
-    maxVoices: 3,
-    minGap: 0.05,
-    pitchVar: 0.07,
-    gen(g) {
-      g.noise(0, 0.07, (t) => 0.4 * Math.sin(Math.PI * Math.min(1, t / 0.065)), 'bp', expSweep(900, 2400, 0.06), 1.5);
-      g.noise(0.068, 0.006, ad(0.0002, 0.0012, 1), 'hp', () => 2000);
-      g.noise(0.068, 0.05, ad(0.0005, 0.01, 0.6), 'bp', () => 3200, 3);
-    },
-  },
+  w_spaghetti: NOODLE_LASH,
   w_vesuvio: {
     len: 0.95,
     gain: -8,

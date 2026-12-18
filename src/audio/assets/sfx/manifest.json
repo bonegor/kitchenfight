@@ -165,7 +165,7 @@
   "w_rotella": {"v":["w_rotella_1","w_rotella_2"],"g":[-15.41,-14.2],"pv":0.05,"vv":0.06,"syn":null},
   "w_peperoncino": {"v":["w_peperoncino_1","w_peperoncino_2"],"g":[-11.79,-10.82],"pv":0.06,"vv":0.06,"syn":-8.0},
   "w_moka": {"v":["w_moka"],"g":[-6.24],"pv":0.04,"vv":0.05,"syn":null},
-  "w_spaghetti": {"v":["w_spaghetti_1","w_spaghetti_2","w_spaghetti_3"],"g":[-12.11,-12.69,-13.31],"pv":0.07,"vv":0.08,"syn":null},
+  "w_spaghetti": {"v":["w_spaghetti_1","w_spaghetti_2","w_spaghetti_3"],"g":[-13.58,-13.11,-14.15],"pv":0.07,"vv":0.08,"syn":-3.0},
   "w_vesuvio": {"v":["w_vesuvio_1","w_vesuvio_2"],"g":[-4.3,-5.59],"pv":0.05,"vv":0.05,"syn":null},
   "w_forma": {"v":["w_forma"],"g":[-9.33],"pv":0.05,"vv":0.05,"syn":-6.0},
   "w_basilico": {"v":["w_basilico_1","w_basilico_2","w_basilico_3"],"g":[-6.94,-8.3,-8.37],"pv":0.06,"vv":0.08,"syn":null},
