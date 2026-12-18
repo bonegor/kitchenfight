@@ -239,8 +239,7 @@ export class Pickup {
   sprite = '';
   frame = 0;
   gold = false; // golden chest
-  qs = 0;
-  /** ingredient: seconds since it appeared (drifts toward the chef after 90 s) */
+  /** Ingredient lifetime. After a minute it starts drifting back toward the chef. */
   age = 0;
 }
 

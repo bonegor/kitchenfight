@@ -131,6 +131,33 @@ const res = await page.evaluate(async () => {
     if (MUSIC_PIECES.filter(p => p.id === id).length !== 1) problems.push(`Invalid music credits for ${id}`);
   }
   for (const p of MUSIC_PIECES) if (!SONGS[p.id]) problems.push(`Missing track ${p.id}`);
+  // Keep the new drop local when the room fills up. Collecting something
+  // else in the same update can leave a dead pickup in the array until sweep.
+  {
+    const r = new Run(STAGES[0], CHARACTERS[0], structuredClone(window.__kf.save), {});
+    r.muted = true;
+    const flying = r.dropPickup('xp', 31, 0, 7, false);
+    flying.magnet = true;
+    const gone = r.dropPickup('xp', 30, 0, 9600, false);
+    gone.alive = false;
+    const chest = r.dropPickup('chest', 31, 0, 1, false);
+    for (let i = 0; i < 418; ++i) r.dropPickup('xp', -1000 - 20 * i, 0, 1, false);
+    const fresh = r.dropPickup('xp', 30, 0, 4, false);
+    const stack = r.dropPickup('xp', 32, 0, 1, false);
+    if (!fresh.alive || fresh.x !== 30 || stack !== fresh || stack.value !== 5 || stack.sprite !== 'pickup.xp2')
+      problems.push('XP disappeared or moved out of reach');
+    let expected = 418 + 7 + 5;
+    for (let i = 0; i < 2000; ++i) {
+      r.player.x += 50;
+      const p = r.dropPickup('xp', r.player.x, 100, i % 9 + 1, false);
+      if (p.x !== r.player.x || p.y !== 100) { problems.push('New XP left the current room'); break; }
+      expected += i % 9 + 1;
+    }
+    const total = r.pickups.reduce((sum,p) => sum + (p.alive && p.kind === 'xp' ? p.value : 0), 0);
+    if (r.pickups.length !== 421 || new Set(r.pickups).size !== r.pickups.length || total !== expected ||
+        gone.value !== 9600 || gone.alive || !flying.magnet || flying.value !== 7 || chest.kind !== 'chest' || !chest.alive)
+      problems.push('XP merging leaked value or changed a protected pickup');
+  }
   // A shot or an area can outlive its owner, and both are pooled.
   // Check real impact, ignored hits, and a clean slot on reuse.
   {

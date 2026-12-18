@@ -365,26 +365,44 @@ export class Run {
     return e;
   }
 
-  dropPickup(kind: PickupKind, x: number, y: number, value = 1, pop = true): Pickup | null {
-    if (kind === 'xp' && this.pickups.length > 420) {
-      // merge into the nearest XP gem to keep things fast
-      let best: Pickup | null = null;
-      let bd = 1e12;
-      for (const p of this.pickups) {
-        if (p.kind !== 'xp' || p.magnet) continue;
-        const d = (p.x - x) ** 2 + (p.y - y) ** 2;
-        if (d < bd) {
-          bd = d;
-          best = p;
-        }
-      }
-      if (best) {
-        best.value += value;
-        best.sprite = this.xpSprite(best.value);
-        return best;
-      }
+  /** Keep fresh XP near the defeat that earned it, even after a long chase.
+   * In a crowded room combine neighbours. If the nearest pile is a long
+   * way away, make space by folding the most distant pile into its own
+   * neighbour. Reuse the slot without touching anything flying to the chef. */
+  private roomForXp(x: number, y: number, value: number): Pickup | null {
+    const pl = this.player;
+    let near: Pickup | undefined, far: Pickup | undefined;
+    let nearSq = 32 ** 2, farSq = -1;
+    for (const p of this.pickups) {
+      if (!p.alive || p.kind !== 'xp' || p.magnet) continue;
+      const d = (p.x - x) ** 2 + (p.y - y) ** 2;
+      if (d < nearSq) { nearSq = d; near = p; }
+      const fromChef = (p.x - pl.x) ** 2 + (p.y - pl.y) ** 2;
+      if (fromChef > farSq) { farSq = fromChef; far = p; }
     }
-    const p = this.pickupPool.pop() ?? new Pickup();
+    if (near) {
+      near.value += value;
+      near.sprite = this.xpSprite(near.value);
+      return near;
+    }
+    if (!far) return null;
+    let other: Pickup | undefined, distance = Infinity;
+    for (const p of this.pickups) {
+      if (p === far || !p.alive || p.kind !== 'xp' || p.magnet) continue;
+      const d = (p.x - far.x) ** 2 + (p.y - far.y) ** 2;
+      if (d < distance) { distance = d; other = p; }
+    }
+    if (!other) return null;
+    other.value += far.value;
+    other.sprite = this.xpSprite(other.value);
+    far.alive = false; // a free slot in this.pickups, repopulated below
+    return far;
+  }
+
+  dropPickup(kind: PickupKind, x: number, y: number, value = 1, pop = true): Pickup | null {
+    const slot = kind === 'xp' && this.pickups.length > 420 ? this.roomForXp(x, y, value) : null;
+    if (slot?.alive) return slot; // the new XP joined a nearby pile
+    const p = slot ?? this.pickupPool.pop() ?? new Pickup();
     p.alive = true;
     p.kind = kind;
     p.value = value;
@@ -418,7 +436,7 @@ export class Run {
       case 'chest': p.sprite = 'pickup.chest'; p.r = 16; break;
       case 'ingredient': p.sprite = this.recipe?.ingredients[value]?.sprite ?? 'pickup.xp3'; p.r = 14; break;
     }
-    this.pickups.push(p);
+    if (!slot) this.pickups.push(p);
     return p;
   }
 
