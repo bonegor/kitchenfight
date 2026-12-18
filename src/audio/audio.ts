@@ -22,6 +22,9 @@ export type MusicId =
   | 'alfredo' // Nastro di seta
   | 'amatriciana' // La padella rossa
   | 'cacioepepe' // Tre grani di pepe
+  | 'margherita' // Sotto il Vesuvio
+  | 'marinara' // Origano al sole
+  | 'diavola' // Rosso vivo
   | 'kitchen' // La Cucina
   | 'trattoria' // La Trattoria
   | 'streets' // I Vicoli di Napoli

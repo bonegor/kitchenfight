@@ -10,6 +10,9 @@ import { mare } from './mare';
 import { alfredo } from './alfredo';
 import { amatriciana } from './amatriciana';
 import { cacioepepe } from './cacioepepe';
+import { margherita } from './margherita';
+import { marinara } from './marinara';
+import { diavola } from './diavola';
 import { kitchen } from './kitchen';
 import { trattoria } from './trattoria';
 import { streets } from './streets';
@@ -29,6 +32,9 @@ export const SONGS: Record<MusicId, SongDef> = {
   alfredo,
   amatriciana,
   cacioepepe,
+  margherita,
+  marinara,
+  diavola,
   kitchen,
   trattoria,
   streets,

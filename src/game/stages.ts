@@ -668,7 +668,7 @@ const SPECS: StageSpec[] = [
   },
   // ------------------------------------------------------------------ Le Pizze
   {
-    score: ['streets', 'mare', 'pomodoro'],
+    score: ['margherita', 'streets', 'pomodoro'],
     id: 'margherita', env: 'streets', tier: 'T3', bosses: ['b_ketchup', 'b_deepdish', 'b_ananas'], bossHpMul: [0.65, 1, 0.9], rateMul: 0.75, unlock: { anyOf: ['carbonara'] }, accent: '#3fa34d',
     variant: { label: 'sunset to night', nightRamp: [0.15, 0.62], decor: 'basil' },
     minutes: [
@@ -707,7 +707,7 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
-    score: ['streets', 'pomodoro', 'kitchen'],
+    score: ['marinara', 'streets', 'kitchen'],
     id: 'marinara', env: 'streets', tier: 'T4', bosses: ['b_grattugiato', 'b_campanile', 'b_deepdish'], rateMul: 0.92, speedMul: 0.9, dmgMul: 0.87, unlock: { anyOf: ['margherita'] }, accent: '#c9302c',
     variant: { label: 'night', nightRamp: [0.45, 0.7], darkColor: '#101634', tint: '#f0ecff', particles: 'fireflies', decor: 'tomatoes' },
     minutes: [
@@ -747,7 +747,7 @@ const SPECS: StageSpec[] = [
     ],
   },
   {
-    score: ['streets', 'foodcourt', 'kitchen'],
+    score: ['diavola', 'foodcourt', 'streets'],
     id: 'diavola', env: 'streets', tier: 'T4', bosses: ['b_deepdish', 'b_ananas', 'b_pepperoni'], bossHpMul: [0.62, 0.6, 0.65], bossDmgMul: [0.8, 1, 1], rateMul: 0.78, speedMul: 0.96, unlock: { anyOf: ['margherita'] }, accent: '#d8321e',
     variant: { label: 'hot summer night', nightRamp: [0.32, 0.62], darkColor: '#2a0a08', tint: '#ffe2d2', vignette: 0.45, particles: 'embers', decor: 'diavola' },
     minutes: [
