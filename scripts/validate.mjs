@@ -235,6 +235,8 @@ const res = await page.evaluate(async () => {
         const w = r.weapons[0];
         w.level = def.maxLevel;
         w.cd = 0;
+        const cues = [];
+        r.sfx = id => cues.push(id);
         const {x,y} = r.player;
         Object.assign(r.view,{x0:x-500,y0:y-720,x1:x+500,y1:y+500});
         const target = r.spawnEnemy(ENEMIES.ketchup,x+96,y);
@@ -244,6 +246,17 @@ const res = await page.evaluate(async () => {
         r.updateWeapons(1/30);
         r.updateProjectiles(1/30);
         if (!w.state.r && !r.projectiles.length) problems.push(def.id + ': no attack');
+        if (def.id === 'tridente') {
+          const first = w.state.list[0], a = first.angle;
+          r.updateWeapons(1/30);
+          if (!first.alive || w.state.list[0] !== first || cues.filter(id => id === def.sfx).length !== 1)
+            problems.push('tridente: interrupted orbit or missing activation cue');
+          r.stats.amount++;
+          r.updateWeapons(1/30);
+          if (w.state.list[0].angle !== a || w.state.list.length !== w.stats(r).amount)
+            problems.push('tridente: lost phase while adding a fork');
+          r.compact();
+        }
         c.setTransform(1,0,0,1,212-x,212-y);
         drawer.drawAuras(r);
         for (const p of r.projectiles) {

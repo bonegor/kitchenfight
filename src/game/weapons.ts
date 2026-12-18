@@ -451,9 +451,10 @@ def({
   sfx: 'w_forchette',
   base: S({ damage: 24, cooldown: 99999, speed: 1.15, amount: 4, duration: 99999, area: 1.25, pierce: Infinity, hitDelay: 0.35, knockback: 2.4 }),
   levels: [],
-  fire(run, w) {
-    w.state.n = -1; // force rebuild in update
-    void run;
+  fire(run) {
+    // update() already placed the permanent ring on the first frame.
+    // Ring the tines once, without restarting their orbit after the chest.
+    run.sfx('w_forchette', { volume: 0.62, pitch: 0.84 });
   },
   update(run, w) {
     const s = w.stats(run);
@@ -461,12 +462,13 @@ def({
     const list: Projectile[] = (w.state.list ??= []);
     for (let i = list.length - 1; i >= 0; i--) if (!list[i].alive || list[i].weapon !== w) list.splice(i, 1);
     if (w.state.n !== n || list.length !== n) {
+      const start = list[0]?.angle ?? 0;
       for (const p of list) p.alive = false;
       list.length = 0;
       for (let i = 0; i < n; i++) {
         const p = baseProj(run, w, s, 'proj.tridente');
         p.kind = 'orbit';
-        p.angle = (i / n) * TAU;
+        p.angle = start + (i / n) * TAU;
         p.life = p.max = 1e9;
         p.r = 15;
         p.faceVel = false;
