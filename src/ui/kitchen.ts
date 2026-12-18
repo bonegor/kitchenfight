@@ -1,6 +1,7 @@
 import type { Batch } from '../game/batches';
 import type { RecipeDef } from '../game/recipes';
 import { ENEMIES } from '../game/enemies';
+import { prepSound } from '../game/cookingSounds';
 import { spriteURL, spriteIconURL } from '../gfx/sprites';
 import { audio } from '../audio/audio';
 import { h, img } from './dom';
@@ -34,7 +35,10 @@ export function kitchenPage(r: RecipeDef, batch: Batch, number: number, done: Se
           if (done.has(key)) done.delete(key);
           else done.add(key);
           update();
-          audio.sfx(done.size === checks.size ? 'recipe_complete' : 'ui_click');
+          const item = done.has(key) && r.ingredients.find((i) => i.id === key);
+          if (done.size === checks.size) audio.sfx('recipe_complete');
+          else if (item) audio.sfx(prepSound(r.id, item), { volume: 0.86 });
+          else audio.sfx('ui_click');
         },
       },
       h('span', { class: 'kitchen-mark', 'aria-hidden': 'true' }, h('span', {}, marker), glyph('check')),

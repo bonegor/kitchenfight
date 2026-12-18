@@ -7,7 +7,7 @@
 // Web Audio is instrumented before the game loads: buffers decoded from the MP3s (or created on the
 // OfflineAudioContext that aligns them) count as "recorded"; buffers made on the realtime context are synthesized.
 // Every AudioBufferSourceNode.start() is classified: recorded voice, synthesized layer of a recorded voice
-// (same start time, right after it), synthesized-only (fallback) or music (> 8 s buffers). Speech bubbles are
+// (same start time, right after it), synthesized-only (cooking, fuse or fallback) or music (> 8 s buffers). Speech bubbles are
 // switched off so that the formant babble (not an SFX) is not counted.
 // Startup: the title is clicked the moment it appears and the menu is used at once (no waiting for the MP3s), so
 // the report shows how many sounds still fell back to the synthesized versions while decoding was in progress, and
@@ -15,6 +15,7 @@
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -23,9 +24,18 @@ const arg = (k, d) => {
   return i >= 0 ? process.argv[i + 1] : d;
 };
 const file = arg('file', '');
-const url = file ? 'file://' + path.resolve(file) : arg('url', 'http://localhost:5183/');
+const url = file ? pathToFileURL(path.resolve(file)).href : arg('url', 'http://localhost:5183/');
 const secs = +arg('secs', '25');
-const manifest = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'src', 'audio', 'assets', 'sfx', 'manifest.json'), 'utf8'));
+const sfxDir = fileURLToPath(new URL('../../src/audio/assets/sfx/', import.meta.url));
+const manifest = JSON.parse(fs.readFileSync(path.join(sfxDir, 'manifest.json'), 'utf8'));
+// Instrument samples are also decoded through OfflineAudioContext. Identify effects by
+// their bytes so that a fast bank load cannot hide a missing MP3 or inflate the count.
+const fingerprint = bytes => {
+  let hash = 2166136261;
+  for (const byte of bytes) hash = Math.imul(hash ^ byte, 16777619);
+  return bytes.length + '/' + hash;
+};
+const effects = Object.keys(manifest.assets).map(name => fingerprint(fs.readFileSync(path.join(sfxDir, name + '.mp3'))));
 const nAssets = Object.keys(manifest.assets).length;
 
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -35,15 +45,21 @@ page.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
 page.on('console', (m) => {
   if (m.type() === 'error') logs.push('console: ' + m.text());
 });
-await page.addInitScript(() => {
+await page.addInitScript((effects) => {
+  const match = new Set(effects);
+  const sizes = new Set(effects.map(id => Number(id.split('/')[0])));
   const st = { decoded: 0, decodeFailed: 0, decodeMs: 0, firstDecode: 0, lastDecode: 0, recorded: 0, layer: 0, synthOnly: 0, music: 0, beforeReady: 0 };
-  // window.__nAssets is set by an init script registered right after this one
+  const nAssets = effects.length;
   window.__sfxStats = st;
   const recBufs = new WeakSet();
   const Off = window.OfflineAudioContext;
   const B = window.BaseAudioContext || window.AudioContext;
   const dec = B.prototype.decodeAudioData;
   B.prototype.decodeAudioData = function (data, ok, err) {
+    if (!sizes.has(data.byteLength)) return dec.call(this, data, ok, err);
+    let hash = 2166136261;
+    for (const byte of new Uint8Array(data)) hash = Math.imul(hash ^ byte, 16777619);
+    if (!match.has(data.byteLength + '/' + hash)) return dec.call(this, data, ok, err);
     const t0 = performance.now();
     if (!st.firstDecode) st.firstDecode = t0;
     const p = dec.call(
@@ -85,14 +101,13 @@ await page.addInitScript(() => {
       } else if (prev && prev.when === when && prev.ctx === this.context) st.layer++;
       else if (b.length > 1) {
         st.synthOnly++;
-        if (st.decodeFailed === 0 && st.decoded < window.__nAssets) st.beforeReady++;
+        if (st.decodeFailed === 0 && st.decoded < nAssets) st.beforeReady++;
       }
     }
     prev = null;
     return start.call(this, when, ...rest);
   };
-});
-await page.addInitScript((n) => (window.__nAssets = n), nAssets);
+}, effects);
 const t0 = Date.now();
 await page.goto(url, { waitUntil: 'domcontentloaded' });
 await page.waitForSelector('.press-start', { timeout: 120000 });
@@ -105,7 +120,7 @@ for (const b of btns.slice(0, 4)) {
   await page.waitForTimeout(60);
 }
 const startup = await page.evaluate(() => ({ t: Math.round(performance.now()), ...window.__sfxStats }));
-await page.waitForFunction(() => window.__sfxStats.decoded >= window.__nAssets || window.__sfxStats.decodeFailed > 0, null, { timeout: 30000 });
+await page.waitForFunction(n => window.__sfxStats.decoded >= n || window.__sfxStats.decodeFailed > 0, nAssets, { timeout: 30000 });
 await page.waitForTimeout(800);
 // the menu again, everything decoded now
 for (const b of btns.slice(0, 4)) {
@@ -116,8 +131,10 @@ const menu = await page.evaluate(() => ({ ...window.__sfxStats }));
 // a real run, autoplayed with keyboard input; level-ups and chests are picked automatically
 await page.evaluate(() => {
   const kf = window.__kf;
-  kf.save.unlockedChars = ['enzo', 'nonna', 'peppe', 'sofia', 'tommaso', 'concetta', 'micio'];
-  kf.startRun('enzo', 'kitchen');
+  kf.save.settings.speech = 0;
+  kf.save.settings.bubbles = false;
+  kf.applySettings();
+  kf.startRun('enzo', 'pomodoro');
 });
 await page.waitForFunction(() => !!window.__kf.run, null, { timeout: 20000 });
 await page.evaluate(() => {
@@ -158,3 +175,4 @@ console.log(JSON.stringify({
 }, null, 1));
 console.log(logs.length ? 'PAGE LOG:\n' + logs.slice(0, 20).join('\n') : 'no page errors');
 await browser.close();
+if (logs.length || res.decodeFailed || res.decoded !== nAssets || res.recorded <= menu.recorded || !res.run?.t) process.exitCode = 1;

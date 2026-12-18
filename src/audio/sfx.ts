@@ -4,6 +4,7 @@
  * Per-id rate limits / voice caps keep combat from turning into mush.
  */
 import type { SfxId } from './audio';
+import { KITCHEN_FOLEY } from './foley';
 import { addPartials, Biquad, centsToRatio, clamp, ksString, mtof, type Partial, Rng, Svf, TAU } from './dsp';
 
 export interface SfxRender {
@@ -509,6 +510,8 @@ export const SFX: Record<SfxId, SfxDef> = {
       g.bell(0.18, glockParts(note(100), 0.8), 0.35);
     },
   },
+
+  ...KITCHEN_FOLEY,
 
   // A spoon taps the plate. The ceramic attack is shared by the ingredient,
   // the expanding service wave and the cadence that completes the dish.

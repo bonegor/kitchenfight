@@ -309,7 +309,7 @@ Local clone: `/home/user/wyzowl/sfx-kit/sounds`
 
 ### Every id through the real engine (offline render, one call at volume 1, every variant)
 
-Measured as played on stereo speakers (a mono voice is up-mixed to both channels), pre-compressor, SFX volume at its default (0.9). Latency = call -> first sample above -50 dB re the sound's peak; attack = first sample above -20 dB, the perceptual onset (designed swells are slow on purpose). LK100 / LK400 = loudest 100 / 400 ms, K-weighted (LUFS scale); integrated = BS.1770 gated loudness of the whole sound. "synth" = the same call with the recorded version disabled. The cooking cues and the enemy fuse use synthesis in both modes.
+Measured as played on stereo speakers (a mono voice is up-mixed to both channels), pre-compressor, SFX volume at its default (0.9). Latency = call -> first sample above -50 dB re the sound's peak; attack = first sample above -20 dB, the perceptual onset (designed swells are slow on purpose). LK100 / LK400 = loudest 100 / 400 ms, K-weighted (LUFS scale); integrated = BS.1770 gated loudness of the whole sound. "synth" = the same call with the recorded version disabled. The cooking cues, ingredient sounds and enemy fuse use synthesis in both modes.
 
 | id | recorded used | variants | synth layer | latency ms (-50 dB) | attack ms (-20 dB, min..max) | dur s | LK100 rec (min..max) | LK100 synth | rec - synth: LK100 / LK400 / integrated | RMS | peak / true peak | clipped |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -327,6 +327,16 @@ Measured as played on stereo speakers (a mono voice is up-mixed to both channels
 | `chest_reward` | yes | 1 | - | 0.00 | 0.7..0.7 | 0.96 | -17.1 (-17.1..-17.1) | -17.3 | +0.2 / +0.1 / -0.2 | -27.8 | -11.8 / -11.4 | 0 |
 | `evolution` | yes | 1 | - | 0.27 | 38.4..38.4 | 2.42 | -14.7 (-14.7..-14.7) | -13.4 | -1.3 / -0.0 / +1.3 | -24.1 | -6.8 / -6.7 | 0 |
 | `new_weapon` | yes | 1 | - | 0.31 | 2.3..2.3 | 0.88 | -15.0 (-15.0..-15.0) | -16.0 | +1.0 / -0.6 / -0.9 | -23.6 | -10.3 / -10.3 | 0 |
+| `prep_chop` | synthesis | 3 | - | 0.04 | 0.2..0.2 | 0.47 | -21.0 (-21.6..-20.3) | -21.0 | +0.0 / +0.0 / +0.0 | -26.9 | -8.4 / -8.1 | 0 |
+| `prep_pan` | synthesis | 3 | - | 0.02 | 0.0..0.0 | 0.78 | -20.9 (-21.2..-20.6) | -20.9 | +0.0 / +0.0 / +0.0 | -33.0 | -14.8 / -14.5 | 0 |
+| `prep_pour` | synthesis | 3 | - | 0.04 | 0.2..0.2 | 0.71 | -21.4 (-21.6..-21.3) | -21.4 | +0.0 / +0.0 / +0.0 | -28.5 | -13.7 / -13.7 | 0 |
+| `prep_boil` | synthesis | 3 | - | 0.02 | 0.0..0.0 | 0.73 | -21.3 (-22.6..-19.9) | -21.3 | +0.0 / +0.0 / +0.0 | -28.3 | -11.5 / -11.5 | 0 |
+| `prep_whisk` | synthesis | 3 | - | 0.02 | 0.0..0.0 | 0.78 | -21.0 (-21.5..-20.4) | -21.0 | +0.0 / +0.0 / +0.0 | -28.7 | -9.7 / -9.4 | 0 |
+| `prep_grind` | synthesis | 3 | - | 0.58 | 0.8..1.2 | 0.49 | -21.0 (-21.5..-20.5) | -21.0 | +0.0 / +0.0 / +0.0 | -28.5 | -12.5 / -11.8 | 0 |
+| `prep_dough` | synthesis | 3 | - | 0.04 | 0.2..0.3 | 0.55 | -20.7 (-21.0..-20.1) | -20.7 | +0.0 / +0.0 / +0.0 | -28.2 | -8.1 / -8.1 | 0 |
+| `prep_grate` | synthesis | 3 | - | 0.02 | 0.0..0.0 | 0.52 | -21.3 (-22.1..-20.9) | -21.3 | +0.0 / +0.0 / +0.0 | -31.0 | -12.6 / -12.1 | 0 |
+| `prep_scatter` | synthesis | 3 | - | 0.15 | 0.4..0.9 | 0.49 | -20.8 (-21.6..-20.2) | -20.8 | +0.0 / +0.0 / +0.0 | -31.8 | -14.2 / -12.7 | 0 |
+| `prep_coffee` | synthesis | 3 | - | 0.08 | 0.5..0.5 | 0.84 | -21.2 (-21.6..-20.8) | -21.2 | +0.0 / +0.0 / +0.0 | -32.0 | -12.0 / -11.5 | 0 |
 | `ingredient` | synthesis | 1 | - | 0.02 | 0.0..0.0 | 0.72 | -18.6 (-18.6..-18.6) | -18.6 | +0.0 / +0.0 / +0.0 | -26.5 | -10.3 / -10.3 | 0 |
 | `servizio` | synthesis | 1 | - | 0.02 | 0.0..0.0 | 0.60 | -18.0 (-18.0..-18.0) | -18.0 | +0.0 / +0.0 / +0.0 | -26.5 | -11.3 / -11.3 | 0 |
 | `recipe_complete` | synthesis | 1 | - | 0.02 | 0.0..0.0 | 1.61 | -14.9 (-14.9..-14.9) | -14.9 | +0.0 / +0.0 / +0.0 | -23.6 | -7.7 / -7.7 | 0 |
@@ -373,7 +383,7 @@ Measured as played on stereo speakers (a mono voice is up-mixed to both channels
 | `burn` | yes | 3 | - | 0.00 | 0.5..0.5 | 0.13 | -25.9 (-25.9..-25.8) | -26.1 | +0.3 / -0.3 / +0.2 | -33.0 | -8.7 / -7.9 | 0 |
 | `freeze` | yes | 1 | - | 0.00 | 0.2..0.2 | 0.47 | -22.4 (-22.4..-22.4) | -20.8 | -1.5 / +1.5 / +0.3 | -32.1 | -11.4 / -11.3 | 0 |
 
-ids: 59; every variant played using its intended source: true; max latency (call -> first sound above -50 dB re its peak, pre-compressor): 0.35 ms; slowest attack (-20 dB) of an event-locked id: 3.0 ms (pickup_coin; designed swells excluded: ui_unlock, chest_open, evolution, player_revive, elite_spawn, boss_warning, boss_roar, pickup_gelato); largest loudness deviation from the synthesized version (variant means): 1.7 dB; clipped samples: 0
+ids: 69; every variant played using its intended source: true; max latency (call -> first sound above -50 dB re its peak, pre-compressor): 0.58 ms; slowest attack (-20 dB) of an event-locked id: 3.0 ms (pickup_coin; designed swells excluded: ui_unlock, chest_open, evolution, player_revive, elite_spawn, boss_warning, boss_roar, pickup_gelato); largest loudness deviation from the synthesized version (variant means): 1.7 dB; clipped samples: 0
 
 ### Pitch ramps (combo pitch; full-band dominant frequency, A-weighted level)
 
@@ -423,27 +433,37 @@ Each asset re-encoded without the LAME/Xing header (no gapless info: the decoder
 
 ### Stress test (20 s busy fight + music, real engine, offline render)
 
-2662 sfx calls (hits ~45/s, XP pickups ~35/s with combo pitch ramp, deaths, shots, burns, explosions, all 14 weapons on cooldown, 19 rare cues over Sugo in fuga); 1972 played after rate limiting / voice stealing.
+2672 sfx calls (hits ~45/s, XP pickups ~35/s with combo pitch ramp, deaths, shots, burns, explosions, all 14 weapons on cooldown, 29 rare cues over Sugo in fuga); 1982 played after rate limiting / voice stealing.
 
 The dry cooking cue and the rest of the mix are measured separately before compression. Each value is the loudest 100 ms within the first 300 ms of the cue.
 
 | cue | LK100 | rest of mix | difference (LU) |
 |---|---|---|---|
-| ingredient | -18.2 | -22.4 | 4.1 |
-| servizio | -17.7 | -16.1 | -1.7 |
-| recipe_complete | -16.0 | -16.0 | 0.0 |
+| prep_pan | -21.6 | -21.6 | 0.0 |
+| ingredient | -17.9 | -22.1 | 4.2 |
+| prep_pour | -21.3 | -21.6 | 0.2 |
+| prep_chop | -21.2 | -18.8 | -2.4 |
+| prep_whisk | -22.5 | -17.3 | -5.2 |
+| prep_scatter | -22.6 | -13.1 | -9.5 |
+| prep_grind | -22.6 | -21.0 | -1.6 |
+| servizio | -18.2 | -16.4 | -1.8 |
+| prep_dough | -22.7 | -12.9 | -9.8 |
+| prep_boil | -22.7 | -20.0 | -2.6 |
+| prep_grate | -22.2 | -22.8 | 0.5 |
+| prep_coffee | -26.8 | -23.5 | -3.3 |
+| recipe_complete | -16.1 | -16.4 | 0.4 |
 
 | | recorded set | synthesized set | music only |
 |---|---|---|---|
-| mix loudness (LUFS, integrated) | -15.6 | -15.7 | -23.3 |
-| loudest 400 ms (LK) | -11.2 | -11.3 | -20.1 |
-| output peak (dBFS) / clipped samples | -1.4 / 0 | -2.9 / 0 | -8.0 / 0 |
-| max simultaneous sfx voices (cap 40) | 37 | 37 | - |
-| render CPU (offline, % of one core) | 4.1 | 3.6 | - |
-| important cues played | 19/19 | | |
+| mix loudness (LUFS, integrated) | -15.5 | -15.7 | -23.3 |
+| loudest 400 ms (LK) | -11.1 | -11.2 | -20.1 |
+| output peak (dBFS) / clipped samples | -1.2 / 0 | -2.8 / 0 | -8.0 / 0 |
+| max simultaneous sfx voices (cap 40) | 37 | 36 | - |
+| render CPU (offline, % of one core) | 3.9 | 3.7 | - |
+| important cues played | 29/29 | | |
 | cap saturation (6 s, every id every frame) | cap reached in 357/360 frames, max 46 voices; priority cues played 24/24 (23/23 while at the cap); voices left after: 0 | | |
-| main-thread cost of sfx() | 57 us/call avg, 0.6 ms max per frame | | |
+| main-thread cost of sfx() | 51 us/call avg, 0.6 ms max per frame | | |
 
 ### Realtime AudioContext (headless Chromium)
 
-Context 48000 Hz. 113 MP3s decoded in 372 ms on an otherwise idle page (0 failures; in the game, where decoding shares the main thread with loading, `scripts/audio/sfx_game_check.mjs` reports when it finishes); decoder delay trimmed at runtime: 0..0 samples (Chromium strips the LAME encoder delay itself). All recorded and synthesized cues played: true. sfx() call cost: max 0.40 ms; 1000 calls in a burst: 2.5 ms.
+Context 48000 Hz. 113 MP3s decoded in 371 ms on an otherwise idle page (0 failures; in the game, where decoding shares the main thread with loading, `scripts/audio/sfx_game_check.mjs` reports when it finishes); decoder delay trimmed at runtime: 0..0 samples (Chromium strips the LAME encoder delay itself). All recorded and synthesized cues played: true. sfx() call cost: max 0.40 ms; 1000 calls in a burst: 4.1 ms.

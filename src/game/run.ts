@@ -20,6 +20,7 @@ import { recipeById, intruderIn, FRIEND_OR_FOE, foeLineFor, friendLineFor, RECIP
 import { sightingToast, extraToast } from './sightings';
 import { RNG, TAU, clamp } from '../core/math';
 import { audio, SfxId, SfxOpts } from '../audio/audio';
+import { prepSound } from './cookingSounds';
 import type { SaveData } from '../core/save';
 import { hasSprite } from '../gfx/sprites';
 
@@ -454,6 +455,7 @@ export class Run {
     // Never leave an ingredient embedded in a collider, even in a crowded market.
     if (!this.world.free(x, y, 20)) { x = p.x; y = p.y; }
     this.dropPickup('ingredient', x, y, index, false);
+    this.sfx(prepSound(this.stage.recipe, ing), {}, x);
     // the green arrow is only drawn while the badge is off screen (render.ts drawIndicators, same margin):
     // a badge that appears in view is named as what there is to see
     const inView = this.onScreen(x, y, -10);

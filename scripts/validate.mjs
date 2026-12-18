@@ -27,6 +27,10 @@ const res = await page.evaluate(async () => {
   const { updateEnemy, shoot, hazard, danger } = await import('/src/game/ai.ts');
   const { dodgeTip } = await import('/src/game/tactics.ts');
   const { BATCHES } = await import('/src/game/batches.ts');
+  const { prepSound } = await import('/src/game/cookingSounds.ts');
+  const { KITCHEN_FOLEY } = await import('/src/audio/foley.ts');
+  const { renderSfx } = await import('/src/audio/sfx.ts');
+  const { audio } = await import('/src/audio/audio.ts');
   const { SONGS } = await import('/src/audio/songs/index.ts');
   const { MUSIC_PIECES } = await import('/src/audio/musiccredits.ts');
   const { BOSS_PROJECTILES } = await import('/src/game/bosses/index.ts');
@@ -57,10 +61,16 @@ const res = await page.evaluate(async () => {
   for (const m of MEDALS) need.add(m.icon);
   for (const id of BOSS_PROJECTILES) need.add(id);
   // Il Menù: ingredients, dishes, intruders, hazards
+  const unusedSounds = new Set(Object.keys(KITCHEN_FOLEY));
   for (const d of Object.values(INGREDIENTS)) need.add(d.sprite);
   for (const r of RECIPES) {
     need.add(r.sprite);
-    for (const i of r.ingredients) need.add(i.sprite);
+    for (const i of r.ingredients) {
+      need.add(i.sprite);
+      const cue = prepSound(r.id, i);
+      if (!KITCHEN_FOLEY[cue]) problems.push(r.id + ': missing kitchen sound for ' + i.id);
+      unusedSounds.delete(cue);
+    }
     for (const i of r.intruders) {
       const home = i.fromDish ? RECIPES.find(d => d.id === i.fromDish) : r;
       const toast = home && sightingToast(home, i);
@@ -74,6 +84,46 @@ const res = await page.evaluate(async () => {
       if (!ENEMIES[x] || !extraReason(x) || !extraToast(x).endsWith(extraReason(x)) || extraToast(x).length > 84)
         problems.push(r.id + ': missing or overlong instructions for ' + x);
     }
+  }
+  for (const id of unusedSounds) problems.push('Unused kitchen sound ' + id);
+  // Both browser sample rates, all strokes. The directional cue belongs to the
+  // ingredient entering the arena, including when its position had to be adjusted.
+  for (const [id, cue] of Object.entries(KITCHEN_FOLEY)) {
+    for (const sr of [44100, 48000]) {
+      const signatures = new Set();
+      for (let variant = 0; variant < cue.variants; ++variant) {
+        const { l: pcm } = renderSfx(id, sr, variant);
+        let energy = 0, peak = 0;
+        for (const v of pcm) {
+          energy += v * v;
+          peak = Math.max(peak, Math.abs(v));
+        }
+        signatures.add(energy);
+        if (!(peak > 0.1 && peak < 0.95 && energy / pcm.length > 1e-5 && pcm.at(-1) === 0))
+          problems.push(id + ': invalid kitchen sound @ ' + sr + ' Hz, variant ' + variant);
+      }
+      if (signatures.size !== 3) problems.push(id + ': repeated kitchen sound @ ' + sr + ' Hz');
+    }
+  }
+  {
+    const original = audio.sfx;
+    const heard = [];
+    try {
+      audio.sfx = (name, opts) => heard.push([name, opts.pan]);
+      for (const stage of STAGES) {
+        const r = new Run(stage, CHARACTERS[0], structuredClone(window.__kf.save), { onToast() {} });
+        const items = r.recipe.ingredients;
+        for (let i = 0; i < items.length; ++i) {
+          heard.length = 0;
+          r.spawnIngredient(i);
+          const ing = r.pickups.at(-1);
+          const [name, pan] = heard[0] ?? [];
+          if (heard.length !== 1 || name !== prepSound(stage.recipe, items[i]) || ing?.kind !== 'ingredient' ||
+              Math.sign(pan) !== Math.sign(ing.x - (r.view.x0 + r.view.x1) / 2) || Math.abs(pan) > 0.6)
+            problems.push(stage.id + ': missing or misdirected audio cue for ' + items[i].id);
+        }
+      }
+    } finally { audio.sfx = original; }
   }
   for (const id of Object.keys(SONGS)) {
     if (MUSIC_PIECES.filter(p => p.id === id).length !== 1) problems.push(`Invalid music credits for ${id}`);

@@ -28,7 +28,12 @@ export type MusicId =
   | 'victory' // victory (short, may loop softly)
   | 'gameover'; // defeat (short, sad-comic)
 
+export type PrepSound =
+  | 'prep_chop' | 'prep_pan' | 'prep_pour' | 'prep_boil' | 'prep_whisk'
+  | 'prep_grind' | 'prep_dough' | 'prep_grate' | 'prep_scatter' | 'prep_coffee';
+
 export type SfxId =
+  | PrepSound
   // UI
   | 'ui_hover' | 'ui_click' | 'ui_back' | 'ui_confirm' | 'ui_buy' | 'ui_error' | 'ui_unlock' | 'ui_tick'
   // progression

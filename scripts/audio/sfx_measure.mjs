@@ -412,7 +412,7 @@ fs.writeFileSync(path.join(outDir, 'per_id.md'), lines.join('\n') + '\n');
 docParts.push('### Every id through the real engine (offline render, one call at volume 1, every variant)', '',
   'Measured as played on stereo speakers (a mono voice is up-mixed to both channels), pre-compressor, SFX volume at its default (0.9). ' +
   'Latency = call -> first sample above -50 dB re the sound\'s peak; attack = first sample above -20 dB, the perceptual onset (designed swells are slow on purpose). ' +
-  'LK100 / LK400 = loudest 100 / 400 ms, K-weighted (LUFS scale); integrated = BS.1770 gated loudness of the whole sound. "synth" = the same call with the recorded version disabled. The cooking cues and the enemy fuse use synthesis in both modes.', '', ...lines, '');
+  'LK100 / LK400 = loudest 100 / 400 ms, K-weighted (LUFS scale); integrated = BS.1770 gated loudness of the whole sound. "synth" = the same call with the recorded version disabled. The cooking cues, ingredient sounds and enemy fuse use synthesis in both modes.', '', ...lines, '');
 if (wantWav) {
   for (const [id, r] of Object.entries(perId)) if (r.wav) fs.writeFileSync(path.join(outDir, `${id}.json`), JSON.stringify(r.wav));
 }
@@ -624,7 +624,15 @@ if (!onlyIds.length) {
       ['w_vesuvio', 2.2, 3, 0.12, { volume: 0.8 }], ['w_forma', 3.8, 2, 0.4, { volume: 0.8 }], ['w_basilico', 1.0, 3, 0.07, { volume: 0.55 }], ['w_forno', 0.5, 1, 0, { volume: 0.25 }]];
     for (const [id, cd, n, iv, o] of weapons) for (let t = 0.6 + rnd(); t < T; t += cd) for (let i = 0; i < n; i++) ev.push([t + i * iv, id, { ...o, pan: pan() }]);
     // rare, important sounds that must never be dropped
-    const cooking = [[1.8, 'ingredient', { pitch: 1.26 }], [8.1, 'servizio', {}], [16.8, 'recipe_complete', {}]];
+    // Compress a whole service into one stress pass, with room between the
+    // tails so each isolated cue measurement belongs to one source.
+    const cooking = [
+      [0.54, 'prep_pan', {}], [1.8, 'ingredient', { pitch: 1.26 }],
+      [2.77, 'prep_pour', {}], [3.8, 'prep_chop', {}], [4.70, 'prep_whisk', {}],
+      [5.83, 'prep_scatter', {}], [6.67, 'prep_grind', {}], [8.1, 'servizio', {}],
+      [9.37, 'prep_dough', {}], [10.96, 'prep_boil', {}], [13.55, 'prep_grate', {}],
+      [14.61, 'prep_coffee', {}], [16.8, 'recipe_complete', {}],
+    ];
     const imp = [...cooking, [3.0, 'player_hurt', { volume: 0.8 }], [4.0, 'levelup', {}], [5.5, 'new_weapon', {}], [6.0, 'chest_drop', { volume: 1 }],
       [7.0, 'boss_warning', {}], [9.2, 'boss_roar', {}], [10.5, 'boss_slam', {}], [11.0, 'player_hurt', { volume: 0.8 }], [12.0, 'boss_shoot', { volume: 0.5 }],
       [13.0, 'pickup_heal', {}], [14.0, 'low_hp', { volume: 0.5 }], [15.0, 'pickup_bell', {}], [16.0, 'boss_death', {}], [17.5, 'pickup_spumante', {}],

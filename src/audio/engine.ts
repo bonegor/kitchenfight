@@ -244,6 +244,7 @@ export class AudioEngine implements AudioAPI {
   private sfxBufs = new Map<string, AudioBuffer>();
   private sfxState = new Map<SfxId, { last: number; voices: Voice[]; lastVariant: number }>();
   private activeVoices = 0;
+  private prep: Voice | null = null;
   private sfxPrerendering = false;
   private speech: Voice | null = null;
   private lastSpeech = 0;
@@ -1205,7 +1206,8 @@ export class AudioEngine implements AudioAPI {
       const trim = routine ? Math.sqrt(9 / clamp(this.activeVoices, 9, 23)) : 1;
       g.gain.value = vol * recGain * trim;
       const bus = routine && this.combat ? this.combat : this.sfxVol;
-      const hold = FOCUS[id];
+      const prep = id.startsWith('prep_');
+      const hold = prep ? 0.26 : FOCUS[id];
       if (this.combat && hold) this.dip(this.combat.gain, now, 0.6, 0.015, hold, 0.23);
       src.connect(g);
       let extra: AudioBufferSourceNode | null = null;
@@ -1229,12 +1231,22 @@ export class AudioEngine implements AudioAPI {
       } else g.connect(bus);
       const dur = Math.max(buf.duration, synBuf ? synBuf.duration : 0);
       const voice: Voice = { src, gain: g, end: now + dur / rate + 0.02, extra: extra ?? undefined };
+      if (prep) {
+        // Ingredients can be checked in quick succession in the cookbook.
+        // Leave the ordinary hit, speech and notification voices alone.
+        if (this.prep && this.prep.end > now && !steal) {
+          this.killVoice(this.prep, now);
+          this.prep.end = now;
+        }
+        this.prep = voice;
+      }
       st.voices.push(voice);
       st.last = now;
       this.activeVoices++;
       // the longer source ends the voice (and frees the shared nodes)
       const last = extra && synBuf && synBuf.duration > buf.duration ? extra : src;
       last.onended = () => {
+        if (this.prep === voice) this.prep = null;
         this.activeVoices = Math.max(0, this.activeVoices - 1);
         try {
           src.disconnect();
