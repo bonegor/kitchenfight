@@ -676,7 +676,7 @@ export class Run {
     this.sayT = this.realTime + 5;
     const text = lines[Math.floor(this.rng.next() * lines.length)];
     this.fx.bubble(this.player, text, -78, color, 1.7, true);
-    if (!this.muted) audio.voice(text, this.char.voice);
+    if (!this.muted) audio.voice(text, this.char.voice, this.char.id);
   }
 
   heal(amount: number) {
@@ -1889,9 +1889,9 @@ export class Run {
     // (the "<ingredient> ✓ n/m" + buff banner comes from hooks.onIngredient, not world text)
     this.service.serve(this, index);
     this.fx.burst(pl.x, pl.y - 20, 24, { sprite: 'fx.spark', speed: 220, size: 1, life: 0.8, additive: true });
-    this.say([ing.it + '!', 'Questo sì!', 'Ci vuole!', 'Che profumo!', 'Perfetto!'], true, '#e8ffd8');
     const complete = n === m;
     if (complete) this.completeRecipe();
+    else this.say([ing.it + '!', 'Questo sì!', 'Ci vuole!', 'Che profumo!', 'Perfetto!'], true, '#e8ffd8');
     this.hooks.onIngredient(index, complete);
     // friend or foe: the same ingredient is a crime in another dish
     // (it jumps the queue: it is about the pickup that just happened)
@@ -1913,7 +1913,7 @@ export class Run {
     this.sfx('recipe_complete');
     this.fx.screenFlash(0.45, '#eaffd8');
     this.fx.burst(pl.x, pl.y - 30, 70, { sprite: 'fx.confetti', frames: 6, speed: 520, size: 1, life: 2.2, gravity: 300, up: 380, shrink: false, drag: 1.4, spin: 14 });
-    this.fx.bubble(pl, 'Come la faceva la Nonna!', -80, '#fff3b0', 2, true);
+    this.say([this.char.lines.plated], true, '#fff3b0');
   }
 
   /** Queue a toast (rate-limited so sightings and notes do not flood the screen). False = queue full, dropped. */

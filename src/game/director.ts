@@ -205,9 +205,9 @@ export class Director {
     run.fx.bubble(e, taunt, -e.r * 2.3, '#ffe1d6', 2.6, true);
     // the taunt is spoken once the roar (1.0-1.4 s) has had its moment: boss speech cuts the roar
     run.schedule(1.2, () => {
-      if (e.alive && !run.muted) audio.voice(taunt, 'boss');
+      if (e.alive && !run.muted) audio.voice(taunt, 'boss', id);
     });
-    run.schedule(3.4, () => run.say(['MAMMA MIA!', 'Non si fa!', 'Vergogna!', 'Che orrore!'], true, '#ffd0c8'));
+    run.schedule(3.4, () => run.say(run.char.lines.retort, true, '#ffd0c8'));
     run.hooks.onBoss(e, final);
   }
 

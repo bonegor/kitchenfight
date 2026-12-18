@@ -97,7 +97,7 @@ export interface AudioAPI {
   /** Fire a sound effect. Must be cheap to call many times per frame (internally rate-limited). */
   sfx(id: SfxId, opts?: SfxOpts): void;
   /** Gibberish "speech" for comic speech bubbles (formant babble), ~syllables from text. */
-  voice(text: string, mood: VoiceMood): void;
+  voice(text: string, mood: VoiceMood, speaker?: string): void;
   /** 0..1 volumes */
   setVolumes(master: number, music: number, sfx: number, speech?: number): void;
 }

@@ -19,7 +19,7 @@ export type WorkerReq =
   | { type: 'bankDone'; seq: number }
   | { type: 'music'; seq: number; id: MusicId; sr: number }
   | { type: 'sfx'; seq: number; sr: number; list: Array<[SfxId, number]> }
-  | { type: 'voice'; seq: number; sr: number; text: string; mood: VoiceMood };
+  | { type: 'voice'; seq: number; sr: number; text: string; mood: VoiceMood; speaker?: string };
 
 const post = (msg: unknown, transfer?: Transferable[]): void =>
   (self as unknown as { postMessage(m: unknown, t?: Transferable[]): void }).postMessage(msg, transfer);
@@ -77,7 +77,7 @@ self.onmessage = async (e: MessageEvent<WorkerReq>) => {
       }
       post({ seq, ok: true, done: true });
     } else if (req.type === 'voice') {
-      const d = renderVoice(req.sr, req.text, req.mood);
+      const d = renderVoice(req.sr, req.text, req.mood, req.speaker);
       post({ seq, ok: true, data: d }, [d.buffer]);
     }
   } catch (err) {

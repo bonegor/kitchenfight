@@ -64,6 +64,7 @@ export interface CharacterDef {
   bonusText: string;
   unlock: { text: string; check?: (s: import('../core/save').SaveData) => boolean } | null;
   voice: import('../audio/audio').VoiceMood;
+  lines: { open: string[]; retort: string[]; plated: string };
   /** collision radius */
   radius: number;
 }

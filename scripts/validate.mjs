@@ -38,6 +38,8 @@ const res = await page.evaluate(async () => {
   const { PLACEHOLDER_IDS } = await import('/src/gfx/art/placeholders.ts');
   const need = new Set();
   const problems = [];
+  const { inspectVoices } = await import('/scripts/audio/voice_check.mjs');
+  const voices = await inspectVoices(problems);
   for (const e of Object.values(ENEMIES)) {
     need.add(e.sprite);
     if (e.boss) need.add(e.sprite + '.attack');
@@ -277,7 +279,7 @@ const res = await page.evaluate(async () => {
       poses++;
     }
   }
-  return { poses, duels, helpers, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
+  return { poses, duels, helpers, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
     enemies: Object.values(ENEMIES).filter(e => !e.boss).length, bosses: Object.values(ENEMIES).filter(e => e.boss).length,
     ingredients: Object.keys(INGREDIENTS).length, medals: MEDALS.length, checked: need.size, missing, problems, placeholders: PLACEHOLDER_IDS, envs: Object.keys(STAGE_ENVS), total: S.spriteIds('').length };
 });

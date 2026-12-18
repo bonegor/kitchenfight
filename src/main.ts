@@ -303,13 +303,13 @@ class App {
         const final = i === st.bosses.length - 1;
         void audio.preload(final ? ['gameover', 'finalboss', 'victory'] : ['gameover', 'boss', st.score[i + 1]]);
       }));
-      setTimeout(() => {
-        if (this.run === run) {
-          const line = ['Andiamo!', 'Forza!', 'Al lavoro!', 'Pronti!'][Math.floor(Math.random() * 4)];
-          run.fx.bubble(run.player, line, -78, '#fff3d6', 1.8);
-          audio.voice(line, ch.voice);
-        }
-      }, 400);
+      // Use game time so a paused kitchen never starts talking in a menu.
+      run.schedule(0.4, () => {
+        if (this.run !== run) return;
+        const line = ch.lines.open[Math.floor(Math.random() * ch.lines.open.length)];
+        run.fx.bubble(run.player, line, -78, '#fff3d6', 1.8);
+        if (!run.muted) audio.voice(line, ch.voice, ch.id);
+      });
       // the dish, plated, with its real ingredients (held: nothing cuts it short but a boss)
       this.ui.dishBanner(run);
       if (this.save.wins === 0 && this.save.runs < 3) {

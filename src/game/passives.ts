@@ -71,37 +71,44 @@ export function powerupCost(p: PowerupDef, rank: number, totalBought: number): n
 export const CHARACTERS: CharacterDef[] = [
   {
     id: 'enzo', name: 'Chef Enzo', title: 'Il Capo', sprite: 'chef.enzo', portrait: 'portrait.enzo', weapon: 'mattarello',
+    lines: { open: ['Ai fornelli!', 'Via col servizio!', 'Si cucina!'], retort: ['Non si fa!', 'Fuori di qui!', 'Mamma mia!', 'In cucina mia?!'], plated: 'A tavola!' },
     bio: 'Head chef of Trattoria da Enzo. Has never once put cream in a carbonara and never will.',
     mods: [{ stat: 'might', add: 0.1 }], bonusText: '+10% Might', unlock: null, voice: 'angry', radius: 14,
   },
   {
     id: 'nonna', name: 'Nonna Pina', title: 'La Nonna', sprite: 'chef.nonna', portrait: 'portrait.nonna', weapon: 'ciabatta',
+    lines: { open: ['Ci pensa nonna!', 'Dov’è la ciabatta?', 'Su, al lavoro!'], retort: ['Vieni qua!', 'La ciabatta!', 'Ma che combini?', 'Giù le mani!'], plated: 'Mangia, tesoro!' },
     bio: 'Eighty-seven years old. Her slipper has a longer range than most artillery.',
     mods: [{ stat: 'armor', add: 1 }, { stat: 'recovery', add: 0.3 }, { stat: 'moveSpeed', add: -0.1 }],
     bonusText: '+1 Armor, +0.3 HP/s, −10% Speed', unlock: { text: 'Survive 5 minutes in any dish', check: (s: SaveData) => s.bestTime >= 300 }, voice: 'nonna', radius: 13,
   },
   {
     id: 'peppe', name: 'Peppe', title: 'Il Pizzaiolo', sprite: 'chef.peppe', portrait: 'portrait.peppe', weapon: 'pizza',
+    lines: { open: ['Mani in pasta!', 'Gira che ti gira!', 'Forza, guagliù!'], retort: ['Ma tu guarda!', 'Mo’ ti sistemo!', 'Giù le mani!', 'Vade retro!'], plated: 'Servito!' },
     bio: 'Neapolitan pizza maker. Spins dough at 400 rpm. Pineapple is a personal insult.',
     mods: [{ stat: 'area', add: 0.15 }], bonusText: '+15% Area', unlock: { text: 'Defeat 1,000 crimes in total', check: (s: SaveData) => s.totalKills >= 1000 }, voice: 'happy', radius: 15,
   },
   {
     id: 'sofia', name: 'Sofia', title: 'La Romana', sprite: 'chef.sofia', portrait: 'portrait.sofia', weapon: 'forchette',
+    lines: { open: ['Daje!', 'Niente scorciatoie!', 'Annamo!'], retort: ['Ma che, davvero?', 'Ma pure qui?!', 'Aho, basta!', 'Famo sul serio!'], plated: 'Daje, è pronto!' },
     bio: 'Roman trattoria cook. Guanciale, pecorino, eggs, pepper. That is the list. There is no other list.',
     mods: [{ stat: 'cooldown', add: -0.08 }], bonusText: '−8% Cooldown', unlock: { text: 'Win the Carbonara', check: (s: SaveData) => dishWon(s, 'carbonara') || (s.records.kitchen?.wins ?? 0) > 0 }, voice: 'angry', radius: 13,
   },
   {
     id: 'tommaso', name: "Fra' Tommaso", title: 'Il Casaro', sprite: 'chef.tommaso', portrait: 'portrait.tommaso', weapon: 'forma',
+    lines: { open: ['Pace e formaggio!', 'Con pazienza.', 'In cucina, fratelli!'], retort: ['Abbi pietà!', 'Che tentazione!', 'Non ci provare!', 'Santa pazienza!'], plated: 'Che benedizione!' },
     bio: 'Monk and cheesemaker. Ages his Parmigiano 36 months and his patience even longer.',
     mods: [{ stat: 'maxHp', mul: 1.25 }, { stat: 'recovery', add: 0.2 }], bonusText: '+25% Max HP, +0.2 HP/s', unlock: { text: 'Earn 1,000 coins in full services', check: (s: SaveData) => s.totalCoins >= 1000 }, voice: 'happy', radius: 15,
   },
   {
     id: 'concetta', name: 'Zia Concetta', title: 'La Calabrese', sprite: 'chef.concetta', portrait: 'portrait.concetta', weapon: 'peperoncino',
+    lines: { open: ['Largo a zia!', 'Sotto a chi tocca!', 'Ci siamo!'], retort: ['Mo’ ti sistemo!', 'Fatti sotto!', 'Madonna mia!', 'Largo a zia!'], plated: 'Bello e pronto!' },
     bio: 'Fiery Calabrian aunt. Her chilli jars come with a legal disclaimer.',
     mods: [{ stat: 'luck', add: 0.15 }, { stat: 'might', add: 0.1 }], bonusText: '+15% Luck, +10% Might', unlock: { text: "Win the Amatriciana", check: (s: SaveData) => dishWon(s, 'amatriciana') || (s.records.trattoria?.wins ?? 0) > 0 }, voice: 'angry', radius: 14,
   },
   {
     id: 'micio', name: 'Micio', title: 'Il Gatto', sprite: 'chef.micio', portrait: 'portrait.micio', weapon: 'basilico',
+    lines: { open: ['Mrrr… Miao!', 'Miaooo!', 'Prrr!'], retort: ['MRAO!', 'Miao?!', 'GRRR!', 'Mrrrraaaa!'], plated: 'Prrrrr!' },
     bio: "The trattoria's cat. Unpaid, unbothered, and the only one allowed to sit on the counter.",
     mods: [{ stat: 'moveSpeed', add: 0.2 }, { stat: 'magnet', add: 0.3 }, { stat: 'maxHp', mul: 0.85 }], bonusText: '+20% Speed, +30% Magnet, −15% Max HP', unlock: { text: 'Win the Margherita', check: (s: SaveData) => dishWon(s, 'margherita') || (s.records.streets?.wins ?? 0) > 0 }, voice: 'cat', radius: 12,
   },

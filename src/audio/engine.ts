@@ -1290,7 +1290,7 @@ export class AudioEngine implements AudioAPI {
 
   // ------------------------------------------------------------------------------- speech
 
-  voice(text: string, moodIn: VoiceMood): void {
+  voice(text: string, moodIn: VoiceMood, speaker?: string): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running' || !this.voiceGain || !this.vol.speech || !this.vol.master) return;
     const mood: VoiceMood = MOODS.includes(moodIn) ? moodIn : 'happy';
@@ -1300,22 +1300,23 @@ export class AudioEngine implements AudioAPI {
       this.lastSpeech = now;
       this.sfxYieldToSpeech(mood, now);
       const line = String(text ?? '').slice(0, 64);
-      const key = mood + '|' + line;
+      // Even a cache hit must invalidate a previous in-flight request.
+      const token = ++this.speechToken;
+      const key = (speaker ?? '') + '|' + mood + '|' + line;
       const cached = this.voiceCache.get(key);
       if (cached) {
         this.playSpeech(cached);
         return;
       }
-      const token = ++this.speechToken;
       const asked = performance.now();
-      const viaWorker = this.fxWorker.request({ type: 'voice', sr: ctx.sampleRate, text: line, mood }, (m) => {
+      const viaWorker = this.fxWorker.request({ type: 'voice', sr: ctx.sampleRate, text: line, mood, speaker }, (m) => {
         if (m && m.ok === true && m.data instanceof Float32Array) {
           const buf = this.cacheVoice(key, m.data);
           // play only if this is still the latest line and it isn't stale
           if (buf && token === this.speechToken && performance.now() - asked < 600) this.playSpeech(buf);
         } else if (token === this.speechToken) {
           try {
-            const buf = this.cacheVoice(key, renderVoice(ctx.sampleRate, line, mood));
+            const buf = this.cacheVoice(key, renderVoice(ctx.sampleRate, line, mood, speaker));
             if (buf) this.playSpeech(buf);
           } catch {
             /* ignore */
@@ -1324,7 +1325,7 @@ export class AudioEngine implements AudioAPI {
         return true;
       });
       if (!viaWorker) {
-        const buf = this.cacheVoice(key, renderVoice(ctx.sampleRate, line, mood));
+        const buf = this.cacheVoice(key, renderVoice(ctx.sampleRate, line, mood, speaker));
         if (buf) this.playSpeech(buf);
       }
     } catch {
