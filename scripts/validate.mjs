@@ -701,6 +701,28 @@ const res = await page.evaluate(async () => {
     if (baron !== S.getSprite(keep) || keepTint !== S.getTinted(keep,color) ||
         pan === S.getSprite(drop) || dropTint === S.getTinted(drop,color))
       problems.push('Stage sprite or tint kept for the wrong kitchen');
+
+    // Take one idle slot, cancel it, and request the rest immediately.
+    // The borrowed pose should be reused exactly once, even mid-strip.
+    const pose = 'boss.inzuppone.rage', spec = S.spriteSpec(pose);
+    const paint = spec.draw, saved = window.requestIdleCallback;
+    const queue = [], visits = [];
+    try {
+      window.requestIdleCallback = cb => queue.push(cb);
+      spec.draw = (c, i) => { visits.push(i); paint(c, i); };
+      const stop = S.warmSprites([], [pose]);
+      const slot = () => queue.shift()?.({timeRemaining:()=>0, didTimeout:false});
+      slot();
+      stop();
+      slot();
+      const borrowed = S.portraitFrame(pose, 0);
+      if (visits.join() !== '0' || borrowed !== S.getSprite(pose).frames[0] || visits.join() !== '0,1,2,3')
+        problems.push('Background painting ignored cancellation or repainted a frame');
+    } finally {
+      spec.draw = paint;
+      if (saved) window.requestIdleCallback = saved;
+      else delete window.requestIdleCallback;
+    }
   }
   return { poses, costumes, portraits, effects, weapons: Object.keys(WEAPONS).length, duels, helpers, signals, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
     enemies: Object.values(ENEMIES).filter(e => !e.boss).length, bosses: Object.values(ENEMIES).filter(e => e.boss).length,

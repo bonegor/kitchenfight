@@ -22,7 +22,7 @@ import './gfx/art/index';
 import.meta.glob('./audio/index.ts', { eager: true });
 import { audio } from './audio/audio';
 import { battleScore } from './audio/musiccredits';
-import { keepStageSprites, prerenderAll, warmInMenu } from './gfx/sprites';
+import { keepStageSprites, prerenderAll, warmSprites } from './gfx/sprites';
 import { floorPrefix, variantSprites } from './gfx/envvariants';
 import { Input } from './core/input';
 import { loadSave, writeSave, defaultSave, SaveData } from './core/save';
@@ -43,12 +43,11 @@ function stageArt(st: StageDef, chef: string): string[] {
   const actors = new Set(st.waves.flatMap(w => w.pool.map(([id]) => id)));
   for (const e of st.events) if (e.enemy) actors.add(e.enemy);
   for (const b of st.bosses) {
-    actors.add(b.id);
     for (const [member] of ENCOUNTERS[st.recipe]?.[b.id]?.crew ?? []) actors.add(member);
   }
   const recipe = recipeById(st.recipe);
   return [
-    chef, floorPrefix(st), 'prop.' + st.env, 'prop.common', 'proj.', 'pickup.', 'fx.', 'ui.',
+    chef, floorPrefix(st), 'prop.' + st.env, 'prop.common', 'proj.', 'pickup.', 'fx.', 'ui.chest',
     ...variantSprites(st),
     ...[...actors].map(id => ENEMIES[id].sprite),
     ...(recipe ? [recipe.sprite, ...recipe.ingredients.map(i => i.sprite)] : []),
@@ -148,7 +147,7 @@ class App {
     const cards = RECIPES.flatMap(r => [
       ...r.ingredients.map(i => i.sprite), ...r.intruders.map(i => ENEMIES[i.enemy].sprite),
     ]);
-    this.stopWarmup = warmInMenu([chef.portrait, 'icon.star', ...cards], stageArt(st, chef.sprite));
+    this.stopWarmup = warmSprites([chef.portrait, 'icon.star', ...cards], stageArt(st, chef.sprite));
   }
 
   persist() {
@@ -257,11 +256,12 @@ class App {
     const st = tasting ? tastingStage(full) : full;
     const ch = charById(charId);
     const loading = this.ui.showLoading(st.name);
-    // warm up this stage's art (tiles, props, bosses) before the first frame
+    // Prepare the room and standard waves up front. Each boss is minutes
+    // away and can be painted in small pieces during quiet frames.
     this.stopWarmup?.();
     this.stopWarmup = undefined;
     const art = stageArt(st, ch.sprite);
-    keepStageSprites(art);
+    keepStageSprites([...art, ...st.bosses.map(b => ENEMIES[b.id].sprite)]);
     prerenderAll(art, loading.set).then(() => {
       let movement = 0;
       const hooks: RunHooks = {
@@ -305,6 +305,13 @@ class App {
       this.renderer.updateCamera(run, 0, true);
       audio.playMusic(st.score[0], { fade: 0.8 });
       void audio.preload(['gameover']);
+      // Even at one frame every 120 ms we can prepare a rival before
+      // the next music cue, including a left-facing carton and its label.
+      st.bosses.forEach(({ at, id }) => run.schedule(at - 75, () => {
+        if (this.run !== run) return;
+        this.stopWarmup?.();
+        this.stopWarmup = warmSprites([], [ENEMIES[id].sprite], 120);
+      }));
       // Stage the next pair of cues close to the encounter. Loading the whole
       // suite at the start would evict tracks from the audio cache before use.
       st.bosses.forEach(({ at, id }, i) => run.schedule(at - 45, () => {
@@ -365,6 +372,8 @@ class App {
   finishRun(victory: boolean, retired = false) {
     const run = this.run;
     if (!run) return;
+    this.stopWarmup?.();
+    this.stopWarmup = undefined;
     run.state = victory ? 'victory' : 'dead';
     if (retired) run.lastDamageSource = '';
     const prev = this.save.records[run.stage.id];
@@ -399,6 +408,8 @@ class App {
   }
 
   toTitle() {
+    this.stopWarmup?.();
+    this.stopWarmup = undefined;
     audio.setMusicMuffled(false);
     this.ui.closeOverlay();
     this.ui.removeHud();

@@ -42,9 +42,9 @@ export interface Sprite {
 
 const specs = new Map<string, SpriteSpec>();
 const cache = new Map<string, Sprite>();
-// The menu uses frame zero. Avoid painting an entire animation strip to
-// show a single recipe thumbnail, then reuse that canvas when its dish loads.
-const stills = new Map<string, HTMLCanvasElement>();
+// A thumbnail or the idle loader may paint just one frame. Reuse those
+// canvases whether the animation is finished in the background or up front.
+const partial = new Map<string, HTMLCanvasElement[]>();
 const tintCache = new Map<string, HTMLCanvasElement>();
 
 export function defineSprite(spec: SpriteSpec): void {
@@ -60,7 +60,7 @@ export function defineSprite(spec: SpriteSpec): void {
   }
   specs.set(spec.id, spec);
   cache.delete(spec.id);
-  stills.delete(spec.id);
+  partial.delete(spec.id);
 }
 
 export function hasSprite(id: string): boolean {
@@ -148,10 +148,9 @@ export function getSprite(id: string): Sprite {
   }
   const res = spec.res ?? RES;
   const n = Math.max(1, spec.frames ?? 1);
-  const frames: HTMLCanvasElement[] = [];
-  frames.push(stills.get(id) ?? renderFrame(spec, 0, res));
-  stills.delete(id);
-  for (let i = 1; i < n; i++) frames.push(renderFrame(spec, i, res));
+  const frames = partial.get(id) ?? [];
+  for (let i = 0; i < n; i++) frames[i] ??= renderFrame(spec, i, res);
+  partial.delete(id);
   s = {
     id,
     w: spec.w,
@@ -228,41 +227,48 @@ export function drawBossOutline(ctx: Ctx, s: Sprite, frame: number, x: number, y
 
 function frameCanvas(id: string, frame: number): HTMLCanvasElement {
   const spec = specs.get(id);
-  if (!spec || frame !== 0 || cache.has(id)) {
-    const s = getSprite(id);
-    return s.frames[frame % s.frames.length];
-  }
-  let still = stills.get(id);
-  if (!still) {
-    still = renderFrame(spec, 0, spec.res ?? RES);
-    stills.set(id, still);
-  }
-  return still;
+  if (!spec) return getSprite(id).frames[0];
+  const i = frame % (spec.frames ?? 1);
+  const ready = cache.get(id);
+  if (ready) return ready.frames[i];
+  let frames = partial.get(id);
+  if (!frames) partial.set(id, frames = []);
+  return frames[i] ??= renderFrame(spec, i, spec.res ?? RES);
 }
 
 /**
- * Give idle menu time to the dishes index and likely first run. Stop the
- * moment play is requested. The foreground loader reuses any work done.
+ * Give idle time to the likely first kitchen and to the next rival. Spread
+ * work in combat across frames so a full animation never blocks one turn.
  */
-export function warmInMenu(icons: Iterable<string>, prefixes: string[]): () => void {
+export function warmSprites(icons: Iterable<string>, prefixes: string[], paceMs = 0): () => void {
   const queue: (() => void)[] = [];
   for (const id of new Set(icons)) {
     if (specs.has(id)) queue.push(() => { if (id.startsWith('enemy.')) spriteIconURL(id); else spriteURL(id); });
   }
-  for (const id of specs.keys()) {
-    if (!cache.has(id) && prefixes.some(p => id.startsWith(p))) queue.push(() => { getSprite(id); });
+  for (const [id, spec] of specs) {
+    if (!prefixes.some(p => id.startsWith(p))) continue;
+    if (!cache.has(id)) {
+      const n = spec.frames ?? 1;
+      for (let i = 0; i < n; i++) {
+        if (!partial.get(id)?.[i]) queue.push(() => { frameCanvas(id, i); });
+      }
+      queue.push(() => { getSprite(id); });
+    }
+    if (id.startsWith('boss.') && id.endsWith('.attack')) queue.push(() => { bossOutline(getSprite(id), 0); });
   }
   let active = true;
   let index = 0;
   const schedule = () => {
+    if (!active || index >= queue.length) return;
     if ('requestIdleCallback' in window) window.requestIdleCallback(work, { timeout: 250 });
     else setTimeout(work, 24);
   };
   function work(deadline?: IdleDeadline) {
     if (!active || index >= queue.length) return;
     const until = performance.now() + Math.min(5, deadline?.timeRemaining() ?? 5);
-    do queue[index++](); while (index < queue.length && performance.now() < until);
-    if (index < queue.length) schedule();
+    do queue[index++](); while (!paceMs && index < queue.length && performance.now() < until);
+    if (paceMs) setTimeout(schedule, paceMs);
+    else schedule();
   }
   schedule();
   return () => { active = false; };
@@ -274,7 +280,7 @@ export function warmInMenu(icons: Iterable<string>, prefixes: string[]): () => v
 export function keepStageSprites(prefixes: string[]): void {
   const unused = (id: string) => /^(boss|chef|enemy|tile|prop)\./.test(id) && !prefixes.some(p => id.startsWith(p));
   for (const id of cache.keys()) if (unused(id)) cache.delete(id);
-  for (const id of stills.keys()) if (unused(id)) stills.delete(id);
+  for (const id of partial.keys()) if (unused(id)) partial.delete(id);
   for (const key of tintCache.keys()) if (unused(key.slice(0, key.indexOf('|')))) tintCache.delete(key);
 }
 
@@ -362,7 +368,7 @@ export function portraitFrame(id: string, index = 0, side = 0): HTMLCanvasElemen
   const spec = specs.get(id) ?? MISSING;
   const res = side / Math.max(spec.w, spec.h);
   if (res <= (spec.res ?? RES)) {
-    const frame = cache.get(id)?.frames[index] ?? (index === 0 ? stills.get(id) : undefined);
+    const frame = cache.get(id)?.frames[index] ?? partial.get(id)?.[index];
     if (frame) return frame;
   }
   return renderFrame(spec, index, res);
