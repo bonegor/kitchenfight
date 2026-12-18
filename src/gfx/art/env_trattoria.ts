@@ -745,39 +745,7 @@ defineSprite({
   },
 });
 
-defineSprite({
-  id: 'prop.trattoria.dessert_cart',
-  w: 100, h: 104, ax: 48, ay: 94,
-  draw: (ctx) => {
-    ao(ctx, 3, -10, 44, 13, 0.5);
-    const W = 80, x0 = -W / 2;
-    const brass = '#c9a24a';
-    for (const wx of [x0 + 7, x0 + W - 7]) shape(ctx, (p) => circlePath(p, wx, -5, 5), { fill: '#3a2a22', ink: 1.4, shadow: 'none', gloss: [{ x: wx - 1.5, y: -6.5, rx: 1.4, ry: 0.8, alpha: 0.4 }] });
-    for (const lx of [x0 + 3, x0 + W - 3]) { line(ctx, [[lx, -8], [lx, -70]], 4, INK); line(ctx, [[lx, -8], [lx, -70]], 2, brass); }
-    line(ctx, [[x0 + W - 3, -70], [x0 + W + 6, -78]], 4, INK);
-    line(ctx, [[x0 + W - 3, -70], [x0 + W + 6, -78]], 2, brass);
-    // lower shelf: cake
-    shape(ctx, (p) => roundRectPath(p, x0, -32, W, 26, 3), { fill: '#6a3e26', ink: 1.8, shadowOffset: [-1.5, -1.5] });
-    shape(ctx, (p) => { p.moveTo(x0 + 18, -28); p.lineTo(x0 + 52, -28); p.lineTo(x0 + 52, -14); p.quadraticCurveTo(x0 + 35, -11, x0 + 18, -14); p.closePath(); }, { fill: '#f3e3c2', ink: 1.2, shadowOffset: [-2, -1] });
-    line(ctx, [[x0 + 18, -22], [x0 + 52, -22]], 2, '#8a4a2a');
-    flat(ctx, (p) => ellipsePath(p, x0 + 35, -28, 17, 4), '#fff6e6', 0.8);
-    for (let i = 0; i < 5; i++) flat(ctx, (p) => circlePath(p, x0 + 23 + i * 6, -28.5, 1.6), '#c8232a', 0.4);
-    // top shelf: tiramisù tray + cannoli
-    shape(ctx, (p) => roundRectPath(p, x0, -70, W, 30, 3), { fill: '#6a3e26', ink: 1.8, shadowOffset: [-1.5, -1.5] });
-    shape(ctx, (p) => roundRectPath(p, x0 + 6, -68, 36, 18, 2), { fill: '#dfe4e8', ink: 1.2, shadowOffset: [-1, -1] });
-    flat(ctx, (p) => p.rect(x0 + 8, -66, 32, 14), '#7a4a2a', 0);
-    speckle(ctx, x0 + 24, -59, 14, 6, 40, '#4a2a1a', 0.7, 3, 0.9);
-    line(ctx, [[x0 + 16, -66], [x0 + 16, -52]], 0.6, '#f3e3c2', false, 0.8);
-    line(ctx, [[x0 + 28, -66], [x0 + 28, -52]], 0.6, '#f3e3c2', false, 0.8);
-    for (let i = 0; i < 3; i++) {
-      const cx = x0 + 52 + i * 8, cy = -60 + (i % 2) * 3;
-      shape(ctx, (p) => roundRectPath(p, cx - 3.4, cy - 7, 6.8, 14, 3.4), { fill: '#d9a35a', ink: 1, shadow: '#a8702a', shadowOffset: [-1, 0] });
-      flat(ctx, (p) => ellipsePath(p, cx, cy - 7, 3.6, 2), '#fbf3e0', 0.6);
-      flat(ctx, (p) => ellipsePath(p, cx, cy + 7, 3.6, 2), '#fbf3e0', 0.6);
-      flat(ctx, (p) => circlePath(p, cx, cy - 7.6, 1), '#2f9a52', 0);
-    }
-  },
-});
+// The four carrelli, including dessert_cart, are painted together in carrelli.ts.
 
 // ---------------------------------------------------------------------------
 // Breakables: bread basket (straw), wine crate (glass), flower vase (glass)

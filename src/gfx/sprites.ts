@@ -49,6 +49,15 @@ const tintCache = new Map<string, HTMLCanvasElement>();
 
 export function defineSprite(spec: SpriteSpec): void {
   if (specs.has(spec.id)) console.warn('[sprites] duplicate sprite id', spec.id);
+  // Frames are painted around the artist's anchor. A reserved transparent
+  // gutter keeps the outline whole without scaling or moving the character.
+  if (/^(chef|boss|enemy)\./.test(spec.id)) {
+    const pad = 2;
+    spec = {
+      ...spec, w: spec.w + 2 * pad, h: spec.h + 2 * pad,
+      ax: (spec.ax ?? spec.w / 2) + pad, ay: (spec.ay ?? spec.h / 2) + pad,
+    };
+  }
   specs.set(spec.id, spec);
   cache.delete(spec.id);
   stills.delete(spec.id);
@@ -91,7 +100,7 @@ function renderFrame(spec: SpriteSpec, frame: number, res: number): HTMLCanvasEl
       ctx.resetTransform();
       ctx.globalCompositeOperation = 'destination-over';
       ctx.globalAlpha = hero ? 0.94 : boss ? 0.56 : 0.63;
-      const radius = res * (hero ? 1.8 : boss ? 1.25 : 0.85);
+      const radius = res * (hero ? 1.8 : boss ? 1.25 : 1.02);
       for (let i = 0; i < 8; i++) {
         const a = i * Math.PI / 4;
         ctx.drawImage(rim, Math.cos(a) * radius, Math.sin(a) * radius);

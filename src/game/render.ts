@@ -7,6 +7,7 @@ import type { PropInst } from './world';
 import { getSprite, drawSprite, getTinted, getTintedSparingGreen, hasSprite, drawSpriteCanvas, setFastBase, clearFastBase } from '../gfx/sprites';
 import { TAU, clamp } from '../core/math';
 import { rgba, roundRectPath } from '../gfx/painter';
+import { lightMap, paintLight } from '../gfx/daylight';
 import type { Input } from '../core/input';
 
 export const FONT = "'Lilita One', 'Trebuchet MS', system-ui, sans-serif";
@@ -98,6 +99,7 @@ export class Renderer {
   private pickups: Pickup[] = [];
   private tileImages = new Map<string, HTMLCanvasElement>();
   private tileRoom = '';
+  private daylight?: HTMLCanvasElement | null;
   private light: HTMLCanvasElement;
   private lctx: CanvasRenderingContext2D;
   private vignette: HTMLCanvasElement | null = null;
@@ -224,6 +226,7 @@ export class Renderer {
     if (env.id !== this.tileRoom) {
       this.tileRoom = env.id;
       this.tileImages.clear();
+      this.daylight = undefined;
     }
     const ts = env.tileSize;
     const ov = 1 / z;
@@ -238,7 +241,11 @@ export class Renderer {
     run.world.update(v.x0, v.y0, v.x1, v.y1, dt);
     const vis = run.world.visible;
     for (const p of vis) if (p.layer === 'floor') this.drawProp(p);
-    if (this.quality === 'high') this.castShadows(vis, z, ox, oy);
+    if (this.quality === 'high') {
+      if (this.daylight === undefined) this.daylight = lightMap(run.stage.id);
+      if (this.daylight) paintLight(ctx, this.daylight, run.stage.id, run.fx.shakeEnabled ? this.t : 0, x0, y0, x1, y1);
+      this.castShadows(vis, z, ox, oy);
+    }
     // decals
     run.fx.drawDecals(ctx, x0, y0, x1, y1);
     if (run.service.wave) this.drawService(run);

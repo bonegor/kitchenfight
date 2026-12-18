@@ -7,6 +7,7 @@
  */
 import { STAGE_ENVS, registerStageEnv, type StageEnv, type PropPlacement, type PropLight } from './stageenv';
 import { spriteSpec } from './sprites';
+import { LOCAL_PAVEMENTS } from './art/pavements';
 import type { StageDef, StageVariant } from '../game/stages';
 
 /** Decor sets: [sprite, weight, layer, breakable hp?, debris?] — all existing props. */
@@ -49,9 +50,10 @@ function pick(list: Decor[], r: number): Decor {
   return list[list.length - 1];
 }
 
+const TROLLEYS = ['dessert_cart', 'vini', 'cassata', 'formaggi'].map(id => 'prop.trattoria.' + id);
 const BAKERY = 'prop.forno.bakery';
 const VERDE = 'prop.forno.verde';
-const FLOORS = new Set(['carbonara', 'amatriciana', 'panettone']);
+const FLOORS = new Set(['carbonara', 'amatriciana', 'panettone', ...LOCAL_PAVEMENTS]);
 
 export function floorPrefix(st: StageDef): string {
   return 'tile.' + (FLOORS.has(st.id) ? st.id : st.env) + '.';
@@ -74,31 +76,65 @@ const STATION_FX: Record<string, PropPlacement['fx']> = {
   vongole: { kind: 'drip', ox: 41, oy: -24, rate: 0.65 },
 };
 
+// The first station should be in shot even on a narrow phone. The base layouts
+// reserve a square around the chef for movement, but may put lamps, baskets
+// and breakables there. Keep those, with their drops, wherever possible.
+const START_POINTS = [
+  [161, 168], [130, 152], [171, 137], [112, 195], [168, 205], [93, 150],
+  [143, 226], [98, 229], [62, 207], [207, 165], [20, 200],
+];
+
+function overlaps(p: PropPlacement, x: number, y: number, w: number, h: number): boolean {
+  if (p.layer === 'floor' || p.layer === 'overhead') return false;
+  const s = spriteSpec(p.sprite);
+  if (!s) return false;
+  const ax = s.ax ?? s.w / 2;
+  const left = p.x - (p.flip ? s.w - ax : ax);
+  const top = p.y - (s.ay ?? s.h / 2);
+  return left < x + w && left + s.w > x - w && top < y + 9 && top + s.h > y - h;
+}
+
 function placeStation(out: PropPlacement[], id: string, cx: number, cy: number, cs: number, rnd: () => number) {
   const start = cx === 0 && cy === 0;
-  if (!start && ((cx === 0 || cx === -1) && (cy === 0 || cy === -1) || rnd() > 0.4)) return;
+  if (!start && (((cx === 0 || cx === -1) && (cy === 0 || cy === -1)) || rnd() > 0.4)) return;
   const sprite = 'prop.dish.' + id;
-  const spec = spriteSpec(sprite);
-  if (!spec) return;
-  const clear = (x: number, y: number) => !out.some(p => {
-    if (p.layer === 'floor' || p.layer === 'overhead') return false;
-    if (p.collider && Math.abs(p.x) < 200 && Math.abs(p.y) < 200) return false;
-    const s = spriteSpec(p.sprite);
-    if (!s) return false;
-    const left = p.x - (p.flip ? s.w - (s.ax ?? s.w / 2) : s.ax ?? s.w / 2);
-    const top = p.y - (s.ay ?? s.h / 2);
-    return left < x + 53 && left + s.w > x - 53 && top < y + 6 && top + s.h > y - 116;
-  });
-  const candidates = start ? [[198, 180], [150, 152], [245, 142], [147, 226], [310, 190], [390, 169], [317, 108]] : [];
-  for (let i = 0; i < 10; i++) candidates.push([(cx + 0.14 + 0.72*rnd())*cs, (cy + 0.2 + 0.67*rnd())*cs]);
+  if (!spriteSpec(sprite)) return;
+  const candidates = start ? START_POINTS : Array.from({ length: 10 }, () => [
+    (cx + 0.14 + 0.72 * rnd()) * cs, (cy + 0.2 + 0.67 * rnd()) * cs,
+  ]);
+  let best: { x: number; y: number; cost: number; move: PropPlacement[] } | undefined;
   for (const [x, y] of candidates) {
-    if (!clear(x, y)) continue;
-    const p: PropPlacement = { x, y, sprite, fx: STATION_FX[id] };
-    if (id === 'panettone' || id === 'margherita' || id === 'cannoli') {
-      p.light = { r: 138, color: '#ffc467', oy: -84, intensity: 0.6, flicker: 0.08 };
+    const move = out.filter(p => overlaps(p, x, y, 61, 136));
+    if (move.length && (!start || move.some(p => p.collider))) continue;
+    const cost = move.reduce((n, p) => n + (p.breakable ? 4 : 1), 0);
+    if (!best || cost < best.cost) best = { x, y, cost, move };
+    if (!cost) break;
+  }
+  if (!best) return;
+  const { x, y, move } = best;
+  const station: PropPlacement = { x, y, sprite, fx: STATION_FX[id] };
+  if (id === 'panettone' || id === 'margherita' || id === 'cannoli') {
+    station.light = { r: 138, color: '#ffc467', oy: -84, intensity: 0.6, flicker: 0.08 };
+  }
+  out.push(station);
+  // Only for a crowded starting room. Search a small deterministic grid for
+  // a clear spot, never moving a collider or changing another chunk's RNG.
+  for (const p of move) {
+    const s = spriteSpec(p.sprite)!;
+    const hw = Math.max(s.ax ?? 0, s.w - (s.ax ?? s.w / 2));
+    const h = s.ay ?? s.h / 2;
+    const ox = p.x, oy = p.y;
+    let dist = Infinity;
+    for (let tx = hw + 12; tx < cs - hw - 12; tx += 48) {
+      for (let ty = h + 8; ty < cs - 28; ty += 48) {
+        const d = (tx - ox) ** 2 + (ty - oy) ** 2;
+        if (d >= dist || (tx < 140 && ty < 140) || out.some(q => q !== p && overlaps(q, tx, ty, hw, h))) continue;
+        dist = d;
+        p.x = tx;
+        p.y = ty;
+      }
     }
-    out.push(p);
-    return;
+    if (!Number.isFinite(dist)) out.splice(out.indexOf(p), 1);
   }
 }
 
@@ -124,12 +160,16 @@ function embedded(p: PropPlacement, x: number, y: number, upright: boolean): boo
 function makeVariant(base: StageEnv, st: StageDef): StageEnv {
   const v = st.variant!;
   const localFloor = FLOORS.has(st.id) ? floorPrefix(st) : undefined;
+  // Offset large inlaid designs from the chef's spawn. They can be seen
+  // immediately without putting the chef directly on a patterned centre.
+  const shift = st.id === 'pesto' || st.id === 'margherita' || st.id === 'vongole';
+  const basePrefix = 'tile.' + base.id + '.';
   const decor = v.decor ? DECOR[v.decor].filter((d) => STAGE_ENVS[base.id] && d[0]) : [];
   return {
     id: `${base.id}:${st.id}`,
     tileSize: base.tileSize,
     tile: localFloor
-      ? (tx, ty) => base.tile(tx, ty).replace('tile.kitchen.', localFloor)
+      ? (tx, ty) => base.tile(tx + (shift ? 1 : 0), ty + (shift ? 1 : 0)).replace(basePrefix, localFloor)
       : (tx, ty) => base.tile(tx, ty),
     chunkSize: base.chunkSize,
     populate(cx, cy, rnd) {
@@ -169,6 +209,12 @@ function makeVariant(base: StageEnv, st: StageDef): StageEnv {
         if (d[3]) p.breakable = { hp: d[3], debris: d[4] ?? 'wood' };
         if (DECOR_LIGHT[d[0]]) p.light = { ...DECOR_LIGHT[d[0]] };
         out.push(p);
+      }
+      if (base.id === 'trattoria') {
+        // Neighbouring rooms meet at the chef. Give the four corners a
+        // different trolley each, retaining the cart's breakable state.
+        let cart = (cx & 1) + 2 * (cy & 1) + st.num;
+        for (const p of out) if (p.sprite === TROLLEYS[0]) p.sprite = TROLLEYS[cart++ % TROLLEYS.length];
       }
       placeStation(out, st.id, cx, cy, cs, rnd);
       return out;

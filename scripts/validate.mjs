@@ -13,6 +13,7 @@ await page.goto(`http://localhost:${port}/`, { waitUntil: 'domcontentloaded' });
 await page.waitForSelector('.press-start', { timeout: 120000 });
 const res = await page.evaluate(async () => {
   const S = await import('/src/gfx/sprites.ts');
+  const { hash2, seededRandom } = await import('/src/core/math.ts');
   const { ENEMIES } = await import('/src/game/enemies.ts');
   const { WEAPONS } = await import('/src/game/weapons.ts');
   const { PASSIVES, POWERUPS, CHARACTERS } = await import('/src/game/passives.ts');
@@ -88,7 +89,19 @@ const res = await page.evaluate(async () => {
     for (const ing of r.ingredients) {
       if (!ing.step?.trim() || !batch.amount[ing.id]?.trim()) problems.push(dish.id + ': missing instruction or amount for ' + ing.id);
     }
-    need.add('prop.dish.' + dish.id);
+    const station = 'prop.dish.' + dish.id;
+    need.add(station);
+    const env = envForStage(dish);
+    if (!env) continue;
+    for (let i = 0; i < 200; i++) {
+      const room = env.populate(0, 0, seededRandom(hash2(0, 0, 977 + 17 * i)));
+      const worktops = room.filter(p => p.sprite === station);
+      const p = worktops[0];
+      if (worktops.length !== 1 || p.collider || p.x > 218 || p.y > 235 || p.y < 120) {
+        problems.push(dish.id + ': missing, obstructive or out-of-shot station in starting layout ' + i);
+        break;
+      }
+    }
   }
   problems.push(...stageRuleProblems());
   ['fx.servizio', 'fx.butter_puddle', 'fx.seedoil_puddle', 'fx.floret_patch'].forEach((i) => need.add(i));
@@ -104,7 +117,23 @@ const res = await page.evaluate(async () => {
     }
   }
   const missing = [...need].filter((id) => !S.hasSprite(id));
-  return { recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
+  // Check all walk cycles and special attacks, including the baked rim. A
+  // still of frame zero alone misses swinging hands, flying hats and feet.
+  let poses = 0;
+  for (const id of S.spriteIds().filter(id => /^(chef|boss|enemy)\./.test(id))) {
+    const { frames } = S.getSprite(id);
+    for (const [i, canvas] of frames.entries()) {
+      const w = canvas.width, h = canvas.height;
+      const pixels = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+      const ink = (x, y) => pixels[(y * w + x) * 4 + 3] > 128;
+      let cropped = false;
+      for (let x = 0; x < w; x++) cropped ||= ink(x, 0) || ink(x, h - 1);
+      for (let y = 0; y < h; y++) cropped ||= ink(0, y) || ink(w - 1, y);
+      if (cropped) problems.push(id + ' touches the edge of frame ' + i);
+      poses++;
+    }
+  }
+  return { poses, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
     enemies: Object.values(ENEMIES).filter(e => !e.boss).length, bosses: Object.values(ENEMIES).filter(e => e.boss).length,
     ingredients: Object.keys(INGREDIENTS).length, medals: MEDALS.length, checked: need.size, missing, problems, placeholders: PLACEHOLDER_IDS, envs: Object.keys(STAGE_ENVS), total: S.spriteIds('').length };
 });
