@@ -62,7 +62,7 @@ export const cannolo: Pattern = (run, e, dt) => {
     if (!d || d.id !== e.id) drips.set(e, (d = { id: e.id, at: 0 }));
     if (dt > 0 && run.time >= d.at && e.state !== 50) {
       d.at = run.time + 0.5;
-      hazard(run, 'cream', e.x + (Math.random() - 0.5) * e.r * 0.8, e.y + e.r * 0.45, 22 + Math.random() * 6, 2.6, 0.25);
+      hazard(run, 'ricotta', e.x + (Math.random() - .5) * e.r * .8, e.y + e.r * .45, 22 + Math.random() * 6, 2.6, .25, 0, e.def.id);
     }
   }
   brain(run, e, dt, ['squirt', 'flakes', 'flop', 'summon', 'squirt', 'flakes'], 0.95, (a, t, first) => {
@@ -72,7 +72,7 @@ export const cannolo: Pattern = (run, e, dt) => {
         leap(e, p.x, p.y, 1.1, e.r * 1.9);
         run.fx.bubble(e, 'Splat!', -e.r * 2.6, '#fff3d6', 1.0, true);
         e.onLand = () => {
-          hazard(run, 'cream', e.x, e.y, e.r * 1.6, 5, 0.35);
+          hazard(run, 'ricotta', e.x, e.y, e.r * 1.6, 5, .35, 0, e.def.id);
           flakeRing(run, e, e.bossPhase ? 16 : 12, 150, Math.random());
           run.fx.burst(e.x, e.y, 24, { colors: CREAM_COL, speed: 260, size: 5, life: 0.8, drag: 1.5 });
         };

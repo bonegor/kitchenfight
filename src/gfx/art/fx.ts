@@ -546,7 +546,7 @@ fx('fx.pesto', 66, 48, (ctx) => {
 
 fx('fx.cream_puddle', 76, 56, (ctx) => {
   puddle(ctx, 31, 20, 23, { base: '#f6e7bc', rim: '#b8944a', glossA: 0.95, satellites: 4 });
-  // swirls + pancetta + pepper (carbonara crime!)
+  // Ivory swirls, little air bubbles and a dusting of pepper.
   ctx.save();
   ctx.strokeStyle = rgba('#dcc48a', 0.7);
   ctx.lineWidth = 1.1;
@@ -558,11 +558,8 @@ fx('fx.cream_puddle', 76, 56, (ctx) => {
   ctx.ellipse(-4, -2, 7, 3.5, 0.1, Math.PI * 0.9, Math.PI * 2.1);
   ctx.stroke();
   ctx.restore();
-  for (const [x, y, a] of [[-14, 4, 0.3], [9, -7, -0.5], [16, 6, 1.1], [-2, 10, 0.8]] as [number, number, number][]) {
-    rot(ctx, x, y, a, () => {
-      S(ctx, (c) => roundRectPath(c, -2.4, -1.4, 4.8, 2.8, 0.8), { fill: '#f08e8a', ink: 0.7, inkColor: '#7a2a24', shadow: '#c0605e', shadowOffset: [-0.3, -0.4] });
-      line(ctx, [[-1.8, 0], [1.8, 0]], 0.6, '#fff0ea', false, 0.85);
-    });
+  for (const [x, y, r] of [[-18, 3, 2.2], [12, -9, 2.8], [16, -6, 1.4], [6, 12, 1.8]]) {
+    S(ctx, c => ellipsePath(c, x, y, r, .65 * r), { fill: '#fffced', ink: .54, inkColor: '#c4a058', shadow: 'none' });
   }
   speckle(ctx, 0, 0, 24, 14, 22, '#3a2a22', 0.38, 7, 0.85);
 }, { res: 2 });

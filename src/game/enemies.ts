@@ -285,7 +285,7 @@ E({
 });
 E({
   id: 'glassa', name: 'Glassa Balsamica', en: 'Balsamic Glaze', sprite: 'enemy.glassa',
-  radius: 13, hp: 20, speed: 54, damage: 6, xp: 3, behavior: 'puddler', params: { puddle: 'ketchup', interval: 1.6, r: 20, life: 4, slow: 0.25, puddleAt: [-13, 14] },
+  radius: 13, hp: 20, speed: 54, damage: 6, xp: 3, behavior: 'puddler', params: { puddle: 'glaze', interval: 1.6, r: 20, life: 4, slow: 0.25, puddleAt: [-13, 14] },
   color: 'brown', juice: '#4a1f1f', chunk: 'glass',
   info: { crime: "Balsamic glaze on every dish", why: "A little acidity can brighten a plate. A blanket of sweet glaze makes every order taste the same.", severity: 2 },
 });

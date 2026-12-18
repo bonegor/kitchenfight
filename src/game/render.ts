@@ -2,7 +2,8 @@
  * Renderer: draws a Run (world, entities, effects, lighting, post).
  */
 import type { Run } from './run';
-import type { Enemy, Projectile, Pickup, Area } from './entities';
+import { HAZARD_Y, type Enemy, type Projectile, type Pickup, type Area, type AreaKind } from './entities';
+import { SPILLS, SPILL_RADIUS } from '../gfx/art/spills';
 import type { PropInst } from './world';
 import { getSprite, spriteSpec, drawSprite, getTinted, drawWarningOutline, hasSprite, drawSpriteCanvas, setFastBase, clearFastBase } from '../gfx/sprites';
 import { TAU, clamp } from '../core/math';
@@ -16,7 +17,13 @@ import type { Input } from '../core/input';
 
 export const FONT = "'Lilita One', 'Trebuchet MS', system-ui, sans-serif";
 
-/** The red flicker on an enemy that is winding up an attack. */
+const PATCHES: Partial<Record<AreaKind, string>> = { fire: 'fx.fire_patch', oil: 'fx.oil_slick', pesto: 'fx.pesto' };
+
+/** A hazard is active as soon as it lands and until it expires. Never
+ * let the artwork vanish while the slow or burn can still apply. */
+function hazardOpacity(a: Area) {
+  return .48 + .52 * Math.min(clamp((a.max - a.life) / .12, 0, 1), clamp(a.life / .46, 0, 1));
+}
 
 /**
  * What the DOM HUD covers, in CSS px from the top left of the screen. `top`: where its fixed top band ends (XP
@@ -153,6 +160,8 @@ export class Renderer {
   zoom = 1;
   private items: DrawItem[] = [];
   private pickups: Pickup[] = [];
+  private slicks: Area[] = [];
+  private burns: Area[] = [];
   private sightlines: Sightline[] = [];
   private sightlineCount = 0;
   private tileImages = new Map<string, HTMLCanvasElement>();
@@ -307,14 +316,26 @@ export class Renderer {
     // decals
     run.fx.drawDecals(ctx, x0, y0, x1, y1);
     if (run.service.wave) this.drawService(run);
-    // areas
-    for (const a of run.areas) if (a.alive && !(a.enemy && a.kind === 'warning')) this.drawArea(a);
-    // aura weapons
-    this.drawAuras(run);
-    // pickups
-    this.pickups.length = 0;
+    // Keep an enemy burn above even the chef's own flames. A late slick
+    // must not cover an earlier hazard that still deals damage.
     this.sightlineCount = 0;
     const pl = run.player;
+    this.slicks.length = this.burns.length = 0;
+    for (const a of run.areas) {
+      if (!a.alive || (a.enemy && a.kind === 'warning')) continue;
+      const pad = a.r * 2;
+      if (a.x < x0 - pad || a.x > x1 + pad || a.y < y0 - pad || a.y > y1 + pad) continue;
+      if (!a.enemy) this.drawArea(a);
+      else if (a.damage) {
+        this.burns.push(a);
+        this.protectWarning(a.x, a.y, a.r);
+      } else this.slicks.push(a);
+    }
+    this.drawAuras(run);
+    this.drawSpills(this.slicks, 'fx.slip_rim');
+    this.drawSpills(this.burns, 'fx.hot_rim');
+    // pickups
+    this.pickups.length = 0;
     this.protect(pl.x, pl.y, 22, 59, 21, pl.y + 18);
     ctx.globalAlpha = 0.6;
     for (const p of run.pickups) {
@@ -1016,12 +1037,36 @@ export class Renderer {
     }
   }
 
+  private drawSpills(list: Area[], rim: string) {
+    if (!list.length) return;
+    const ctx = this.ctx;
+    for (const a of list) if (SPILLS[a.kind]) {
+      ctx.globalAlpha = hazardOpacity(a);
+      const scale = a.r / SPILL_RADIUS;
+      drawSprite(ctx, rim, 0, a.x, a.y, scale, scale);
+    }
+    let prev: Area | undefined;
+    for (const a of list) {
+      const sprite = SPILLS[a.kind];
+      if (sprite) {
+        const scale = a.r / SPILL_RADIUS;
+        const join = prev && a.kind === prev.kind && a.frame && (prev.x - a.x) ** 2 + (prev.y - a.y) ** 2 < 2 * a.r * a.r;
+        ctx.globalAlpha = hazardOpacity(a) * .98;
+        drawSprite(ctx, sprite, join ? 1 : 0, a.x, a.y, a.rot < Math.PI ? scale : -scale, scale);
+        prev = a;
+      } else {
+        ctx.globalAlpha = 1;
+        this.drawArea(a);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
   private drawArea(a: Area) {
     const ctx = this.ctx;
     const k = a.life / a.max;
     const fadeIn = clamp((a.max - a.life) / 0.2, 0, 1);
-    const fade = Math.min(fadeIn, clamp(a.life / 0.5, 0, 1));
-    const spriteFor: Record<string, string> = { fire: 'fx.fire_patch', oil: 'fx.oil_slick', pesto: 'fx.pesto', cream: 'fx.cream_puddle', ketchup: 'fx.ketchup_puddle', butter: 'fx.butter_puddle', seedoil: 'fx.seedoil_puddle', floret: 'fx.floret_patch' };
+    const fade = a.enemy ? hazardOpacity(a) : Math.min(fadeIn, clamp(a.life / .5, 0, 1));
     if (a.kind === 'warning') {
       if (a.enemy) this.warningRing(a.x, a.y, a.r, a.r * 0.8, 1 - k);
       else {
@@ -1046,7 +1091,7 @@ export class Renderer {
         // exactly where the cloud slows and hurts
         ctx.fillStyle = rgba('#5c9c12', 0.32 * fade);
         ctx.beginPath();
-        ctx.ellipse(a.x, a.y, a.r, a.r * 0.775, 0, 0, TAU);
+        ctx.ellipse(a.x, a.y, a.r, a.r * HAZARD_Y, 0, 0, TAU);
         ctx.fill();
       }
       // clouds: soft glow (cheese dust, garlic stink)
@@ -1057,7 +1102,7 @@ export class Renderer {
       if (stink) {
         // …and a rim of bright dashes crawls round its edge (dark under-stroke: it reads on pale floors too)
         ctx.beginPath();
-        ctx.ellipse(a.x, a.y, a.r, a.r * 0.775, 0, 0, TAU);
+        ctx.ellipse(a.x, a.y, a.r, a.r * HAZARD_Y, 0, 0, TAU);
         ctx.lineWidth = 4.5;
         ctx.strokeStyle = rgba('#24400a', 0.5 * fade);
         ctx.stroke();
@@ -1070,24 +1115,29 @@ export class Renderer {
         ctx.lineDashOffset = 0;
       }
       if (a.kind === 'cheese') {
+        const sc = a.r / SPILL_RADIUS;
+        ctx.globalAlpha = fade;
+        drawSprite(ctx, 'fx.cheese_dust', 0, a.x, a.y, sc, sc);
+        ctx.globalAlpha = 1;
         // the pale glow alone vanishes on light floors, so every cheese cloud gets an amber rim where it
         // slows, and a cream ring swells out to it every 0.42 s
         ctx.lineWidth = 3;
         ctx.strokeStyle = rgba('#c9973a', 0.7 * fade);
         ctx.beginPath();
-        ctx.ellipse(a.x, a.y, a.r, a.r * 0.78, 0, 0, TAU);
+        ctx.ellipse(a.x, a.y, a.r, a.r * HAZARD_Y, 0, 0, TAU);
         ctx.stroke();
         const ph = ((this.t + a.rot) % 0.42) / 0.42;
         const rr = a.r * (0.8 + 0.18 * ph);
         ctx.lineWidth = 2.2 * (1 - ph) + 0.6;
         ctx.strokeStyle = rgba('#fff3c8', 0.85 * (1 - ph) * fade);
         ctx.beginPath();
-        ctx.ellipse(a.x, a.y, rr, rr * 0.78, 0, 0, TAU);
+        ctx.ellipse(a.x, a.y, rr, rr * HAZARD_Y, 0, 0, TAU);
         ctx.stroke();
       }
+      if (a.damage) this.hotRim(a, fade);
       return;
     }
-    const sid = spriteFor[a.kind];
+    const sid = PATCHES[a.kind];
     if (sid && hasSprite(sid)) {
       const s = getSprite(sid);
       const scale = (a.r * 2) / s.w;
@@ -1108,20 +1158,15 @@ export class Renderer {
       ctx.drawImage(gs, a.x - a.r * 1.4, a.y - a.r * 1.2, a.r * 2.8, a.r * 2.4);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
-      if (a.enemy) {
-        // enemy fire (the Red-Hot Blender) gets a hot red danger rim, so it never reads as the chef's own fire
-        const pulse = 0.75 + Math.sin(this.t * 10 + a.rot) * 0.25;
-        ctx.fillStyle = rgba('#ff2a1a', 0.16 * pulse * fade);
-        ctx.beginPath();
-        ctx.ellipse(a.x, a.y, a.r * 1.1, a.r * 0.88, 0, 0, TAU);
-        ctx.fill();
-        ctx.strokeStyle = rgba('#ff2a1a', 0.9 * pulse * fade);
-        ctx.lineWidth = 3.5;
-        ctx.setLineDash([7, 5]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
+      if (a.enemy && a.damage) this.hotRim(a, fade);
     }
+  }
+
+  private hotRim(a: Area, fade: number) {
+    this.ctx.globalAlpha = fade;
+    const scale = a.r / SPILL_RADIUS;
+    drawSprite(this.ctx, 'fx.hot_rim', 0, a.x, a.y, scale, scale);
+    this.ctx.globalAlpha = 1;
   }
 
   private drawAuras(run: Run) {
@@ -1451,15 +1496,15 @@ export class Renderer {
     lc.strokeStyle = '#fff';
     lc.lineWidth = 9 * this.zoom * scale;
     for (const a of run.areas) {
-      if (!a.alive || (a.kind !== 'warning' && a.kind !== 'cheese' && a.kind !== 'stink')) continue;
+      if (!a.alive || (a.kind !== 'warning' && !(a.enemy && a.damage))) continue;
       const sx = toSX(a.x), sy = toSY(a.y), sr = a.r * this.zoom * scale;
       if (sx < -sr * 2 || sy < -sr * 2 || sx > L.width + sr * 2 || sy > L.height + sr * 2) continue;
       // a cloud fades in and out like its rim (drawArea); a warning is there at once
-      const f = a.kind === 'warning' ? 1 : Math.min(clamp((a.max - a.life) / 0.2, 0, 1), clamp(a.life / 0.5, 0, 1));
+      const f = a.kind === 'warning' ? 1 : hazardOpacity(a);
       put(a.x, a.y, a.r * 1.5, (a.kind === 'warning' ? 0.45 : 0.3) * f);
       lc.globalAlpha = 0.7 * f;
       lc.beginPath();
-      lc.ellipse(sx, sy, sr, sr * 0.79, 0, 0, TAU);
+      lc.ellipse(sx, sy, sr, sr * (a.kind === 'warning' ? .8 : HAZARD_Y), 0, 0, TAU);
       lc.stroke();
     }
     for (const pr of run.projectiles) if (pr.alive && pr.glow) put(pr.x, pr.y - pr.z, 70, 0.6);

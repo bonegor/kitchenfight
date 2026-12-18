@@ -32,6 +32,7 @@ import './stations';
 import './carrelli';
 import './servizio';
 import './pavements';
+import './spills';
 // MUST stay last: stand-ins for every Il Menù sprite no module above has defined yet
 import './placeholders';
 

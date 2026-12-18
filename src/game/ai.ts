@@ -81,7 +81,7 @@ export function lobShot(run: Run, e: Enemy, tx: number, ty: number, time: number
  * Enemy hazard kinds. 'oil' is the seed-oil slick (area kind 'seedoil'; the chef's own oil is 'oil');
  * 'floret' is the mashed broccoli a Broccolo Americano's lobbed florets leave behind.
  */
-export type HazardKind = 'cream' | 'ketchup' | 'cheese' | 'butter' | 'oil' | 'stink' | 'fire' | 'floret';
+export type HazardKind = 'cream' | 'ketchup' | 'cheese' | 'butter' | 'oil' | 'stink' | 'fire' | 'floret' | 'glaze' | 'ricotta';
 
 /** Splash colours when a lobbed shot lands and leaves its hazard (cheese and cream by default). */
 const LAND_SPLASH: Partial<Record<HazardKind, string[]>> = { floret: ['#79bd57', '#3e8c39', '#a9d273'] };
@@ -327,7 +327,7 @@ export function updateEnemy(run: Run, e: Enemy, dt: number) {
         e.timer = P.interval ?? 2.5;
         const px = P.puddleAt ? e.x + P.puddleAt[0] * e.face : e.x;
         const py = P.puddleAt ? e.y + P.puddleAt[1] : e.y + e.r * 0.5;
-        hazard(run, P.puddle ?? 'cream', px, py, P.r ?? 26, P.life ?? 5, P.slow ?? 0.35);
+        hazard(run, P.puddle ?? 'cream', px, py, P.r ?? 26, P.life ?? 5, P.slow ?? .35, 0, e.def.id);
       }
       break;
     }

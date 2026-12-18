@@ -38,6 +38,10 @@
 .step-buff, .pair, .lineup-foe span { font-size: 14px; }
 .step-text { margin: 2px 0; font: 15px/1.27 var(--font-serif); }
 .boss-lineup { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; margin: 9px 0 15px; }
+.spill-key { display: flex; padding: 5px 9px; margin: 0 0 14px; gap: 8px; flex-wrap: wrap;
+  justify-content: space-evenly; border-radius: 12px; color: #fff6d8; background: #482921; }
+.spill-key span { display: flex; align-items: center; gap: 7px; font-size: 15px; }
+.spill-key img { width: 35px; height: auto; }
 .lineup-foe span { color: #8b3c23; }
 .boss-lineup .lineup-foe { background: #ffeac2; padding: 9px 14px 9px 10px; gap: 13px; }
 .boss-lineup .lineup-foe .painting {

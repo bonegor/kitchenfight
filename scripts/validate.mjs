@@ -477,6 +477,54 @@ const res = await page.evaluate(async () => {
     r.updateShots(time);
     if (land.length !== 1) problems.push('Cleared projectile still landed');
   }
+  // Paint each ground hazard and probe the same ellipse in the physics.
+  // Random decal rotations must never turn the collision edge on its side.
+  {
+    const { HAZARD_Y } = await import('/src/game/entities.ts');
+    const { SPILL_RADIUS, SPILLS } = await import('/src/gfx/art/spills.ts');
+    const view = Object.create(window.__kf.renderer);
+    const c = document.createElement('canvas');
+    c.width = c.height = 192;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    view.ctx = ctx;
+    for (const id of ['fx.slip_rim','fx.hot_rim','fx.cheese_dust', ...Object.values(SPILLS)]) need.add(id);
+    for (const [kind, damage] of [['glaze',0],['ricotta',0],['cream',0],['butter',0],['oil',0],['ketchup',3],
+      ['cream',3],['oil',3],['fire',3],['floret',3],['cheese',3],['stink',3]]) {
+      const r = new Run(STAGES[0], CHARACTERS[0], structuredClone(window.__kf.save), {});
+      r.muted = true;
+      const a = hazard(r,kind,96,96,SPILL_RADIUS * 2,5,.3,damage,'b_ketchup');
+      const p = r.player;
+      // Spot check a fresh spill, full strength, and the final fraction of a second.
+      for (const life of [5, 2.5, .01]) {
+        a.rot = life;
+        a.life = life;
+        ctx.clearRect(0,0,c.width,c.height);
+        view.drawSpills([a], damage ? 'fx.hot_rim' : 'fx.slip_rim');
+        const data = ctx.getImageData(0,0,c.width,c.height).data;
+        for (let i=0; i<24; i++) {
+          const t = Math.PI*i/12;
+          const dx=Math.cos(t), dy=Math.sin(t)*HAZARD_Y;
+          const sample = length => data[(Math.floor(96+dx*length) + 192*Math.floor(96+dy*length))*4+3];
+          if (sample(a.r) < 40) { problems.push(kind + ': gap at painted edge ' + i + ', life ' + life); break; }
+          if (SPILLS[a.kind] && sample(a.r+7) > 30) { problems.push(kind + ': oversize puddle'); break; }
+        }
+        if (ctx.globalAlpha !== 1 || ctx.globalCompositeOperation !== 'source-over')
+          problems.push(kind + ': leaked canvas state');
+      }
+      a.life = 2;
+      for (const sign of [-1,1]) for (let i=0; i<8; i++) {
+        const angle = Math.PI*i/4;
+        const d = a.r + sign*.05;
+        p.x = a.x + Math.cos(angle)*d;
+        p.y = a.y + Math.sin(angle)*d*HAZARD_Y;
+        p.iframes = p.hazardT = p.slowT = p.slowPend = 0;
+        const hp=p.hp;
+        r.updateAreas(1/60);
+        if ((sign<0) !== (p.slowT>0) || (p.hp<hp) !== (sign<0 && !!damage))
+          problems.push(kind + ': wrong contact at ' + i + ', ' + sign);
+      }
+    }
+  }
   // A shot or an area can outlive its owner, and both are pooled.
   // Check real impact, ignored hits, and a clean slot on reuse.
   {

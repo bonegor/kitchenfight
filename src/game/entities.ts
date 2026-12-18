@@ -259,8 +259,11 @@ export class Pickup {
   age = 0;
 }
 
-/** 'oil' = the chef's olive-oil slick; 'seedoil' / 'butter' / 'stink' / 'floret' are enemy hazards (Il Menù). */
-export type AreaKind = 'fire' | 'oil' | 'pesto' | 'cream' | 'ketchup' | 'cheese' | 'warning' | 'crater' | 'steam' | 'butter' | 'seedoil' | 'stink' | 'floret';
+/** Ground hazards share one footprint, from the damage test to the edge of the artwork. */
+export const HAZARD_Y = Math.sqrt(.6);
+/** 'oil' is the chef's olive-oil slick. The intruder leaves 'seedoil'. */
+export type AreaKind = 'fire' | 'oil' | 'pesto' | 'cream' | 'ketchup' | 'cheese' | 'warning' | 'crater' | 'steam'
+  | 'butter' | 'seedoil' | 'stink' | 'floret' | 'glaze' | 'ricotta';
 
 export class Area {
   alive = false;

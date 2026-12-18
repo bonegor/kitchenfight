@@ -66,6 +66,9 @@ function foesPage(run: Run) {
           h('div', { class: 'step-text' }, encounter?.lesson ?? d.info.crime),
           h('div', { class: 'duel-tip' }, dodgeTip(d))));
     })),
+    h('div', { class: 'spill-key' },
+      h('span', {}, img(spriteURL('fx.hot_rim')), 'Striped spills hurt'),
+      h('span', {}, img(spriteURL('fx.slip_rim')), 'Gold rims slow you')),
     h('h3', {}, 'Gli intrusi'),
     h('div', { class: 'intruder-list' }, r.intruders.map(i => {
       const home = i.fromDish ? recipeById(i.fromDish) ?? r : r;

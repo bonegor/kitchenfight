@@ -2,7 +2,7 @@
  * RUN — one play session on a stage: simulation of player, enemies,
  * projectiles, pickups, areas, level-ups and chests.
  */
-import { Enemy, Projectile, EnemyShot, Pickup, Area, PickupKind, AreaKind, newId } from './entities';
+import { Enemy, Projectile, EnemyShot, Pickup, Area, PickupKind, AreaKind, HAZARD_Y, newId } from './entities';
 import { SpatialHash } from '../core/spatial';
 import { FX } from './fx';
 import { World, PropInst } from './world';
@@ -1781,7 +1781,7 @@ export class Run {
       if (a.kind === 'warning' || a.kind === 'crater') continue;
       if (a.enemy) {
         // hazard for the player
-        if ((pl.x - a.x) ** 2 / (a.r * a.r) + (pl.y - a.y) ** 2 / (a.r * a.r * 0.6) < 1) {
+        if ((pl.x - a.x) ** 2 + ((pl.y - a.y) / HAZARD_Y) ** 2 < a.r * a.r) {
           if (a.slow) {
             pl.slowT = 0.15;
             pl.slowPend = Math.max(pl.slowPend, a.slow);
