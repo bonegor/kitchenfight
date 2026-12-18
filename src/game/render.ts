@@ -52,6 +52,25 @@ interface Mote {
   x: number; y: number; vx: number; vy: number; s: number; a: number; t: number;
 }
 
+/** Ground contact. A dense warm core, flat centre and soft outer edge are
+ * stamped under every foot. No per-frame tessellation of the entire crowd. */
+function contactShadow() {
+  const c = document.createElement('canvas');
+  c.width = 192;
+  c.height = 96;
+  const g = c.getContext('2d')!;
+  g.scale(1, 0.5);
+  const ramp = g.createRadialGradient(87, 94, 0, 96, 96, 96);
+  ramp.addColorStop(0, 'rgba(39, 15, 21, .46)');
+  ramp.addColorStop(0.52, 'rgba(46, 19, 25, .34)');
+  ramp.addColorStop(0.76, 'rgba(52, 23, 30, .27)');
+  ramp.addColorStop(0.83, 'rgba(53, 26, 34, .18)');
+  ramp.addColorStop(1, 'rgba(54, 25, 30, 0)');
+  g.fillStyle = ramp;
+  g.fillRect(0, 0, 192, 192);
+  return c;
+}
+
 const glowCache = new Map<string, HTMLCanvasElement>();
 function glowSprite(color: string): HTMLCanvasElement {
   let c = glowCache.get(color);
@@ -95,6 +114,7 @@ function getLightBrush() {
 const CONFETTI = ['rgba(255,90,140,', 'rgba(255,214,60,', 'rgba(80,200,255,', 'rgba(120,220,110,', 'rgba(200,120,255,'];
 
 export class Renderer {
+  private readonly groundShadow = contactShadow();
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   dpr = 1;
@@ -261,13 +281,12 @@ export class Renderer {
     for (const a of run.areas) if (a.alive) this.drawArea(a);
     // aura weapons
     this.drawAuras(run);
-    // pickups (shadows batched in one path)
+    // pickups
     this.pickups.length = 0;
     this.sightlineCount = 0;
     const pl = run.player;
     this.protect(pl.x, pl.y, 22, 59, 21, pl.y + 18);
-    ctx.fillStyle = 'rgba(30,16,10,0.22)';
-    ctx.beginPath();
+    ctx.globalAlpha = 0.6;
     for (const p of run.pickups) {
       if (!p.alive || p.x < x0 - 30 || p.x > x1 + 30 || p.y < y0 - 30 || p.y > y1 + 40) continue;
       this.pickups.push(p);
@@ -275,10 +294,9 @@ export class Renderer {
       // ground too, so the exact pickup position remains clear under awnings.
       if (p.kind === 'ingredient' || p.kind === 'chest') this.protect(p.x, p.y - p.z, 18, 19, 13, -Infinity);
       if (p.kind === 'xp' && this.quality === 'low') continue;
-      ctx.moveTo(p.x + p.r * 0.8, p.y + p.r * 0.7);
-      ctx.ellipse(p.x, p.y + p.r * 0.7, p.r * 0.8, p.r * 0.3, 0, 0, TAU);
+      ctx.drawImage(this.groundShadow, p.x - p.r, p.y + p.r * 0.31, p.r * 2, p.r * 0.78);
     }
-    ctx.fill();
+    ctx.globalAlpha = 1;
     // XP may cover the whole floor. One additive pass keeps overlapping
     // halos behind the food, without switching blend modes twice per leaf.
     if (this.pickups.length && this.quality === 'high') {
@@ -298,36 +316,14 @@ export class Renderer {
     this.mark('ground');
 
     // ------------------------------------------------ shadows
-    ctx.fillStyle = 'rgba(38,19,30,0.34)';
-    ctx.beginPath();
-    let phased = false;
     for (const e of run.enemies) {
       if (!e.alive || e.x < x0 - 80 || e.x > x1 + 80 || e.y < y0 - 80 || e.y > y1 + 120) continue;
-      if (e.fade > 0) {
-        phased = true; // drawn below, fading with the body
-        continue;
-      }
-      const sh = (e.def.shadow ?? 1) * e.r;
-      const k = 1 - Math.min(0.5, e.z / 120);
-      ctx.moveTo(e.x + sh * 1.05 * k, e.y + e.r * 0.92);
-      ctx.ellipse(e.x, e.y + e.r * 0.92, sh * 1.05 * k, sh * 0.4 * k, 0, 0, TAU);
+      const sh = (e.def.shadow ?? 1) * e.r * (1 - Math.min(0.5, e.z / 120));
+      if (e.fade > 0) ctx.globalAlpha = clamp(1 - e.fade, 0, 1);
+      ctx.drawImage(this.groundShadow, e.x - sh * 1.24, e.y + e.r * 0.92 - sh * 0.51, sh * 2.62, sh * 1.02);
+      if (e.fade > 0) ctx.globalAlpha = 1;
     }
-    ctx.moveTo(pl.x + 21, pl.y + 19);
-    ctx.ellipse(pl.x, pl.y + 19, 21, 7, 0, 0, TAU);
-    ctx.fill();
-    // a phased-out boss (the Bolognese "doesn't exist") loses its shadow as it fades
-    if (phased) {
-      for (const e of run.enemies) {
-        if (!e.alive || e.fade <= 0 || e.x < x0 - 80 || e.x > x1 + 80 || e.y < y0 - 80 || e.y > y1 + 120) continue;
-        const sh = (e.def.shadow ?? 1) * e.r;
-        const k = 1 - Math.min(0.5, e.z / 120);
-        ctx.globalAlpha = clamp(1 - e.fade, 0, 1);
-        ctx.beginPath();
-        ctx.ellipse(e.x, e.y + e.r * 0.92, sh * 1.05 * k, sh * 0.4 * k, 0, 0, TAU);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
+    ctx.drawImage(this.groundShadow, pl.x - 25, pl.y + 9.5, 53, 19);
 
     // ------------------------------------------------ y-sorted
     const items = this.items;

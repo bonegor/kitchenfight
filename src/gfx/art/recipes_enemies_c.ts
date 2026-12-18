@@ -265,9 +265,16 @@ function drawSfoglia(ctx: Ctx, f: number, lost: number) {
       shape(ctx, (c) => circlePath(c, 2.6, -21.5 * k, 2.6), { fill: '#d8202e', ink: 1.1, shadowOffset: [-0.7, -0.8], gloss: [{ x: 1.8, y: -22.4 * k, rx: 0.8, ry: 0.5, alpha: 0.95 }] });
     }
   });
-  // face on the pastry: pompous, a pinky-up fake
-  eyePair(ctx, -1.6, -3.4, 2.7, { sp: 7.6, look: [0.42, 0.16], lidL: 'half', lidR: 'half', near: 1.1, brow: -0.18, browDy: 1.6, browTh: 1.3 });
-  mouth(ctx, -0.4, 2.6, 6.4, 'smirk', { teeth: false });
+  // The pastry goes from smug to alarmed and calls for help.
+  if (!lost) {
+    eyePair(ctx, -1.6, -3.4, 2.7, { sp: 7.6, look: [0.42, 0.16], lidL: 'half', lidR: 'half', near: 1.1, brow: -0.18, browDy: 1.6, browTh: 1.3 });
+    mouth(ctx, -0.4, 2.6, 6.4, 'smirk', { teeth: false });
+  } else {
+    eyePair(ctx, -1.6, -3.6, lost === 2 ? 3.58 : 3.12, {
+      sp: 8, look: [0.28, lost === 2 ? -0.23 : 0.15], near: 1.08, brow: lost === 2 ? -0.42 : 0.53, browDy: 1.48, browTh: 1.52,
+    });
+    mouth(ctx, -0.8, 2.5, 6.3, lost === 2 ? 'shout' : 'snarl', { teeth: true, tongue: true });
+  }
   cheeks(ctx, [[-6.6, 0.6], [4, 0.2]], 1.4, 0.7, '#e8703a', 0.35);
   // falling flakes when it has lost layers
   if (lost > 0) {
@@ -278,12 +285,25 @@ function drawSfoglia(ctx: Ctx, f: number, lost: number) {
     }
   }
   ctx.restore();
-  // near arm: holding a little sign of authenticity up (a paper flag with a red stripe: "siciliano", wink)
-  const hx = 14 + s * 0.4, hy = -7 - Math.abs(s) * 0.6;
-  line(ctx, [[hx, hy + 3], [hx + 0.6, hy - 9]], 1.6, INK, false);
-  line(ctx, [[hx, hy + 3], [hx + 0.6, hy - 9]], 0.7, '#d8b886', false);
-  shape(ctx, (c) => { c.moveTo(hx + 0.6, hy - 9); c.lineTo(hx + 7.4, hy - 7.6 + s * 0.4); c.lineTo(hx + 0.6, hy - 5.2); c.closePath(); }, { fill: '#f2e6c8', ink: 0.9, shadow: 'none' });
-  line(ctx, [[hx + 1, hy - 7.2], [hx + 5.6, hy - 7.4 + s * 0.3]], 0.8, '#d8202e', false);
+  const hx = 14 + s * 0.4 + lost, hy = -7 - Math.abs(s) * 0.6 - lost * 1.3;
+  const alarm = lost === 2;
+  const top = hy - (alarm ? 15 : 9);
+  line(ctx, [[hx, hy + 3], [hx + 0.6, top]], 1.6, INK, false);
+  line(ctx, [[hx, hy + 3], [hx + 0.6, top]], 0.7, '#d8b886', false);
+  if (alarm) {
+    shape(ctx, (c) => {
+      c.moveTo(hx + 0.6, top);
+      c.bezierCurveTo(hx + 5.5, top - 4, hx + 7, top + 2.5, hx + 11, top + s);
+      c.lineTo(hx + 10, top + 7 + s);
+      c.bezierCurveTo(hx + 7, top + 10, hx + 5, top + 4.3, hx + 0.6, top + 7);
+      c.closePath();
+    }, { fill: '#ff4429', shadow: '#a31e25', ink: 1.15, shadowOffset: [-0.8, -1.2] });
+    line(ctx, [[hx + 5.3, top + 0.8], [hx + 5.4, top + 3.1]], 1.6, '#fff3ba', true);
+    shape(ctx, (c) => circlePath(c, hx + 5.4, top + 5.1, 0.78), { fill: '#fff3ba', ink: 0, shadow: 'none' });
+  } else {
+    shape(ctx, (c) => { c.moveTo(hx + 0.6, top); c.lineTo(hx + 7.4, top + 1.4 + s * 0.4); c.lineTo(hx + 0.6, top + 3.8); c.closePath(); }, { fill: '#f2e6c8', ink: 0.9, shadow: 'none' });
+    line(ctx, [[hx + 1, top + 1.8], [hx + 5.6, top + 1.6 + s * 0.3]], 0.8, '#d8202e', false);
+  }
   hoseArm(ctx, 8.6, -4, hx, hy, { bend: 0.3, thick: 1.9, handR: 2.3 });
 }
 

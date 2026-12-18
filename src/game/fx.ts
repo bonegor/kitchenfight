@@ -3,6 +3,7 @@
  * bubbles, screen shake, flashes. All pooled, all cheap.
  */
 import { drawSprite, hasSprite } from '../gfx/sprites';
+import { DamageNumbers } from '../gfx/numbers';
 import { TAU, RNG, clamp } from '../core/math';
 
 export interface Particle {
@@ -29,7 +30,7 @@ export interface Decal {
 export interface FloatText {
   x: number; y: number; vy: number; vx: number;
   text: string; color: string; stroke: string; size: number;
-  life: number; max: number; pop: number;
+  life: number; max: number; pop: number; digits?: boolean;
 }
 
 export interface Bubble {
@@ -45,6 +46,7 @@ export class FX {
   private pPool: Particle[] = [];
   decals: Decal[] = [];
   texts: FloatText[] = [];
+  private damageNumbers?: DamageNumbers;
   bubbles: Bubble[] = [];
   trauma = 0;
   shakeX = 0;
@@ -186,7 +188,7 @@ export class FX {
       y: y - 6,
       vx: (this.rng.next() - 0.5) * 30,
       vy: -70 - this.rng.next() * 20,
-      text: String(v),
+      text: String(v), digits: true,
       color: color ?? (crit ? '#ffd23f' : '#ffffff'),
       stroke: crit ? '#7a1d00' : '#2b1712',
       size: crit ? 17 : v >= 100 ? 14 : 12,
@@ -353,12 +355,17 @@ export class FX {
       const k = t.life / t.max; // 1 → 0
       const age = 1 - k;
       const pop = age < 0.12 ? 1 + (t.pop - 1) * (age / 0.12) : 1 + (t.pop - 1) * Math.max(0, 1 - (age - 0.12) / 0.18);
+      ctx.globalAlpha = Math.min(1, k * 3);
+      if (t.digits) {
+        this.damageNumbers ??= new DamageNumbers(font);
+        this.damageNumbers.draw(ctx, t.text, t.color, t.stroke, t.x, t.y, t.size * pop);
+        continue;
+      }
       const size = Math.round(t.size * pop);
       if (size !== lastSize) {
         ctx.font = `${size}px ${font}`;
         lastSize = size;
       }
-      ctx.globalAlpha = Math.min(1, k * 3);
       ctx.lineWidth = Math.max(2.5, size * 0.28);
       ctx.strokeStyle = t.stroke;
       ctx.strokeText(t.text, t.x, t.y);

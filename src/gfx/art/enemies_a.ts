@@ -1005,9 +1005,13 @@ function drawCipolla(ctx: Ctx, f: number, peel = 0) {
     c.quadraticCurveTo(2.2, -8.6, 1.4, -12.2);
     c.closePath();
   };
-  line(ctx, [[-8, -13.4], [-12.6, -12.8]], 1.6, SHADES);
-  line(ctx, [[-1.2, -13.6], [0.2, -14.4], [1.6, -13.8]], 1.6, SHADES, true);
-  for (const lens of [lensL, lensR]) {
+  // First a lens pops out of the disguise. Then the onion loses both
+  // glasses and composure. Keep this legible at the normal 32 px scale.
+  if (peel < 2) {
+    line(ctx, [[-8, -13.4], [-12.6, -12.8]], 1.6, SHADES);
+    line(ctx, [[-1.2, -13.6], [0.2, -14.4], [1.6, -13.8]], 1.6, SHADES, true);
+  }
+  for (const lens of peel === 0 ? [lensL, lensR] : peel === 1 ? [lensL] : []) {
     shape(ctx, lens, { fill: SHADES, ink: 1.4, shadow: 'none' });
     clipped(ctx, lens, () => {
       ctx.fillStyle = rgba('#6a5c86', 0.55);
@@ -1029,15 +1033,13 @@ function drawCipolla(ctx: Ctx, f: number, peel = 0) {
       ctx.stroke();
     });
   }
-  if (peel >= 2) {
-    // onions make everyone cry — even themselves
-    const tl = [3.4, 4.6, 5.6, 4.0][f];
-    for (const [tx, ty] of [[-6.2, -9.0], [8.8, -9.2]] as Pt[]) {
-      shape(ctx, (c) => dropPath(c, tx, ty, tl, 1.9), { fill: '#bfe6ff', ink: 0.8, shadow: '#8cc4ea', shadowOffset: [-0.4, -0.4], gloss: [{ x: tx - 0.4, y: ty + tl - 1.2, rx: 0.4, ry: 0.3, alpha: 0.9 }] });
-    }
+  if (peel) {
+    eye(ctx, 5.5, -12.1, 4.7, { look: [0.14, 0.1], pupil: peel === 1 ? 0.49 : 0.36, ink: 1.2 });
+    if (peel === 2) eye(ctx, -3.1, -12, 4.05, { look: [0.24, 0.16], pupil: 0.38, ink: 1.2 });
+    else line(ctx, [[-7.5, -14], [-4.6, -12.3], [-5.3, -11.2], [-3.6, -9.1]], 0.72, '#9bd7fe');
   }
-  brow(ctx, -4.2, -16.9, 5.6, 0.36, 1.6);
-  brow(ctx, 6.4, -17.3, 6.4, -0.36, 1.6);
+  brow(ctx, -4.2, -17.2, 5.6, peel === 2 ? -0.37 : 0.36, 1.6);
+  brow(ctx, 6.4, peel ? -18.2 : -17.3, 6.4, peel ? 0.35 : -0.36, 1.6);
   // clenched grimace
   const gm = (c: Ctx) => {
     c.moveTo(-0.4, -5.6);
@@ -1046,9 +1048,11 @@ function drawCipolla(ctx: Ctx, f: number, peel = 0) {
     c.quadraticCurveTo(0.0, -3.6, -0.4, -5.6);
     c.closePath();
   };
-  shape(ctx, gm, { fill: '#fff8ea', ink: 1.1, shadow: 'none' });
-  line(ctx, [[-0.2, -4.7], [3.6, -5.2], [7.6, -4.7]], 0.5, '#9a6a6a', true);
-  for (const tx of [1.6, 3.6, 5.6]) line(ctx, [[tx, -6.4], [tx, -3.8]], 0.4, '#9a6a6a');
+  if (peel < 2) {
+    shape(ctx, gm, { fill: '#fff8ea', ink: 1.1, shadow: 'none' });
+    line(ctx, [[-0.2, -4.7], [3.6, -5.2], [7.6, -4.7]], 0.5, '#9a6a6a', true);
+    for (const tx of [1.6, 3.6, 5.6]) line(ctx, [[tx, -6.4], [tx, -3.8]], 0.4, '#9a6a6a');
+  } else mouth(ctx, 1.4, -4.6, 7.6, 'o', { tongue: true, open: 1.5 });
 
   // trench coat (covers the lower half) + popped collar
   const coat = (c: Ctx) => {
@@ -1100,6 +1104,18 @@ function drawCipolla(ctx: Ctx, f: number, peel = 0) {
   shape(ctx, wingR, { fill: COAT, shadow: COAT_SH, ink: 1.8, shadowOffset: [-1.2, -1.4] });
   line(ctx, [[-9.2, -5.4], [-14.6, -13.2]], 0.6, COAT_DK, true, 0.6);
   line(ctx, [[10.0, -5.8], [15.4, -13.6]], 0.6, COAT_DK, true, 0.6);
+  if (peel === 2) {
+    for (const side of [-1, 1]) {
+      const t = [0, 0.5, 1, 0.4][(f + (side < 0 ? 2 : 0)) % 4];
+      const tx = side < 0 ? -5.4 : 8.6;
+      const len = 5.6 + 2.9 * t;
+      shape(ctx, (c) => dropPath(c, tx, -9.4, len, 3.3), {
+        fill: '#aeeaff', ink: 0.86, shadow: '#53b5df', shadowOffset: [-0.5, -0.7],
+        gloss: [{ x: tx - 0.5, y: -11.4 + len, rx: 0.48, ry: 0.69, alpha: 0.98 }],
+      });
+      ball(ctx, tx + side * (3.4 + 3 * t), -9 + t * 5, 1.14, '#aeeaff', '#71bdda', 0.66);
+    }
+  }
 }
 
 reg('cipolla', 44, 55, 22, 36, (ctx, f) => drawCipolla(ctx, f, 0));
