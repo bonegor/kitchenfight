@@ -72,12 +72,13 @@ Win a full service on all 14 dishes for the **Giro d’Italia** supper and a dow
 
 ## Build and test
 
-Use Node.js 22.12 or newer and npm. Run `npm ci`, then `npm run dev` and open the URL Vite prints. For tests and exports, install the browser with `npx playwright install chromium`.
+Use Node.js 22.12 or newer and npm. Run `npm ci`, then `npm run dev` and open the localhost URL Vite prints. For tests and exports, install the browser with `npx playwright install chromium`.
 
 | Command | Output |
 | --- | --- |
 | `npm test` | TypeScript, content and combat checks, then browser tests for the campaign, touch controls, practice, music, saves and finale |
 | `npm run build` | Web build in `dist/` |
+| `npm run test:preview` | Play through the web build at the same path used by GitHub Pages |
 | `npm run build:single` | Self-contained `dist-single/index.html` |
 | `npm run build:play` | Refresh the checked-in offline game |
 | `npm run test:offline` | Exercise that game under `file://` and fail on network requests |
@@ -85,7 +86,7 @@ Use Node.js 22.12 or newer and npm. Run `npm ci`, then `npm run dev` and open th
 | `npm run soundtrack -- --all` | Export the 42-track album using FFmpeg. Omit `--all` for the recipe themes and closing toast. |
 | `/gallery.html?prefix=enemy.&zoom=2` | Inspect the live sprite gallery on the dev server |
 
-Read the [release checks](docs/QA.md) for cross-browser, balance, rendering and audio tests. The optional Pages workflow is described in [the workflow file](.github/workflows/pages.yml).
+See the [release checks](docs/QA.md) for cross-browser, balance, rendering and audio tests. The [GitHub Actions workflow](.github/workflows/ci.yml) tests the game and publishes successful builds of `main` to GitHub Pages.
 
 ## Inside the kitchen
 

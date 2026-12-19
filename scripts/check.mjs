@@ -1,13 +1,15 @@
-// End-to-end contract for the development server and the downloadable game.
+// End-to-end contract for development, the Pages build and the downloadable game.
 // All plays and saves live in disposable Playwright browser contexts.
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { chromium, firefox, webkit } from 'playwright';
-import { createServer } from 'vite';
+import { createServer, preview } from 'vite';
 
 const offline = process.argv.includes('--offline');
+const built = process.argv.includes('--preview');
+assert.ok(!(offline && built), 'Choose one of --offline and --preview');
 const file = process.argv.find(arg => arg.endsWith('.html')) ?? 'dist-single/index.html';
 const engine = process.argv.find(arg => arg.startsWith('--browser='))?.split('=')[1] ?? 'chromium';
 const driver = { chromium, firefox, webkit }[engine];
@@ -23,6 +25,17 @@ async function session(options = {}) {
     if (m.type() === 'error') errors.push(m.text().slice(0, 400));
   });
   const external = [];
+  if (built) {
+    // Pages serves this project below /kitchenfight/. Root-relative assets
+    // can work on localhost at / and still fail on the published site.
+    page.on('request', request => {
+      const target = request.url();
+      if (/^https?:/.test(target) && !target.startsWith(url)) errors.push('Outside project path: ' + target);
+    });
+    page.on('response', response => {
+      if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
+    });
+  }
   if (offline) {
     await page.route(/^https?:/, route => {
       external.push(route.request().url());
@@ -769,6 +782,10 @@ async function oldSave() {
 try {
   if (offline) {
     url = pathToFileURL(resolve(file)).href;
+  } else if (built) {
+    server = await preview({ base: '/kitchenfight/', preview: { host: '127.0.0.1' }, logLevel: 'error' });
+    url = server.resolvedUrls.local[0];
+    assert.equal(new URL(url).pathname, '/kitchenfight/');
   } else {
     server = await createServer({ configFile: resolve('scripts/vite.agent.config.ts'),
       server: { host: 'localhost' }, logLevel: 'error' });
@@ -779,7 +796,7 @@ try {
     assert.ok(!process.exitCode, 'Data checks failed');
   }
   browser = await driver.launch();
-  console.log(`Testing ${engine} ${browser.version()} with ${offline ? 'file' : 'HTTP'} loading`);
+  console.log(`Testing ${engine} ${browser.version()} with ${offline ? 'file' : built ? 'Pages preview' : 'HTTP'} loading`);
   await playCampaign();
   await finishTour();
   await touchTasting();

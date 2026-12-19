@@ -9,6 +9,7 @@ npm ci
 npx playwright install chromium firefox webkit
 npm test
 npm run build
+npm run test:preview
 npm run build:play
 npm run test:offline
 node scripts/check.mjs --browser=firefox --offline play/kitchenfight.html
@@ -16,7 +17,9 @@ node scripts/check.mjs --browser=webkit --offline play/kitchenfight.html
 node scripts/audio/sfx_game_check.mjs --file play/kitchenfight.html --secs 25
 ```
 
-The HTTP test starts its own Vite server. The offline checks refuse HTTP requests and
+The development test starts its own Vite server. The preview test serves the built
+site at `/kitchenfight/` and catches missing assets and requests outside that path.
+The offline checks refuse HTTP requests and
 check the embedded icons, fonts, media and scripts. Each browser context gets disposable
 storage. The tests export a save, reject invalid data, import a backup and reload it.
 They also cover legacy records, menu navigation, controller input, pointer movement,
@@ -29,6 +32,23 @@ The record player test verifies the exported WAV, cue selection, transport contr
 and return links. On Windows the Playwright WebKit build used here exposed no
 Web Audio API. The WAV fallback was tested there. Chromium and Firefox also ran
 the real-time audio checks. These are browser-engine tests, not physical-device tests.
+
+## Publishing
+
+The [CI and GitHub Pages workflow](../.github/workflows/ci.yml) runs the Chromium
+checks against development, the built site and the freshly built standalone file.
+Run `npm run build:play` and commit the updated `play/kitchenfight.html` with game
+changes to keep the repository's copy current.
+
+After both builds, `python scripts/package-pages.py` adds the cookbook and a
+tested ZIP to `dist/`. The ZIP includes the standalone game, cookbook, audio
+credits and font licences. Packaging uses only the Python 3 standard library.
+
+Only `main` can publish. In the repository's Pages settings the source is
+**GitHub Actions**. The `github-pages` environment accepts the `main` branch,
+and the Actions repository variable `PAGES_ENABLED` is set to `true`. Set it to
+`false` to pause deployment while continuing tests. To republish, run **CI and
+GitHub Pages** from the Actions tab with `main` selected and publishing enabled.
 
 ## Gameplay and visual checks
 
