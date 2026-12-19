@@ -1,4 +1,6 @@
-# Preserve the tested output byte for byte. Rebuild generated bundles
-# from source after merging instead of combining embedded media by line.
-/play/kitchenfight.html binary linguist-generated=true
-/play/Kitchen-Fight-Ricettario.pdf binary linguist-generated=true
+# Vite preserves the entry point's line endings in the standalone game.
+/index.html text eol=lf
+
+# Preserve generated releases byte for byte and exclude them from source statistics.
+play/kitchenfight.html binary linguist-generated
+play/Kitchen-Fight-Ricettario.pdf binary linguist-generated
