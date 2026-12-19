@@ -1,8 +1,8 @@
 # Kitchen Fight! · Difendi la Tradizione!
 
-[**Download the offline game**](https://raw.githubusercontent.com/bonegor/kitchenfight/main/play/kitchenfight.html) · [**Open the illustrated cookbook**](play/Kitchen-Fight-Ricettario.pdf) · [Build from source](#build-and-test)
+[**Play in your browser**](https://bonegor.github.io/kitchenfight/) · [**Download the offline game (ZIP)**](https://bonegor.github.io/kitchenfight/Kitchen-Fight.zip) · [**Read the cookbook (PDF)**](https://bonegor.github.io/kitchenfight/Kitchen-Fight-Ricettario.pdf) · [Build from source](#build-and-test)
 
-![Chef Enzo facing down a bottle of ketchup over spaghetti in a kitchen by the Bay of Naples](docs/screenshots/title.jpg)
+[![Play Kitchen Fight! Chef Enzo defends a plate of spaghetti from a bottle of ketchup by the Bay of Naples](docs/screenshots/title.jpg)](https://bonegor.github.io/kitchenfight/)
 
 The table is booked. The pasta is nearly ready. Someone has brought ketchup.
 
@@ -12,7 +12,9 @@ The recipes describe the versions served in this kitchen. The joke is on the int
 
 ## Play
 
-Save [`play/kitchenfight.html`](play/kitchenfight.html) to your computer and open it in a browser. The file includes the pictures, fonts, score, sounds and game. If your browser shows the HTML source, use **Save link as** on the download link above. For phones, serve the web build or use the development server.
+[Open the game](https://bonegor.github.io/kitchenfight/) on your phone or computer. For a quick first round, choose **Gioca!**, pick a chef and select **Tasting** on the menu.
+
+To play offline, [download the ZIP](https://bonegor.github.io/kitchenfight/Kitchen-Fight.zip), extract it and open `kitchenfight.html` in a desktop browser. It includes all the art, fonts, music and sounds. The cookbook and credits are in the same folder. If you cloned this repository, open [`play/kitchenfight.html`](play/kitchenfight.html) directly.
 
 | Pick a service | What happens |
 | --- | --- |

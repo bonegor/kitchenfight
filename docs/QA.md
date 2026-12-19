@@ -40,8 +40,8 @@ checks against development, the built site and the freshly built standalone file
 Run `npm run build:play` and commit the updated `play/kitchenfight.html` with game
 changes to keep the repository's copy current.
 
-After both builds, `python scripts/package-pages.py` adds the cookbook and a
-tested ZIP to `dist/`. The ZIP includes the standalone game, cookbook, audio
+After both builds, `python scripts/package-pages.py` adds the link preview,
+cookbook and ZIP to `dist/`. The ZIP includes the standalone game, cookbook, audio
 credits and font licences. Packaging uses only the Python 3 standard library.
 
 Only `main` can publish. In the repository's Pages settings the source is

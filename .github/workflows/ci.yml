@@ -30,10 +30,15 @@ jobs:
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm test
       - run: npm run build
-      - run: npm run test:preview
       - run: npm run build:single
-      - run: node scripts/check.mjs --offline dist-single/index.html
+      - name: Check the repository copy of the game
+        run: |
+          if ! cmp -s dist-single/index.html play/kitchenfight.html; then
+            echo "::warning file=play/kitchenfight.html::The standalone game has changed. Run npm run build:play and commit the updated file."
+          fi
       - run: python3 scripts/package-pages.py
+      - run: npm run test:preview
+      - run: node scripts/check.mjs --offline dist-single/index.html
 
       - name: Upload the tested game and downloads
         id: upload
