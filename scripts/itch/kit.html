@@ -45,6 +45,10 @@
   li { margin:.45em 0 }
   .gallery,.art { display:grid; gap:18px; grid-template-columns:repeat(2,minmax(0,1fr)); margin:24px 0; align-items:start }
   .art { grid-template-columns:1fr 1.4fr }
+  details { margin-top:1.75em; padding:14px 18px; border-radius:12px; background:var(--cream) }
+  summary { cursor:pointer; font-weight:700; color:var(--green) }
+  summary:hover { color:var(--wine) }
+  details .art { margin-bottom:0 }
   video::cue { font-family:system-ui,sans-serif; background-color:rgba(20,12,8,.88) }
   .art a,.gallery a { font-size:.92em; font-weight:600; text-decoration:none }
   .gallery a:hover img, .art a:hover img { outline:3px solid var(--green) }
@@ -125,6 +129,14 @@
   <p>Try deep green <strong>#093333</strong> around a cream panel <strong>#FFFBEF</strong>. Use brown <strong>#2E231D</strong> text and tomato red <strong>#972E1E</strong> for links and buttons.</p>
   <h3>Five gameplay screenshots</h3>
   <div class="gallery">$screenshots</div>
+  <details>
+    <summary>Preview two optional animated GIFs</summary>
+    <p>Use the steaming plate as the listing cover or swap screenshot 01 for Peppe’s duel with the Pineapple King. Click either image for the full file. Close this section to hide the animations.</p>
+    <div class="art">
+      <a href="page/Cover-630x500.gif"><img width="630" height="500" src="page/Cover-630x500.gif" alt="Steam rises from Enzo’s spaghetti and his rolling pin gleams.">Cover · 630 × 500 · $cover</a>
+      <a href="page/Pineapple-King.gif"><img width="$duel_width" height="$duel_height" src="page/Pineapple-King.gif" alt="Peppe flings pizzas at the Pineapple King as red targets appear around his feet.">Boss fight · $duel_width × $duel_height · $duel</a>
+    </div>
+  </details>
 </section>
 <section id="film">
   <div class="eyebrow">04 &nbsp; / &nbsp; Gameplay video</div>

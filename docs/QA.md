@@ -11,7 +11,7 @@ npm test
 npm run build
 npm run build:play
 npm run pack:itch
-npm run test:itch
+npm run test:itch -- --greeting
 npm run test:itch -- --browser=firefox
 npm run test:itch -- --browser=webkit
 python scripts/package-pages.py
@@ -45,6 +45,9 @@ The [embed tests](../scripts/itch/test.mjs) use the actual HTML5 ZIP under a
 nested path on a second origin. They cover startup, permissions, a 960 × 540
 player, losing focus, a phone in both orientations and save export with local
 storage disabled. See the [launch kit](ITCH.md) for the video and store checks.
+The optional `--greeting` check needs Web Audio. It starts with a fresh player
+and verifies that the samples for Nonna’s first line reach a playing source
+while the worker is preparing sound effects.
 
 The record player test verifies the exported WAV, cue selection, transport controls
 and return links. On Windows the Playwright WebKit build used here exposed no

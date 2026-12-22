@@ -85,6 +85,19 @@ try {
     );
   assert.deepEqual(bad, []);
   assert.equal(await page.locator('.gallery img').count(), 5);
+  const loops = page.locator('details .art img');
+  assert.equal(await loops.count(), 2);
+  assert.equal(await loops.first().isVisible(), false);
+  const summary = page.locator('details summary');
+  await summary.click();
+  for (const img of await loops.all()) {
+    assert.equal(await img.isVisible(), true);
+    await img.evaluate(i => i.decode());
+  }
+  await summary.evaluate(e => e.scrollIntoView({ block: 'center' }));
+  await snap('motion');
+  await summary.click();
+  assert.equal(await loops.last().isVisible(), false);
   assert.equal(await page.locator('#uploads .row').count(), 4);
   const buttons = page.locator('button[data-id]');
   assert.equal(await buttons.count(), 8);
@@ -148,7 +161,7 @@ try {
   assert.deepEqual(errors, []);
   console.log(
     listed.size +
-      ' files verified · 8 copy fields · 5 layouts · ' +
+      ' files verified · 8 copy fields · 2 animations · 5 layouts · ' +
       media.captions +
       ' captions · ' +
       (media.duration === null

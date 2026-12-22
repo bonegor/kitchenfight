@@ -41,6 +41,7 @@ export async function setup() {
     trace = false,
     turn = 0.031,
     heading = 0,
+    stationary = false,
     telephoto = 1,
     remaining,
     openAttack,
@@ -152,7 +153,7 @@ export async function setup() {
       const dt = 1 / 60;
       for (; frame < to; ++frame) {
         const a = heading + frame * turn;
-        run.input = { moveX: Math.cos(a), moveY: Math.sin(a) };
+        run.input = stationary ? { moveX: 0, moveY: 0 } : { moveX: Math.cos(a), moveY: Math.sin(a) };
         p.hp = run.stats.maxHp;
         camera.updateCamera(run, dt);
         run.world.update(run.view.x0, run.view.y0, run.view.x1, run.view.y1, dt);

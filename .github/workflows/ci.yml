@@ -39,7 +39,7 @@ jobs:
       - name: Pack and test the independent itch.io embed
         run: |
           python3 scripts/itch/package.py
-          npm run test:itch
+          npm run test:itch -- --greeting
       - run: python3 scripts/package-pages.py
       - run: npm run test:preview
       - run: node scripts/check.mjs --offline dist-single/index.html

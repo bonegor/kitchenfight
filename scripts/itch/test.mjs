@@ -122,6 +122,52 @@ async function session({ restricted = false, touch = false } = {}) {
   return { page, frame, screen, game, finish, shot, autosave };
 }
 
+// Optional real-time test in a fresh player. Match the first speech buffer
+// to the PCM sent back by the worker. A generated line can arrive too late
+// for its bubble, so receiving a reply alone does not count as hearing it.
+async function greeting() {
+  const { frame, screen, finish } = await session();
+  await frame.evaluate(() => {
+    const sounds = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      const result = start.apply(this, args);
+      if (this.buffer?.numberOfChannels === 1) sounds.push(this.buffer);
+      return result;
+    };
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (message, ...args) {
+      if (message?.type === 'voice' && message.speaker === 'nonna') {
+        const asked = performance.now();
+        const reply = event => {
+          if (event.data.seq !== message.seq) return;
+          this.removeEventListener('message', reply);
+          const pcm = event.data.data;
+          if (!(pcm instanceof Float32Array) || !pcm.some(sample => Math.abs(sample) > 0.02)) return;
+          const lag = Math.round(performance.now() - asked);
+          window.greeting = () => {
+            const played = sounds.some(buffer => {
+              if (buffer.length !== pcm.length) return false;
+              const samples = buffer.getChannelData(0);
+              return samples.every((sample, i) => sample === pcm[i]);
+            });
+            return { played, lag };
+          };
+        };
+        this.addEventListener('message', reply);
+      }
+      return post.call(this, message, ...args);
+    };
+  });
+  await frame.locator('.press-start').click();
+  await screen('story');
+  await frame.waitForFunction(() => !!window.greeting);
+  const { played, lag } = await frame.evaluate(() => window.greeting());
+  assert.ok(played, 'Nonna’s opening voice missed the speech bubble at ' + lag + ' ms');
+  console.log('Nonna’s opening line played · ' + lag + ' ms after request');
+  await finish();
+}
+
 async function desktop() {
   const { page, frame: f, screen, game, finish, shot, autosave } = await session();
   console.log('Checking embedded play, audio, focus changes and progress');
@@ -222,6 +268,7 @@ try {
     windowsHide: true,
   });
   browser = await { chromium, firefox, webkit }[engine].launch();
+  if (argv.includes('--greeting')) await greeting();
   await desktop();
   await phone();
   console.log('Embedded release passed · ' + basename(file));

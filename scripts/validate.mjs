@@ -60,6 +60,48 @@ const res = await page.evaluate(async () => {
         problems.push('Audio request recovery ' + status);
     }
   }
+  // The effects worker must leave space for speech even if every MP3 is
+  // still outstanding. Decode almost all the effects during its first job,
+  // then keep one layered and one missing cue. Exercise a failed job too.
+  {
+    const { AudioEngine } = await import('/src/audio/engine.ts');
+    for (const fail of [false, true]) {
+      let decoded = false;
+      const sent = [], fallback = [];
+      const engine = Object.create(AudioEngine.prototype);
+      const buffers = new Map();
+      const key = (id, variant) => id + '#' + variant;
+      Object.assign(engine, {
+        ctx: { sampleRate: 48000 },
+        rec: {
+          load() {},
+          whenDone: Promise.resolve(),
+          get: id => !decoded || id === 'ingredient' ? null : { synth: id === 'pickup_xp' ? 1 : 0 },
+        },
+        sfxBufs: buffers,
+        storeSfx: (id, v) => buffers.set(key(id, v), true),
+        makeSfxBuffer: (id, v) => fallback.push(key(id, v)),
+        fxWorker: {
+          request({ list }, reply) {
+            if (sent.length && list.some(([id]) => !engine.needsSynth(id))) problems.push('Synthesised a replaced effect');
+            sent.push(list);
+            decoded = true;
+            if (fail) return false;
+            for (const [sfx, v] of list) reply({ sfx, v });
+            reply({ ok: true });
+            return true;
+          },
+        },
+      });
+      await engine.prerenderSfx();
+      if (!sent.length || sent.some(list => list.length > 4) || (!fail && (sent.length < 2 || fallback.length)))
+        problems.push('Sound effects can block the opening line');
+      const needed = ['ingredient', 'pickup_xp'].flatMap(id =>
+        Array.from({ length: SFX[id].variants ?? 1 }, (_, v) => key(id, v)));
+      if (needed.some(k => !(fail ? fallback.includes(k) : buffers.has(k))) ||
+          (fail && fallback.length !== needed.length)) problems.push('Missing sound effect after worker handoff');
+    }
+  }
   // Match the menu's cached miniatures to the live cast and dishes. Treat
   // an empty cell or a shifted band as missing art even when the file loads.
   {

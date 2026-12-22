@@ -7,6 +7,7 @@ from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
 import shutil
+from struct import unpack
 import sys
 from string import Template
 from zipfile import ZipFile
@@ -55,6 +56,14 @@ def digest(path):
         return file_digest(stream, "sha256").hexdigest()
 
 
+def loop_size(path):
+    with path.open("rb") as stream:
+        signature, width, height = unpack("<6sHH", stream.read(10))
+    if signature != b"GIF89a" or path.stat().st_size >= 3_000_000:
+        raise ValueError(f"Check format and size of {path.name}")
+    return width, height
+
+
 def assemble(out, shots, bundle=False):
     page = out / "page"
     gallery = page / "screenshots"
@@ -63,13 +72,18 @@ def assemble(out, shots, bundle=False):
     music = out / "uploads" / "Kitchen-Fight-Soundtrack.zip"
     book = out / "pdf" / BOOK.name
     movie = page / "Kitchen-Fight-Trailer.mp4"
-    required = [game, offline, music, book, movie] + [page / f for f in (
+    cover = page / "Cover-630x500.gif"
+    duel = page / "Pineapple-King.gif"
+    required = [game, offline, music, book, movie, cover, duel] + [page / f for f in (
         "Cover-1260x1000.jpg", "Cover-630x500.jpg", "Banner-1920x636.jpg",
         "Player-1920x1080.jpg", "Social-1200x630.jpg", "Logo.png", "Background-tile.png",
     )]
     for f in required:
         if not f.is_file() or f.stat().st_size == 0:
             raise SystemExit(f"Missing release input {f}")
+    width, height = loop_size(duel)
+    if loop_size(cover) != (630, 500) or width * 9 != height * 16:
+        raise ValueError("Check animated image dimensions")
     for path in (game, offline, music):
         with ZipFile(path) as z:
             damaged = z.testzip()
@@ -128,11 +142,13 @@ def assemble(out, shots, bundle=False):
         required.append(path)
 
     def mb(f):
-        return f"{f.stat().st_size/1e6:.1f} MB"
+        size = f.stat().st_size / 1e6
+        return f"{size:.2f} MB" if size < 3 else f"{size:.1f} MB"
 
     template = Template((HERE / "kit.html").read_text(encoding="utf-8"))
     html = template.substitute(
         game=mb(game), offline=mb(offline), book=mb(book), music=mb(music), trailer=mb(movie),
+        cover=mb(cover), duel=mb(duel), duel_width=width, duel_height=height,
         captions=b64encode(captions.encode()).decode("ascii"),
         version=VERSION, count=file_count, title=escape(TITLE), short=escape(SHORT), tags=escape(TAGS),
         controls=escape(CONTROLS), install=escape(INSTALL), body=body, screenshots="\n".join(links),

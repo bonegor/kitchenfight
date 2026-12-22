@@ -19,6 +19,7 @@
     "pack:itch": "python scripts/itch/package.py",
     "test:itch": "node scripts/itch/test.mjs",
     "art:itch": "node scripts/itch/art.mjs",
+    "loops:itch": "node scripts/itch/loops.mjs",
     "stills:itch": "node scripts/readme-shots.mjs --itch",
     "kit:itch": "python scripts/itch/kit.py",
     "test:kit": "node scripts/itch/test-kit.mjs",

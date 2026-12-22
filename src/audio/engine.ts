@@ -277,6 +277,9 @@ export class AudioEngine implements AudioAPI {
   /** Start (once) decoding the instrument samples and installing them in the music worker. */
   private ensureBank(): Promise<boolean> {
     if (!this.bank) {
+      // Start parsing the speech worker behind the title card. The first
+      // voice line follows the opening click by only a quarter of a second.
+      if (this.supported) this.fxWorker.start();
       try {
         (globalThis as unknown as { __kfSampler?: unknown }).__kfSampler = { status: () => this.samplerStatus() };
       } catch {
@@ -1176,36 +1179,49 @@ export class AudioEngine implements AudioAPI {
     void this.rec.whenDone.then(() => {
       for (const id of SFX_IDS) if (!this.needsSynth(id)) for (let v = 0; v < (SFX[id].variants ?? 1); v++) this.sfxBufs.delete(this.sfxKey(id, v));
     });
-    // most frequent first
-    const first: SfxId[] = ['hit', 'pickup_xp', 'enemy_death', 'player_hurt', 'ui_hover', 'ui_click', 'pickup_coin', 'hit_crit', 'enemy_shoot'];
+    // Buttons can be pressed before the first recording is ready.
+    const first: SfxId[] = ['ui_hover', 'ui_click', 'ui_confirm', 'hit', 'pickup_xp', 'enemy_death', 'player_hurt', 'pickup_coin', 'hit_crit', 'enemy_shoot'];
     const order = [...first, ...SFX_IDS.filter((id) => !first.includes(id))];
     const list: Array<[SfxId, number]> = [];
     for (const id of order) if (this.needsSynth(id)) for (let v = 0; v < (SFX[id].variants ?? 1); v++) list.push([id, v]);
     if (!list.length) return;
     const sr = this.ctx.sampleRate;
-    const viaWorker = await new Promise<boolean>((resolve) => {
-      let any = false;
-      const ok = this.fxWorker.request({ type: 'sfx', sr, list }, (m) => {
-        if (!m) {
-          resolve(any);
+    // The effects worker also speaks for the cast. Sending every variant
+    // at once can keep Nonna waiting past the end of her speech bubble.
+    // Keep at most one short batch in flight and recheck decoded MP3s
+    // each time the worker is free. Longer effects get their own turn.
+    let cursor = 0;
+    const missing = ([id, v]: [SfxId, number]) => this.needsSynth(id) && !this.sfxBufs.has(this.sfxKey(id, v));
+    while (cursor < list.length) {
+      const batch: Array<[SfxId, number]> = [];
+      let seconds = 0;
+      while (cursor < list.length && batch.length < 4) {
+        const item = list[cursor];
+        const duration = SFX[item[0]].len;
+        if (batch.length && seconds + duration > 0.65) break;
+        cursor++;
+        if (!missing(item)) continue;
+        batch.push(item);
+        seconds += duration;
+      }
+      if (!batch.length) break;
+      const rendered = await new Promise<boolean>((resolve) => {
+        const ok = this.fxWorker.request({ type: 'sfx', sr, list: batch }, (m) => {
+          if (m && typeof m.sfx === 'string') {
+            this.storeSfx(m.sfx as SfxId, m.v as number, m.l as Float32Array, (m.r as Float32Array | null) ?? null);
+            return false;
+          }
+          resolve(m?.ok === true);
           return true;
-        }
-        if (typeof m.sfx === 'string') {
-          any = true;
-          this.storeSfx(m.sfx as SfxId, m.v as number, m.l as Float32Array, (m.r as Float32Array | null) ?? null);
-          return false;
-        }
-        resolve(m.ok === true);
-        return true;
+        });
+        if (!ok) resolve(false);
       });
-      if (!ok) resolve(false);
-    });
-    const missing = list.filter(([id, v]) => this.needsSynth(id) && !this.sfxBufs.has(this.sfxKey(id, v)));
-    if (viaWorker && !missing.length) return;
-    // fallback: main thread, time-sliced (skipping ids whose recording was decoded meanwhile)
+      if (!rendered) break;
+    }
+    // Also cover an unavailable worker or a partially rendered batch.
     const sl = new Slicer(5);
-    for (const [id, v] of missing) {
-      if (this.needsSynth(id)) this.makeSfxBuffer(id, v);
+    for (const item of list) {
+      if (missing(item)) this.makeSfxBuffer(...item);
       if (sl.due()) await sl.yield();
     }
   }
@@ -1241,8 +1257,12 @@ export class AudioEngine implements AudioAPI {
       st.lastVariant = variant;
       const buf = rec ? rec.bufs[variant] : this.makeSfxBuffer(id, variant);
       if (!buf) return;
-      // recorded + synthesized layer (e.g. pickup_xp keeps its clear synthesized pitch on top of the glockenspiel)
-      const synBuf = rec && rec.synth > 0 ? this.makeSfxBuffer(id, variant % (def.variants ?? 1)) : null;
+      // When the recording is ready, never stall a frame rendering its
+      // optional layer a second time while the effects worker is busy.
+      // Without a recording the full synthesised fallback above still plays.
+      const synBuf = rec && rec.synth > 0
+        ? this.sfxBufs.get(this.sfxKey(id, variant % (def.variants ?? 1))) ?? null
+        : null;
       const pv = rec ? rec.pitchVar : def.pitchVar ?? 0.03;
       const vv = rec ? rec.volVar : def.volVar ?? 0.06;
       const rate = clamp(num(opts?.pitch, 1) * (1 + (Math.random() * 2 - 1) * pv), 0.25, 4);

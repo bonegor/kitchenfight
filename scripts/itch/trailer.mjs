@@ -325,6 +325,14 @@ function encoder(path) {
   };
 }
 
+export async function setupScene(page, scene) {
+  await page.goto('http://localhost:' + port + '/', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.press-start');
+  await page.addStyleTag({ path: fileURLToPath(new URL('./trailer.css', entry)) });
+  await page.evaluate(setup);
+  await page.evaluate(stage, scene);
+}
+
 async function render(browser, scene, film) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: film ? 1.5 : 1 });
   page.setDefaultTimeout(90000);
@@ -333,11 +341,7 @@ async function render(browser, scene, film) {
   const capture = film ? encoder(join(out, scene.id + '.mkv')) : undefined;
   const frames = film ? Array.from({ length: n }, (_, i) => i) : [0, 12, Math.floor(n * 0.31), Math.floor(n * 0.58), n - 18];
   try {
-    await page.goto('http://localhost:' + port + '/', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.press-start');
-    await page.addStyleTag({ path: fileURLToPath(new URL('./trailer.css', entry)) });
-    await page.evaluate(setup);
-    await page.evaluate(stage, scene);
+    await setupScene(page, scene);
     for (const frame of frames) {
       await page.evaluate(f => window.shoot(f), frame);
       if (!film && frame === 0) continue;

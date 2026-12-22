@@ -19,7 +19,9 @@ on the computer you use to edit the itch.io page.
 | `pdf/Kitchen-Fight-Ricettario.pdf` | Illustrated cookbook for people who only need the book. |
 | `uploads/Kitchen-Fight-Soundtrack.zip` | Soundtrack download with all five volumes and playlists. |
 | `page/Cover-1260x1000.jpg` | Listing cover. A smaller 630 × 500 copy is provided too. |
+| `page/Cover-630x500.gif` | Optional animated cover with rising steam. |
 | `page/screenshots/` | Five 1920 × 1080 screenshots in the suggested order. |
+| `page/Pineapple-King.gif` | Optional gameplay loop for the first screenshot slot. |
 | `page/Banner-1920x636.jpg` | Wide page banner. |
 | `page/Social-1200x630.jpg` | Social preview, also used for links to GitHub Pages. |
 | `page/Logo.png` | Transparent title lettering. |
@@ -70,7 +72,7 @@ npm run build
 npm run build:play
 npm run soundtrack -- --all
 npm run pack:itch -- dist-itch --album dist-album/complete
-npm run test:itch
+npm run test:itch -- --greeting
 npm run test:itch -- --browser=firefox
 npm run test:itch -- --browser=webkit
 npm run art:itch
@@ -90,7 +92,7 @@ plays with keyboard and touch, and exercises save export with storage unavailabl
 ## Capture footage and finish the kit
 
 Start the local game in a separate terminal. Keep this server running for the
-next two capture commands.
+three capture commands.
 
 ```sh
 npx vite --port 5175 --strictPort --config scripts/vite.agent.config.ts
@@ -101,6 +103,7 @@ Then run the following from the project root.
 ```sh
 npm run stills:itch
 npm run trailer:itch
+npm run loops:itch
 npm run kit:itch -- --bundle
 npm run test:kit
 ```
@@ -112,6 +115,10 @@ lossless clips in `dist-check/itch/cuts`. The [mix](../scripts/itch/dub.mjs)
 combines the [trailer score](../scripts/itch/trailer.ts) and effects timed from
 the game. The [edit](../scripts/itch/reel.mjs) checks each clip, encodes H.264
 and AAC, verifies frame counts and audio duration and decodes the final file.
+The [GIFs](../scripts/itch/loops.mjs) use the 630 × 500 cover and a separate
+in-game capture with screen flashes off. The encoder checks their frame counts,
+duration and size. Both are under 3 MB. Open the optional preview in the launch
+guide to see them in motion.
 The [kit test](../scripts/itch/test-kit.mjs) verifies checksums, links, screenshots,
 copy fields, captions and five viewport sizes offline. To require an additional
 H.264 playback check, set `KF_CHROME=chrome` or `KF_CHROME=msedge` when running
@@ -119,6 +126,6 @@ it on a computer with that browser installed.
 
 To redo a single scene, run `node scripts/itch/trailer.mjs --film pizza` with
 its scene name, then `node scripts/itch/dub.mjs`, `node scripts/itch/reel.mjs`
-and `npm run kit:itch`. For a quicker visual review without full capture, omit
+and `npm run kit:itch -- --bundle`. For a quicker visual review without full capture, omit
 `--film`. The finished guide links only the release files, so the build and
 capture directories can stay outside the kit.
