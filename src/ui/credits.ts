@@ -1,4 +1,5 @@
 import { audio } from '../audio/audio';
+import { version } from '../../package.json';
 import { INSTRUMENT_CREDITS, MUSIC_PIECES } from '../audio/musiccredits';
 import { SFX_CREDITS } from '../audio/sfxsamples';
 import { CHARACTERS } from '../game/passives';
@@ -10,7 +11,7 @@ function kitchen() {
     h('section', {}, dishPainting(id, label), h('div', {}, h('h3', {}, title), h('p', {}, text)));
   return h('div', { class: 'credit-kitchen' },
     h('div', { class: 'credit-cast' },
-      h('div', {}, h('h3', { lang: 'it' }, 'Grazie!'), 'From the Kitchen Fight crew'),
+      h('div', {}, h('h3', { lang: 'it' }, 'Grazie!'), 'Kitchen Fight! · v' + version),
       h('div', { class: 'credit-chefs' }, CHARACTERS.map(c => portrait(c.id, c.name)))),
     h('div', { class: 'credit-notes' },
       piece('ricettario', 'Open cookbook', 'The recipes',

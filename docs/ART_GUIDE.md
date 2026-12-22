@@ -5,7 +5,13 @@ The separate paintings in [the illustration index](credits/illustration.md) supp
 title, portraits, dishes, record sleeves and supper. Preserve the atlas boundaries
 in [art.ts](../src/ui/art.ts) when updating an illustration.
 
-The menu can request a single frame. A selected room warms its cast, terrain and
+The menu and field guide use [a sheet](../src/artwork/miniature.webp) of 162
+ingredient and character icons and 25 plates. After changing any of those sprites,
+run `npm run miniatures` to redraw the sheet and its index. The [builder](../scripts/miniatures.mjs)
+uses the game’s poses and crop rules. This keeps the first menu click free of
+hundreds of canvas reads and PNG encodes.
+
+A selected room warms its cast, terrain and
 props before play. The twelve poses of each boss warm progressively ahead of the
 encounter. A new stage releases the old room’s unused sprites. Keep drawing functions
 deterministic so an individually requested pose matches the complete strip.
@@ -21,6 +27,14 @@ The cooking films live in [gfx/cooking](../src/gfx/cooking). Each one takes a
 normalised time and must also explain the step as a still. Check the first,
 middle and last frames in the book and at HUD scale. Run `npm test` for the
 sprite bounds, portraits, attack timing, dish coverage and viewport checks.
+
+The [stage painter](../src/gfx/art/pavements.ts) gives the island terrace, lemon
+grove, bakery and other kitchens different floors. The [costumes](../src/gfx/art)
+follow the [rival cast](../src/game/bosses/cast.ts) in the order used by the last
+two portrait sheets. Test both attack phases with overlapping rapid hits. The
+white hit tint on a boss stays light enough for the warning and face to read.
+Store lettering uses the same Lobster wordmark and locally bundled fonts in
+[the artwork build](../scripts/itch/art.html).
 
 ## The look
 - **Bold warm ink outlines** — `INK` (`#2b1712`), never pure black. Width scales with size:

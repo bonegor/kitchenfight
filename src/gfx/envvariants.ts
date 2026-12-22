@@ -9,6 +9,7 @@ import { STAGE_ENVS, registerStageEnv, type StageEnv, type PropPlacement, type P
 import { spriteSpec } from './sprites';
 import { overlaps, rearrange } from './placement';
 import { LOCAL_PAVEMENTS } from './art/pavements';
+import { mod } from './art/env_common';
 import type { StageDef, StageVariant } from '../game/stages';
 
 /** Decor sets: [sprite, weight, layer, breakable hp?, debris?] — all existing props. */
@@ -70,6 +71,14 @@ export function variantSprites(st: StageDef): string[] {
 // Stations occupy a single clear patch in the starting view. Further out they
 // turn up every few rooms, never in the middle of a base counter or wall.
 const STATION_FX: Record<string, PropPlacement['fx']> = {
+  caprese: { kind: 'leaves', ox: 24, oy: -81, rate: .34 },
+  saltimbocca: { kind: 'steam', ox: -8, oy: -84, rate: .88 },
+  lasagne: { kind: 'steam', ox: 4, oy: -96, rate: .61 },
+  norma: { kind: 'leaves', ox: -20, oy: -114, rate: .34 },
+  risotto: { kind: 'steam', ox: -8, oy: -84 },
+  affogato: { kind: 'steam', ox: -16, oy: -72, rate: .75 },
+  granita: { kind: 'drip', ox: -36, oy: -51, rate: .67 },
+  zabaione: { kind: 'steam', ox: -27, oy: -89, rate: .54 },
   pomodoro: { kind: 'steam', ox: -14, oy: -81 },
   ragu: { kind: 'steam', ox: -10, oy: -96, rate: 1.5 },
   tiramisu: { kind: 'steam', ox: -45, oy: -125, rate: 0.62 },
@@ -104,7 +113,7 @@ function placeStation(out: PropPlacement[], id: string, cx: number, cy: number, 
   if (!best) return;
   const { x, y, move } = best;
   const station: PropPlacement = { x, y, sprite, fx: STATION_FX[id] };
-  if (id === 'panettone' || id === 'margherita' || id === 'cannoli') {
+  if (['panettone', 'margherita', 'cannoli', 'saltimbocca', 'affogato', 'zabaione', 'risotto'].includes(id)) {
     station.light = { r: 138, color: '#ffc467', oy: -84, intensity: 0.6, flicker: 0.08 };
   }
   out.push(station);
@@ -135,14 +144,19 @@ function makeVariant(base: StageEnv, st: StageDef): StageEnv {
   const localFloor = FLOORS.has(st.id) ? floorPrefix(st) : undefined;
   // Offset large inlaid designs from the chef's spawn. They can be seen
   // immediately without putting the chef directly on a patterned centre.
-  const shift = st.id === 'pesto' || st.id === 'margherita' || st.id === 'vongole';
+  const shift = ['pesto','margherita','vongole','caprese','risotto','saltimbocca','gricia','lasagne','norma'].includes(st.id);
+  const laid = LOCAL_PAVEMENTS.has(st.id);
   const basePrefix = 'tile.' + base.id + '.';
   const decor = v.decor ? DECOR[v.decor].filter((d) => STAGE_ENVS[base.id] && d[0]) : [];
   return {
     id: `${base.id}:${st.id}`,
-    tileSize: base.tileSize,
-    tile: localFloor
-      ? (tx, ty) => base.tile(tx + (shift ? 1 : 0), ty + (shift ? 1 : 0)).replace(basePrefix, localFloor)
+    // Each inlaid floor uses the same nine 256-unit panels, including
+    // those in kitchens where the ordinary 128-unit tiles are random.
+    tileSize: laid ? 256 : base.tileSize,
+    tile: laid
+      ? (tx, ty) => localFloor + String(mod(ty + Number(shift), 3)*3 + mod(tx + Number(shift), 3))
+      : localFloor
+      ? (tx, ty) => base.tile(tx, ty).replace(basePrefix, localFloor)
       : (tx, ty) => base.tile(tx, ty),
     chunkSize: base.chunkSize,
     populate(cx, cy, rnd) {

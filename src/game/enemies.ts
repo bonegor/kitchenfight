@@ -3,6 +3,8 @@
  * See docs/RESEARCH.md for background. The director scales these base stats.
  */
 
+import { GUESTS } from './bosses/cast';
+
 export type BehaviorKind =
   | 'chase'
   | 'swarm'
@@ -370,7 +372,7 @@ E({
   id: 'cheddar', name: 'Cheddar Arancione', en: 'Orange Cheddar', sprite: 'enemy.cheddar',
   radius: 13, hp: 18, speed: 68, damage: 7, xp: 2, behavior: 'strafe', params: { period: 1.0 },
   color: 'orange', juice: '#ffa62b', chunk: 'cheese',
-  info: { crime: 'Cheddar on a Neapolitan pizza', why: 'A slice of cheddar makes a good toastie. For Margherita and Diavola, leave space between pieces of mozzarella so the tomato peeks through. Marinara goes without cheese.', severity: 2 },
+  info: { crime: 'Cheddar in the wrong kitchen', why: 'Save a slice for a toastie. Margherita and Diavola get mozzarella, Marinara goes without cheese, and our pesto calls for grated Parmigiano and Pecorino.', severity: 2 },
 });
 E({
   id: 'bbq', name: 'Salsa Barbecue', en: 'BBQ Sauce', sprite: 'enemy.bbq',
@@ -551,8 +553,8 @@ E({
   id: 'b_fusione', name: 'Il Mostro della Fusione', en: 'The Fusion Abomination', sprite: 'boss.fusione',
   radius: 70, hp: 14000, speed: 44, damage: 24, xp: 0, behavior: 'boss', knockResist: 1,
   color: 'pink', juice: '#ff5a8a', chunk: 'pineapple', shadow: 1.25,
-  boss: { title: 'Il Mostro della Fusione', taunt: 'Pineapple-ketchup-cream carbonara PIZZA!', final: true, pattern: 'fusione' },
-  info: { crime: 'Every crime at once', why: 'Pineapple, ketchup, cream, chicken and a stuffed crust, served on snapped spaghetti. The final boss of bad cooking.', severity: 5 },
+  boss: { title: 'Il Mostro della Fusione', taunt: 'Pineapple, ketchup and chicken on my Margherita!', final: true, pattern: 'fusione' },
+  info: { crime: 'Three toppings on the wrong ticket', why: 'The last order in the relay is a Margherita. This monster smuggles in pineapple, ketchup and chicken together. Keep the tomato, mozzarella, basil and olive oil.', severity: 5 },
 });
 
 // Il Menù bosses (patterns in src/game/bosses/, art in src/gfx/art/recipes_bosses_{a,b}.ts)
@@ -620,6 +622,8 @@ E({
   boss: { title: 'Il Conte Inzuppone', taunt: 'Una piscina di caffè per i miei savoiardi!', final: true, pattern: 'inzuppone' },
   info: { crime: 'A swimming pool of coffee', why: 'This count wants to flood the whole dessert. Dip the savoiardi briefly in cooled coffee so a wedge of tiramisù can still stand on its own.', severity: 5 },
 });
+
+GUESTS.forEach(E);
 
 export const REGULAR_ENEMY_IDS = Object.values(ENEMIES)
   .filter((e) => e.behavior !== 'boss')

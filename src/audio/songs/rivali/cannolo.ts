@@ -65,7 +65,7 @@ export const cannolo: SongDef = {
   stepsPerBeat: 3,
   barSteps: 6,
   scale: 'A major',
-  gainDb: -0.84,
+  gainDb: -1.74,
   humanize: 0.0042,
   reverb: chamber,
   channels: ensemble({

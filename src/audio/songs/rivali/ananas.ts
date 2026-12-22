@@ -55,7 +55,7 @@ export const ananas: SongDef = {
   stepsPerBeat: 4,
   barSteps: 16,
   scale: 'C minor',
-  gainDb: -0.61,
+  gainDb: -0.41,
   humanize: 0.0034,
   reverb: chamber,
   channels: ensemble({

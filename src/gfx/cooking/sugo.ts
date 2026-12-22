@@ -61,7 +61,7 @@ export function garlic(c: Ctx, t: number) {
   if (t > 0.31) bubbles(c, t, 117, 99, 42, 12, 10);
 }
 
-function stir(c: Ctx, t: number, x = 117, y = 99) {
+export function stir(c: Ctx, t: number, x = 117, y = 99) {
   const z = t * tau * 2;
   const dx = x + 41 * sin(z),
     dy = y + 11 * cos(z);

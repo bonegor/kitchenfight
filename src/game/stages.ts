@@ -1,11 +1,11 @@
 /**
- * IL MENÙ — the levels. Every level is a dish (see recipes.ts): 15 minutes of waves
- * made (≥ 80 % of their weight) of that dish's intruders, its real ingredients to
- * collect, and three bosses (5:00, 10:00, 15:00).
+ * IL MENÙ — full dishes have 15 minutes of waves (≥ 80 % of their weight from that
+ * dish's intruders) and three bosses. A tasting closes after one boss at 3:00.
+ * The small desserts and the relay use only the rivals on the current order.
  *
  * BALANCE: the difficulty numbers live in TIERS (+ the BASE_RATE / BASE_MAX curves, the three
  * ramps RATE_RAMP / SPEED_RAMP / DMG_RAMP, DMG_FACTOR_MAX and BOSS_HP_FACTOR). A level's waves
- * only choose WHO comes (pools); HOW MANY, HOW FAST and HOW TOUGH come from its tier, with five
+ * only choose WHO comes (pools); HOW MANY, HOW FAST and HOW TOUGH come from its tier, with six
  * optional per-dish factors (StageSpec.rateMul / hpGrowthMul / speedMul / dmgMul / bossHpMul / bossDmgMul).
  * HOW HARD they hit is bounded for every dish by the hit-size rule (HIT_CAP, hitRuleProblems()).
  *
@@ -15,7 +15,7 @@
  * them, so they stay a seasoning whatever their rank: garlic is first in the Amatriciana).
  */
 import type { MusicId } from '../audio/audio';
-import { RECIPES, recipeById, intruderIn, type Course, type RecipeDef } from './recipes';
+import { RECIPES, RELAY, relayIndex, recipeById, intruderIn, type Course, type RecipeDef } from './recipes';
 import type { StageAmbient } from '../gfx/stageenv';
 import { ELITE_DMG, ENEMIES, GARLIC_BUFF, meanClump, REGULAR_ENEMY_IDS, SHOT_DMG, SPEED_JITTER, touchGrowth, type EnemyDef } from './enemies';
 import { baseStats, CHEF_SPEED } from './types';
@@ -154,8 +154,9 @@ export interface Tier {
 // - A dish whose intruders are softer than its tier-mates' asks for more of them
 //   (StageSpec.rateMul, phased in like `rate`) or for a quicker step (StageSpec.speedMul: the
 //   Pesto's cream, butter and oil); the Margherita's armoured pineapples and ketchup bursts ask
-//   for fewer. No dish uses StageSpec.dmgMul any more.
-// - Measured with the test bot (Enzo, a mid pantry of Olio 2, San Marzano 2, Grembiule 1 and
+//   for fewer. Certain kitchens also cap simultaneous specialist enemies to leave a safe path.
+// - Historical baseline for the first 14 dishes. See docs/QA.md for current seeded runs.
+//   Measured with the test bot (Enzo, a mid pantry of Olio 2, San Marzano 2, Grembiule 1 and
 //   Minestrone 1; 24 runs per dish and setting). The sim has no seeds and the deaths are bimodal:
 //   read a dish's figure as ±3.
 //   · deaths in minutes 5–15 with auto-revive: T1 0.1 · T2 0.3 · T3 6.4 · T4 8.0 · T5 10.3 ·
@@ -303,6 +304,8 @@ export interface StageDef {
   id: string;
   /** Cookbook tastings keep the dish and opponents, with a shorter clock. */
   tasting?: boolean;
+  /** A 90-second sweet side order with a stamp outside the Giro. */
+  sweet?: boolean;
   num: number;
   /** Italian dish name */
   name: string;
@@ -327,6 +330,8 @@ export interface StageDef {
   bosses: { at: number; id: string; hp?: number; dmg?: number }[];
   finalBoss: string;
   waves: WaveMinute[];
+  /** Stop replenishing a specialist while this many are alive. Scripted formations can briefly exceed it. */
+  limits?: Record<string, number>;
   events: StageEvent[];
   unlock: UnlockRule;
   /** darkness ramp over the run (from the variant) */
@@ -416,14 +421,21 @@ interface StageSpec {
   bossDmgMul?: [number, number, number];
   unlock: UnlockRule;
   accent: string;
+  limits?: StageDef['limits'];
   minutes: MinuteSpec[];
   events: StageEvent[];
+}
+
+function rotation(id: string, rows: number[][]): MinuteSpec[] {
+  const { intruders } = recipeById(id)!;
+  return rows.map(weights => M(weights.map((w, j): [string, number] => [intruders[j].enemy, w]).filter(([, w]) => w > 0)));
 }
 
 function stage(num: number, s: StageSpec): StageDef {
   const r = recipeById(s.id)!;
   const T = TIERS[s.tier];
-  const events = [...s.events, ...ingredientTimes(r.ingredients.length).map((at, index): StageEvent => ({ at, kind: 'ingredient', index }))];
+  const times = s.id === 'foodcourt' ? RELAY.map(t => t.at + 9) : ingredientTimes(r.ingredients.length);
+  const events = [...s.events, ...times.map((at, index): StageEvent => ({ at, kind: 'ingredient', index }))];
   events.sort((a, b) => a.at - b.at);
   return {
     id: s.id,
@@ -445,6 +457,7 @@ function stage(num: number, s: StageSpec): StageDef {
     bosses: bosses(s.tier, s.bosses, s.bossHpMul, s.bossDmgMul),
     finalBoss: s.bosses[2],
     waves: waves(s.tier, s.minutes, s.rateMul),
+    limits: s.limits,
     events,
     unlock: s.unlock,
     nightRamp: s.variant?.nightRamp,
@@ -547,6 +560,7 @@ const SPECS: StageSpec[] = [
   {
     score: ['alfredo', 'trattoria', 'romano'],
     id: 'alfredo', env: 'trattoria', tier: 'T3', bosses: ['b_microonde', 'b_panna', 'b_alfredo'], bossHpMul: [1.25, 1.1, 1.2], unlock: { anyOf: ['carbonara'] }, accent: '#e9c46a',
+    limits: { pollo: 13, broccoli: 15 },
     variant: { label: 'lunch', tint: '#fffaf0', darkness: 0.04, darkColor: '#2a1a12', vignette: 0.25, particles: 'dust', decor: 'lemons' },
     minutes: [
       // cream opens with a few shrimp and mushy pasta; the broccoli lobs and the gluey Alfredo puddles
@@ -628,7 +642,8 @@ const SPECS: StageSpec[] = [
   },
   {
     score: ['cacioepepe', 'romano', 'streets'],
-    id: 'cacioepepe', env: 'trattoria', tier: 'T4', bosses: ['b_influencer', 'b_alfredo', 'b_burro'], bossHpMul: [1, 1, 0.85], bossDmgMul: [1, 1, 0.8], rateMul: 1.2, unlock: { anyOf: ['alfredo', 'amatriciana'] }, accent: '#cfc2a0',
+    id: 'cacioepepe', env: 'trattoria', tier: 'T4', bosses: ['b_influencer', 'b_alfredo', 'b_burro'], bossHpMul: [1, 1, 0.85], bossDmgMul: [1, 1, 0.8], rateMul: 1.2, speedMul: .96, unlock: { anyOf: ['alfredo', 'amatriciana'] }, accent: '#cfc2a0',
+    limits: { parmesan: 8 },
     variant: { label: 'late night', tint: '#ffe0c0', darkness: 0.6, darkColor: '#1a0c18', vignette: 0.5, particles: 'dust', decor: 'osteria' },
     minutes: [
       // butter and cream open; the grated cheese only seasons the dish, and less of it before 5:00
@@ -749,6 +764,7 @@ const SPECS: StageSpec[] = [
   {
     score: ['diavola', 'foodcourt', 'streets'],
     id: 'diavola', env: 'streets', tier: 'T4', bosses: ['b_deepdish', 'b_ananas', 'b_pepperoni'], bossHpMul: [0.62, 0.6, 0.65], bossDmgMul: [0.8, 1, 1], rateMul: 0.78, speedMul: 0.96, unlock: { anyOf: ['margherita'] }, accent: '#d8321e',
+    limits: { salame_usa: 18, ananas: 16 },
     variant: { label: 'hot summer night', nightRamp: [0.32, 0.62], darkColor: '#2a0a08', tint: '#ffe2d2', vignette: 0.45, particles: 'embers', decor: 'diavola' },
     minutes: [
       // the factory pepperoni leads and charges; the orbiting bell peppers circle in; the armoured
@@ -840,17 +856,17 @@ const SPECS: StageSpec[] = [
       M([['anacardo', 3], ['olio', 2], ['panna', 1.5]]),
       M([['anacardo', 2], ['panna', 3.5], ['olio', 2]], ['lama'], 0.05),
       M([['burro', 2], ['anacardo', 2], ['panna', 3.5], ['olio', 2]]),
-      M([['parmesan', 2], ['anacardo', 2], ['burro', 2], ['olio', 2]], ['lama'], 0.05),
+      M([['cheddar', 2], ['anacardo', 2], ['burro', 2], ['olio', 2]], ['lama'], 0.05),
       M([['anacardo', 3], ['panna', 3.5]], ['lama'], 0.06),
-      M([['olio', 3], ['burro', 2], ['parmesan', 2], ['anacardo', 2]]),
+      M([['olio', 3], ['burro', 2], ['cheddar', 2], ['anacardo', 2]]),
       M([['panna', 5], ['anacardo', 3], ['olio', 2], ['burro', 2]], ['lama'], 0.06),
-      M([['parmesan', 3], ['olio', 3], ['anacardo', 2], ['panna', 3.5]], ['lama'], 0.05),
-      M([['burro', 3], ['panna', 5], ['anacardo', 3], ['parmesan', 2]], ['lama'], 0.06),
+      M([['cheddar', 3], ['olio', 3], ['anacardo', 2], ['panna', 3.5]], ['lama'], 0.05),
+      M([['burro', 3], ['panna', 5], ['anacardo', 3], ['cheddar', 2]], ['lama'], 0.06),
       M([['anacardo', 3], ['olio', 3]], ['lama'], 0.06),
-      M([['parmesan', 3], ['burro', 3], ['olio', 3], ['anacardo', 3]], ['lama'], 0.06),
-      M([['panna', 6.5], ['anacardo', 3], ['parmesan', 3], ['burro', 2]], ['lama'], 0.06),
-      M([['olio', 3], ['burro', 3], ['panna', 5], ['anacardo', 3.5], ['parmesan', 2]], ['lama'], 0.06),
-      M([['anacardo', 3.5], ['panna', 6.5], ['burro', 3], ['olio', 3], ['parmesan', 3]], ['lama'], 0.06),
+      M([['cheddar', 3], ['burro', 3], ['olio', 3], ['anacardo', 3]], ['lama'], 0.06),
+      M([['panna', 6.5], ['anacardo', 3], ['cheddar', 3], ['burro', 2]], ['lama'], 0.06),
+      M([['olio', 3], ['burro', 3], ['panna', 5], ['anacardo', 3.5], ['cheddar', 2]], ['lama'], 0.06),
+      M([['anacardo', 3.5], ['panna', 6.5], ['burro', 3], ['olio', 3], ['cheddar', 3]], ['lama'], 0.06),
       M([['anacardo', 3], ['panna', 5]], ['lama'], 0.06),
     ],
     events: [
@@ -862,7 +878,7 @@ const SPECS: StageSpec[] = [
       E(400, 'ring', 'anacardo', 46),
       E(460, 'elite', 'burro'),
       E(520, 'wall', 'anacardo', 26),
-      E(570, 'elite', 'parmesan'),
+      E(570, 'elite', 'cheddar'),
       T(660, 'A blender whirs somewhere… cashews!', 'warn'),
       E(662, 'ring', 'anacardo', 40),
       E(760, 'elite', 'olio'),
@@ -915,6 +931,7 @@ const SPECS: StageSpec[] = [
   {
     score: ['cannoli', 'mare', 'dolci'],
     id: 'cannoli', env: 'trattoria', tier: 'T4', bosses: ['b_panna', 'b_campanile', 'b_cannolo'], bossHpMul: [0.68, 0.95, 0.7], bossDmgMul: [0.85, 1, 1], rateMul: 0.92, unlock: { anyOf: ['marinara', 'cacioepepe'] }, accent: '#e8a0b8',
+    limits: { fluo: 10 }, hpGrowthMul: .89,
     variant: { label: 'Palermo pasticceria, Carnival', tint: '#fff0f2', darkness: 0.05, darkColor: '#2a1420', vignette: 0.3, particles: 'confetti', decor: 'pasticceria' },
     minutes: [
       // the whipped cream leads; the puff-pastry fakes (three layers to flake off) and the neon cannoli
@@ -955,7 +972,8 @@ const SPECS: StageSpec[] = [
   },
   {
     score: ['panettone', 'dolci', 'kitchen'],
-    id: 'panettone', env: 'kitchen', tier: 'T5', bosses: ['b_scatolone', 'b_influencer', 'b_panettone'], bossHpMul: [0.6, 0.75, 0.85], rateMul: 1.5, speedMul: 1.3, unlock: { anyOf: ['cannoli', 'pesto'] }, accent: '#e8b04a',
+    id: 'panettone', env: 'kitchen', tier: 'T5', bosses: ['b_scatolone', 'b_influencer', 'b_panettone'], bossHpMul: [0.6, 0.75, 0.85], rateMul: 1.5, speedMul: 1.23, unlock: { anyOf: ['cannoli', 'pesto'] }, accent: '#e8b04a',
+    limits: { palma: 18, conservante: 14 },
     variant: { label: 'Milan, Christmas Eve', tint: '#e6ecff', darkness: 0.4, darkColor: '#0c1430', vignette: 0.45, particles: 'snow', decor: 'natale' },
     minutes: [
       // margarine leads (slicks underfoot), palm fat lobs its globs, the yeast comes in clumps and the
@@ -1037,53 +1055,214 @@ const SPECS: StageSpec[] = [
       E(865, 'elite', 'inzuppato'),
     ],
   },
-  // ------------------------------------------------------------------ Fuori menù
+  // Six more kitchens. Each row gives the relative weights of the rivals
+  // named above it, from minute zero through the final boss.
   {
-    score: ['foodcourt', 'kitchen', 'streets'],
-    id: 'foodcourt', env: 'foodcourt', tier: 'T6', bosses: ['b_campanile', 'b_influencer', 'b_fusione'], rateMul: 0.94, speedMul: 0.94, hpGrowthMul: 0.89, unlock: { wins: 6 }, accent: '#d93fd0',
+    id: 'caprese', env: 'streets', tier: 'T1', score: ['caprese', 'mare', 'trattoria'],
+    bosses: ['b_cipolla', 'b_avocado', 'b_glassa'], unlock: null, accent: '#189777',
+    variant: { label: 'Capri terrace', tint: '#e5fbff', darkness: .03, darkColor: '#0a2842', vignette: .27, particles: 'petals', decor: 'lemons' },
+    rateMul: 1.07,
+    minutes: rotation('caprese', [
+      [3, 5], [4, 5], [5, 3, 1], [4, 4, 2], [4, 4, 3], [3, 5],
+      [5, 4, 2], [4, 5, 2], [5, 2, 4], [4, 5, 2], [5, 3],
+      [6, 3, 3], [5, 4, 3], [4, 4, 4], [6, 5, 4], [4, 5, 1],
+    ]),
+    events: [
+      T(25, 'No stove today. The tomatoes and cheese take turns on the plate.'),
+      E(91, 'ring', 'avocado', 7), E(153, 'elite', 'cipolla'), E(226, 'wall', 'glassa', 7),
+      E(266, 'elite', 'avocado'), E(382, 'stampede', 'avocado', 13), E(446, 'elite', 'glassa'),
+      T(500, 'Tear the leaves gently. Bruised basil turns dark.'),
+      E(548, 'ring', 'cipolla', 10), E(653, 'wall', 'glassa', 10), E(725, 'elite', 'avocado'),
+      E(816, 'stampede', 'avocado', 17), E(862, 'elite', 'cipolla'),
+    ],
+  },
+  {
+    id: 'gricia', env: 'trattoria', tier: 'T2', score: ['gricia', 'romano', 'saltimbocca'],
+    bosses: ['b_aglio', 'b_grattugiato', 'b_bacon'], unlock: { anyOf: ['caprese', 'pomodoro'], survive: 480 }, accent: '#cf8549',
+    // Both visiting bosses control space at range. Leave time to move between volleys at tier two.
+    bossHpMul: [.62, .83, .78], bossDmgMul: [.67, .84, .92], hpGrowthMul: .94,
+    variant: { label: 'Roman lunch rush', tint: '#ffe9bb', darkness: .19, darkColor: '#271734', vignette: .31, particles: 'flour', decor: 'osteria' },
+    limits: { parmesan: 6, aglio: 10 },
+    minutes: rotation('gricia', [
+      [4, 0, 3], [5, 2], [6, 1, 2], [6, 2, 3, 1], [6, 3, 2, 1], [6, 1, 3],
+      [6, 4, 2, 1], [5, 2, 4], [6, 3, 2, 2], [4, 4, 2, 1], [5, 2, 2],
+      [5, 4, 1, 2], [6, 3, 3, 1], [6, 4, 2, 2], [6, 4, 3, 2], [4, 2, 3],
+    ]),
+    events: [
+      T(26, 'Guanciale goes into a cold pan. The fat will melt gradually.'),
+      E(85, 'stampede', 'bacon', 10), E(148, 'elite', 'aglio'), E(217, 'wall', 'cipolla', 9),
+      E(270, 'ring', 'bacon', 12), E(384, 'elite', 'parmesan'), E(465, 'wall', 'bacon', 14),
+      T(488, 'Save a little pasta water. That starch holds the sauce together.'),
+      E(555, 'elite', 'cipolla'), E(668, 'ring', 'parmesan', 9), E(726, 'elite', 'bacon'),
+      E(818, 'stampede', 'bacon', 18), E(850, 'elite', 'aglio'),
+    ],
+  },
+  {
+    id: 'saltimbocca', env: 'kitchen', tier: 'T3', score: ['saltimbocca', 'gricia', 'amatriciana'],
+    bosses: ['b_zucchina', 'b_bacon', 'b_pollo'], unlock: { anyOf: ['gricia', 'carbonara'] }, accent: '#799747',
+    variant: { label: 'Under the Pantheon', tint: '#ffe0c5', nightRamp: [.12, .43], darkColor: '#2c1e19', vignette: .34, particles: 'embers', decor: 'embers' },
+    rateMul: .8, speedMul: .94, bossHpMul: [1, .9, .88],
+    minutes: rotation('saltimbocca', [
+      [2, 4], [3, 4], [4, 3, 1], [4, 3, 2, 1], [5, 3, 3, 1], [3, 5, 1, 1],
+      [5, 4, 3, 1], [4, 3, 3, 2], [5, 3, 2, 3], [5, 4, 3, 2], [4, 4, 2, 1],
+      [6, 4, 2, 2], [5, 3, 4, 3], [5, 4, 2, 3], [6, 4, 3, 3], [4, 5, 2, 2],
+    ]),
+    events: [
+      T(32, 'See the cutlets? Keep them flat. The rolled order went to another table.'),
+      E(109, 'elite', 'pollo'), E(181, 'wall', 'filante', 9), E(241, 'stampede', 'zucchina', 10),
+      E(375, 'ring', 'pollo', 9), E(448, 'elite', 'bacon'), E(517, 'wall', 'zucchina', 10),
+      E(562, 'elite', 'filante'), E(670, 'stampede', 'bacon', 17), E(745, 'elite', 'zucchina'),
+      T(810, 'Four toothpicks in, four toothpicks out. Check before serving.'),
+      E(845, 'ring', 'pollo', 14),
+    ],
+  },
+  {
+    id: 'lasagne', env: 'trattoria', tier: 'T4', score: ['lasagne', 'ragu', 'trattoria'],
+    bosses: ['b_bocconcino', 'b_ricotta_fresca', 'b_polpetta'], unlock: { anyOf: ['saltimbocca', 'amatriciana', 'alfredo'] }, accent: '#739244',
+    variant: { label: 'Bologna on Sunday', tint: '#ffe0b9', darkness: .16, darkColor: '#2e1432', vignette: .36, particles: 'flour', decor: 'bologna' },
+    rateMul: .83, hpGrowthMul: .86, bossHpMul: [1, .95, .85],
+    minutes: rotation('lasagne', [
+      [3, 0, 5], [3, 4, 1], [4, 3, 2], [4, 4, 2], [5, 4, 3], [3, 3, 4],
+      [5, 4, 2], [4, 5, 3], [5, 3, 3], [5, 4, 4], [4, 3, 2],
+      [5, 6, 3], [5, 4, 5], [6, 5, 3], [5, 5, 4], [3, 4, 4],
+    ]),
+    events: [
+      T(22, 'Carnival lasagna goes to Naples. The green order stays in Bologna.'),
+      E(95, 'stampede', 'bocconcino', 18), E(156, 'elite', 'ricotta_fresca'), E(239, 'ring', 'polpetta', 10),
+      E(373, 'wall', 'ricotta_fresca', 15), E(449, 'elite', 'polpetta'), E(548, 'ring', 'bocconcino', 24),
+      E(662, 'elite', 'ricotta_fresca'), E(707, 'stampede', 'polpetta', 14),
+      T(759, 'Count the green lines. This tray needs at least six layers.'),
+      E(828, 'wall', 'bocconcino', 23), E(860, 'elite', 'polpetta'),
+    ],
+  },
+  {
+    id: 'norma', env: 'streets', tier: 'T4', score: ['norma', 'cannoli', 'mare'],
+    bosses: ['b_bocconcino', 'b_grattugiato', 'b_zucchina'], unlock: { anyOf: ['margherita', 'saltimbocca'] }, accent: '#884481',
+    variant: { label: 'Etna at sunset', nightRamp: [.18, .5], darkColor: '#29143d', tint: '#ffd0ac', vignette: .33, particles: 'embers', decor: 'basil' },
+    // A formation of sprinters crosses an entire street in one charge.
+    rateMul: .8, speedMul: .9, hpGrowthMul: .78, dmgMul: .9, bossHpMul: [.93, .93, .88],
+    limits: { zucchina: 17, parmesan: 11 },
+    minutes: rotation('norma', [
+      [3, 0, 5], [3, 2, 2], [5, 2, 2], [5, 4, 2], [4, 3, 3], [3, 2, 3],
+      [5, 3, 3], [4, 5, 3], [6, 4, 2], [4, 3, 4], [4, 4, 2],
+      [6, 5, 2], [6, 4, 3], [5, 4, 4], [6, 5, 4], [4, 2, 4],
+    ]),
+    events: [
+      T(28, 'The aubergine gets its own pan. Let the edges go golden.'),
+      E(97, 'ring', 'bocconcino', 15), E(159, 'elite', 'parmesan'), E(231, 'wall', 'zucchina', 10),
+      E(266, 'elite', 'bocconcino'), E(369, 'ring', 'zucchina', 8), E(448, 'elite', 'zucchina'),
+      E(542, 'stampede', 'bocconcino', 22), E(674, 'wall', 'parmesan', 10),
+      T(742, 'Feel that firm cheese? Ricotta salata is ready for the grater.'),
+      E(762, 'elite', 'bocconcino'), E(832, 'wall', 'zucchina', 15),
+    ],
+  },
+  {
+    id: 'risotto', env: 'kitchen', tier: 'T5', score: ['risotto', 'lasagne', 'panettone'],
+    bosses: ['b_piselli', 'b_funghi', 'b_curcuma'], unlock: { anyOf: ['lasagne', 'norma', 'ragu'] }, accent: '#e3a124',
+    variant: { label: 'Milan, golden hour', tint: '#fff0bd', nightRamp: [.09, .43], darkColor: '#301630', vignette: .34, particles: 'dust', decor: 'pantry' },
+    // The ranged mushrooms need gaps. Separate their scripted attacks from the pea volleys.
+    rateMul: .76, speedMul: .94, hpGrowthMul: .69, dmgMul: .89, bossHpMul: [.79, .9, .9],
+    limits: { funghi: 10 },
+    minutes: rotation('risotto', [
+      [5, 0, 2], [5, 2, 1], [6, 2, 2], [6, 2, 3], [6, 3, 2], [5, 1, 2],
+      [6, 2, 2], [5, 2, 3], [6, 3, 1], [7, 3, 3], [6, 2, 1],
+      [6, 4, 3], [7, 3, 3], [6, 4, 3], [7, 4, 2], [5, 1, 2],
+    ]),
+    events: [
+      T(21, 'Listen for the rice ticking against the pan as it toasts.'),
+      E(102, 'ring', 'piselli', 23), E(166, 'elite', 'curcuma'), E(228, 'wall', 'funghi', 6),
+      E(270, 'stampede', 'piselli', 27), E(407, 'elite', 'funghi'), E(473, 'wall', 'curcuma', 12),
+      T(493, 'Look for the thin saffron threads in the broth. That is the colour we need.'),
+      E(540, 'ring', 'funghi', 8), E(669, 'stampede', 'piselli', 33), E(741, 'elite', 'curcuma'),
+      E(814, 'wall', 'funghi', 10), E(851, 'elite', 'piselli'),
+    ],
+  },
+  // La Staffetta. Each ticket keeps one ingredient from its source dish.
+  {
+    score: ['foodcourt', 'alfredo', 'pesto'],
+    id: 'foodcourt', env: 'foodcourt', tier: 'T6', bosses: ['b_panna', 'b_grattugiato', 'b_fusione'],
+    rateMul: .88, speedMul: .9, hpGrowthMul: .72, bossHpMul: [.9, 1, .74],
+    bossDmgMul: [.76, .98, .84], unlock: { wins: 6 }, accent: '#cc4279',
+    // The Alfredo ticket follows a duel. Leave a path through the jumping
+    // shrimp and broccoli so a recovering chef can reach the next badge.
+    limits: { alfredo: 10, gamberi: 6, broccoli: 12, macchiata: 8, ananas: 15, parmesan: 8 },
     minutes: [
-      // every crime of the menu turns up at least once (stageRuleProblems checks the listed ones)
-      M([['spezzato', 3], ['pastachips', 3], ['piselli', 2], ['anacardo', 2], ['scotta_mini', 1.5], ['bocconcino', 1.2]]),
-      M([['pastachips', 3], ['fantasma', 2], ['spezzato', 2], ['panna', 2], ['bacon', 2], ['lievito', 1.5], ['albume', 1.2]]),
-      M([['pentola', 1], ['fantasma', 2], ['macchiata', 1], ['panna', 2], ['spezzato', 3], ['burro', 2], ['scotta', 1.5]]),
-      M([['surgelata', 0.5], ['glassa', 2], ['frappe', 1], ['scatoletta', 0.5], ['panna', 2], ['ketchup', 1.5], ['margarina', 1.5]]),
-      M([['pentola', 1], ['fantasma', 2], ['smartphone', 2], ['ananas', 2], ['parmesan', 2], ['cheddar', 2]]),
-      M([['scatoletta', 3], ['ketchup', 3], ['pastachips', 3], ['pollo', 2], ['salame_usa', 2]]),
-      M([['surgelata', 2], ['pentolaunica', 0.5], ['alfredo', 2], ['forbici', 2], ['bbq', 2], ['sfoglia', 1.5]]),
-      M([['fantasma', 3], ['scatoletta', 2], ['cipolla', 2], ['polpetta', 2], ['pentola', 1], ['aglio', 1], ['liquore', 1.5]]),
-      M([['surgelata', 2], ['ananas', 3], ['macchiata', 2], ['frappe', 3], ['gamberi', 2], ['bacon', 1.5], ['fluo', 1.5]]),
-      M([['vongola', 2], ['scatoletta', 3], ['smartphone', 3], ['glassa', 2], ['pentolaunica', 0.5], ['funghi', 2], ['lama', 1.1]]),
-      M([['ananas', 3], ['hawaiana', 3], ['pepperoni', 3], ['salame_usa', 2]]),
-      M([['cappuccino', 3], ['surgelata', 2], ['fantasma', 2], ['pentola', 1], ['macchiata', 2], ['prosciutto', 2], ['pollo', 2], ['palma', 1]]),
-      M([['cappuccino', 3], ['scatoletta', 3], ['alfredo', 2], ['pentolaunica', 0.5], ['forbici', 2], ['olio', 2], ['aglio', 1], ['ammuddato', 1.5], ['inzuppato', 1.5]]),
-      M([['cappuccino', 3], ['surgelata', 3], ['ananas', 3], ['smartphone', 3], ['glassa', 2], ['broccoli', 2], ['conservante', 1]]),
-      M([['cappuccino', 3], ['surgelata', 3], ['fantasma', 3], ['pentola', 2], ['alfredo', 2], ['frappe', 2], ['filante', 2], ['bacon', 2], ['timer', 1.1]]),
-      M([['panna', 2], ['ketchup', 3], ['ananas_pezzo', 3], ['pastachips', 3]]),
+      M([['glassa', 2], ['avocado', 4]]),
+      M([['glassa', 3], ['avocado', 4], ['cipolla', 2]]),
+      M([['panna', 3], ['bacon', 3], ['piselli', 2]]),
+      M([['panna', 4], ['cipolla', 2], ['pollo', 1], ['bacon', 2]]),
+      M([['panna', 3], ['pollo', 2], ['piselli', 1], ['bacon', 2]]),
+      M([['panna', 2], ['cipolla', 2], ['bacon', 3]]),
+      M([['broccoli', 2], ['gamberi', 4], ['alfredo', 2]]),
+      M([['broccoli', 2], ['gamberi', 4], ['alfredo', 2], ['aglio', 1]]),
+      M([['vongola', 4], ['parmesan', 2], ['burro', 2]]),
+      M([['vongola', 4], ['parmesan', 1], ['panna', 2], ['burro', 2]]),
+      M([['vongola', 3], ['burro', 3], ['panna', 2]]),
+      M([['anacardo', 3], ['olio', 3], ['burro', 2]]),
+      M([['anacardo', 3], ['olio', 3], ['cheddar', 2], ['burro', 2]]),
+      M([['ananas', 2], ['hawaiana', 3], ['macchiata', 2], ['cheddar', 2]]),
+      M([['ananas', 3], ['macchiata', 2], ['pollo', 3], ['bbq', 2]]),
+      M([['ananas_pezzo', 3], ['macchiata', 1], ['pollo', 1], ['hawaiana', 2]]),
     ],
     events: [
-      T(20, 'Welcome to the Food Court. Everything here is a crime.'),
-      E(100, 'ring', 'pastachips', 24),
-      E(160, 'elite', 'glassa'),
-      E(230, 'stampede', 'pastachips', 26),
-      E(275, 'elite', 'pastachips'),
-      E(400, 'ring', 'pastachips', 40),
-      E(460, 'elite', 'fantasma'),
-      E(520, 'wall', 'scatoletta', 20),
-      E(570, 'elite', 'surgelata'),
-      T(660, "It's after eleven. Someone hide the cappuccini from Nonna!", 'warn'),
-      E(662, 'ring', 'cappuccino', 22),
-      E(760, 'stampede', 'pollo', 20),
-      E(820, 'ring', 'ananas', 14),
-      E(860, 'elite', 'surgelata'),
-      E(870, 'elite', 'pentola'),
+      T(24, 'A new ticket brings new rivals. Rescue the badge before the next order.'),
+      E(75, 'ring', 'avocado', 10), E(165, 'elite', 'cipolla'), E(217, 'stampede', 'piselli', 23),
+      E(261, 'elite', 'bacon'), E(395, 'wall', 'gamberi', 13), E(450, 'elite', 'aglio'),
+      E(524, 'ring', 'burro', 12), E(573, 'elite', 'vongola'), E(695, 'stampede', 'anacardo', 26),
+      E(742, 'elite', 'olio'), E(812, 'ring', 'hawaiana', 15), E(865, 'elite', 'ananas'),
     ],
   },
 ];
 
-export const STAGES: StageDef[] = SPECS.map((s, i) => stage(i + 1, s));
+export const SWEET_SECONDS = 90;
 
-/** The mixed food court is a separate challenge and has no recipe of its own. */
-export const DISHES = STAGES.filter((s) => s.id !== 'foodcourt');
+/** One actual recipe, one confrontation and one stamp. Each group of
+ * three numbers is the relative weight of that ticket's three rivals. */
+function sweet(id: string, env: string, variant: StageVariant, accent: string, finalBoss: string, hp: number,
+    score: Score, pools: number[][], events: StageEvent[]): StageDef {
+  const r = recipeById(id)!;
+  const times = r.ingredients.map((_, index) => Math.round(5 + 65 * index / (r.ingredients.length - 1)));
+  const rows = rotation(id, pools);
+  const ingredients = times.map((at, index): StageEvent => ({ at, index, kind: 'ingredient' }));
+  return {
+    id, num: 0, name: r.it, subtitle: r.en, desc: r.blurb, course: r.course, recipe: id,
+    env, variant, accent, score, sweet: true, tier: 'T1', unlock: null,
+    hpBase: .95, hpGrowth: .08, dmgBase: .85, bossDmg: .78, speed: 1,
+    bosses: [{ at: SWEET_SECONDS, id: finalBoss, hp }], finalBoss,
+    waves: rows.map(({ pool }, i) => ({
+      pool, rate: i === rows.length - 1 ? 1.24 : 1 + .26 * i, max: i === rows.length - 1 ? 26 : 20 + i * 6,
+    })),
+    events: [...events, ...ingredients].sort((a, b) => a.at - b.at),
+  };
+}
+
+export const SWEETS = [
+  sweet('affogato', 'trattoria', { label: 'The espresso bar', tint: '#ffebca', darkness: .32, darkColor: '#20102c', vignette: .37, particles: 'dust', decor: 'treviso' },
+    '#b8734b', 'b_nocciola', 560, ['affogato', 'dolci', 'trattoria'],
+    [[3, 0, 1], [4, 2], [4, 2, 1], [5, 2, 1], [4, 3, 2], [5, 2, 2], [5, 3, 2], [4, 2, 2], [4, 1, 2]],
+    [E(28, 'ring', 'nocciola', 8), E(48, 'elite', 'panna'), E(77, 'wall', 'nocciola', 9)]),
+  sweet('granita', 'streets', { label: 'Lemon grove', tint: '#fffce1', darkness: 0, vignette: .23, particles: 'petals', decor: 'sea' },
+    '#ebba24', 'b_limoncello', 530, ['granita', 'mare', 'norma'],
+    [[2, 3], [3, 3, 1], [4, 2, 1], [3, 4, 2], [5, 2, 2], [3, 3, 2], [4, 3, 2], [4, 3, 2], [2, 4, 2]],
+    [E(24, 'ring', 'menta', 8), E(46, 'elite', 'liquore'), E(76, 'stampede', 'albume', 14)]),
+  sweet('zabaione', 'trattoria', { label: 'Golden café', tint: '#fff1be', darkness: .31, darkColor: '#351028', vignette: .4, particles: 'flour', decor: 'osteria' },
+    '#eda237', 'b_albume', 605, ['zabaione', 'risotto', 'dolci'],
+    [[4, 1], [4, 2], [5, 1, 1], [5, 3, 2], [4, 2, 2], [5, 3, 2], [4, 3, 2], [4, 2, 2], [4, 2, 1]],
+    [E(20, 'stampede', 'albume', 14), E(45, 'elite', 'mascarpone'), E(79, 'ring', 'panna', 8)]),
+  sweet('baci', 'kitchen', { label: 'Almond bakery', tint: '#ffe1bc', darkness: .12, darkColor: '#2c1227', vignette: .26, particles: 'flour', decor: 'pasticceria' },
+    '#ad5735', 'b_spalma', 560, ['baci', 'panettone', 'dolci'],
+    [[4, 3], [4, 1, 2], [4, 3, 1], [5, 3, 2], [4, 4, 2], [5, 3, 2], [4, 3, 3], [5, 3, 2], [4, 3, 1]],
+    [E(28, 'wall', 'uovo', 11), E(48, 'elite', 'nocciola'), E(79, 'ring', 'spalma', 8)]),
+];
+
+const fullMenu = SPECS.map((s, i) => stage(i + 1, s))
+  .sort((a, b) => RECIPES.indexOf(recipeById(a.recipe)!) - RECIPES.indexOf(recipeById(b.recipe)!));
+const relay = fullMenu[fullMenu.length - 1];
+/** Full services for the Giro. Side orders and the relay keep their own records. */
+export const DISHES = fullMenu.filter(s => s.id !== 'foodcourt');
+export const ORDERS = [...DISHES, ...SWEETS];
+export const STAGES: StageDef[] = [...ORDERS, relay];
+STAGES.forEach((s, i) => { s.num = i + 1; });
 
 export const TASTING_SECONDS = 180;
 
@@ -1091,7 +1270,7 @@ export const TASTING_SECONDS = 180;
  * movement, animation or boss attacks. Keep the original stage immutable. */
 export function tastingStage(full: StageDef): StageDef {
   const dish = recipeById(full.recipe);
-  if (!dish || full.id === 'foodcourt' || full.tasting) return full;
+  if (!dish || full.id === 'foodcourt' || full.sweet || full.tasting) return full;
   const events: StageEvent[] = dish.ingredients.map((_, index) => ({
     kind: 'ingredient', index, at: Math.round(6 + index * 149 / (dish.ingredients.length - 1)),
   }));
@@ -1119,8 +1298,7 @@ export function stageById(id: string): StageDef {
 
 export const STAGE_LENGTH = 900;
 
-/** The order the menu lists its courses in. */
-export const COURSES: Course[] = ['Le Basi', 'Primi Romani', 'Le Pizze', 'Dal Nord', 'Dal Sud e dal Mare', 'I Dolci', 'Il Gran Finale', 'Fuori menù'];
+export { COURSES } from './recipes';
 
 // -------------------------------------------------------------------------------------
 // progression helpers (unlock rules)
@@ -1200,27 +1378,41 @@ export function unlockText(st: StageDef): string {
  *   pick brings a clump: meanClump), from the dish's intruders and
  *   the rest from its extras; event enemies are intruders or extras; the intruders' shares follow
  *   the recipe's order (ORDER_EXEMPT aside); every intruder spawns.
- * - The bonus challenge is mixed by hand from the whole menu (exempt from the 80 % and order rules), but
- *   every intruder and every extra its recipe lists must spawn in some minute or event.
+ * - The relay uses only named intruders of its active recipe, including their split pieces.
  */
 export function stageRuleProblems(): string[] {
   const out: string[] = [];
   for (const st of STAGES) {
     const r: RecipeDef | undefined = recipeById(st.recipe);
     if (!r) { out.push(st.id + ': no recipe'); continue; }
-    if (st.waves.length !== 16) out.push(`${st.id}: ${st.waves.length} wave minutes (want 16)`);
+    const count = st.sweet ? 9 : 16;
+    if (st.waves.length !== count) out.push(st.id + ': expected ' + count + ' waves');
+    if (st.waves.some(w => !w.pool.length || w.pool.some(([id, weight]) => !ENEMIES[id] || !(weight > 0))))
+      out.push(st.id + ': empty wave, unknown actor or invalid weight');
     if (st.id === 'foodcourt') {
-      const spawned = new Set<string>();
-      for (const w of st.waves) for (const [id, wt] of w.pool) if (wt > 0) spawned.add(id);
-      for (const ev of st.events) if (ev.enemy && ev.kind !== 'toast') spawned.add(ev.enemy);
-      // an enemy that splits when it dies brings its pieces too (the mushy pasta's pasta-rinsers)
-      for (const id of [...spawned]) { const into = ENEMIES[id]?.split?.into; if (into) spawned.add(into); }
-      for (const id of REGULAR_ENEMY_IDS) {
-        if (!spawned.has(id)) out.push(st.id + ': missing regular enemy ' + id);
-        if (!intruderIn(r, id) && !r.extras.includes(id)) out.push(st.id + ': no cooking advice for ' + id);
+      const used = RELAY.map(() => new Set<string>());
+      function check(id: string, seconds: number) {
+        const index = relayIndex(seconds);
+        const ticket = RELAY[index];
+        const order = recipeById(ticket.dish)!;
+        const rival = intruderIn(order, id);
+        if (!rival || !ticket.rivals.includes(rival.enemy)) out.push('Relay ' + ticket.name + ': unrelated ' + id);
+        else used[index].add(rival.enemy);
       }
-      for (const i of r.intruders) if (![i.enemy, ...(i.alias ?? [])].some((id) => spawned.has(id))) out.push(`${st.id}: listed intruder ${i.enemy} never spawns`);
-      for (const id of r.extras) if (!spawned.has(id)) out.push(`${st.id}: listed extra ${id} never spawns`);
+      st.waves.forEach((wave, i) => wave.pool.forEach(([id]) => {
+        check(id, i * 60);
+        const into = ENEMIES[id]?.split?.into;
+        if (into) check(into, i * 60);
+      }));
+      for (const ev of st.events) {
+        if (ev.enemy) check(ev.enemy, ev.at);
+        if (ev.kind === 'ingredient' && relayIndex(ev.at) !== ev.index) out.push('Relay pickup out of sequence');
+      }
+      RELAY.forEach((t, i) => {
+        for (const id of t.rivals) if (!used[i].has(id)) out.push(t.name + ': missing relay intruder ' + id);
+        if (r.ingredients[i]?.id !== t.collect || !recipeById(t.dish)?.ingredients.some(a => a.id === t.collect))
+          out.push(t.name + ': wrong relay ingredient');
+      });
       continue;
     }
     if (!r.featured || !ENEMIES[r.featured] || !intruderIn(r, r.featured)) out.push(st.id + ': briefing needs a matching intruder');

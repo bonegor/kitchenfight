@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     outputs:
       pages: ${{ steps.upload.outcome }}
     steps:
@@ -36,6 +36,10 @@ jobs:
           if ! cmp -s dist-single/index.html play/kitchenfight.html; then
             echo "::warning file=play/kitchenfight.html::The standalone game has changed. Run npm run build:play and commit the updated file."
           fi
+      - name: Pack and test the independent itch.io embed
+        run: |
+          python3 scripts/itch/package.py
+          npm run test:itch
       - run: python3 scripts/package-pages.py
       - run: npm run test:preview
       - run: node scripts/check.mjs --offline dist-single/index.html

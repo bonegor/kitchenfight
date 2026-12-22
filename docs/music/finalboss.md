@@ -1,5 +1,8 @@
 # `finalboss`: "Dies irae" (Verdi, Messa da Requiem)
 
+> These session notes describe the first recording. The [release instrument list](../credits/music-samples.md)
+> documents the current players, recordings and licences.
+
 | | |
 |---|---|
 | Piece | "Dies irae", the opening of No. 2 *Sequenza* of the *Messa da Requiem* |

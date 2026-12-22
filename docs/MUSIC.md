@@ -1,17 +1,24 @@
 # Music: arrangements and verification tools
 
-## The 42-track score
+## The 68-track score
 
 The [recipe sessions](music/ricettario.md) contain 14 original dish themes and a
 closing toast. The [rival sessions](music/rivali.md) add 17 original character pieces.
+The [two new records](music/bis.md) add ten recipe themes and sixteen battle pieces.
 Ten classical arrangements complete the library. Every boss has its own track.
-Each service changes music as the chef moves between the three encounters.
-The player can return to the book after listening to a dish or a rival.
 
-The in-game player exports stereo PCM WAV. For the full three-volume soundtrack,
+The score follows the orders. A full service has three encounters, a tasting or a
+small dessert has one. The Food Court opens with its own theme. The next five
+tickets bring in the music for Carbonara, Alfredo, Vongole, Pesto and Margherita.
+The conductor follows the kitchen clock, so a late badge or a long duel holds the
+next cue. The player can return to the book after listening to a dish or a rival.
+
+The in-game player exports stereo PCM WAV. For the full five-volume soundtrack,
 install FFmpeg and Playwright Chromium, then run `npm run soundtrack -- --all`.
 The export uses the game scores, instrument bank and mixer. It removes the repeat
-overlap and fades looped pieces for standalone listening.
+overlap and fades looped pieces for standalone listening. Each track includes
+composer, title, album and track tags, plus a 1254-pixel jacket. Use the
+`--recipes`, `--rivals`, `--classics`, `--caffe` or `--bis` flag to select one volume.
 
 For source information see [instruments](credits/music-samples.md), [effects](credits/sfx.md)
 and [artwork](credits/illustration.md). The mandolin uses an [original paired-string

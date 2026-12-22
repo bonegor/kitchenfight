@@ -583,7 +583,7 @@ export function summon(run: Run, e: Enemy, id: string, n: number) {
 }
 
 /** Visiting bosses bring only ingredients and mistakes from this dish. */
-function summonCrew(run: Run, e: Enemy) {
+export function summonCrew(run: Run, e: Enemy) {
   const encounter = ENCOUNTERS[run.stage.recipe]?.[e.def.id];
   if (!encounter) return;
   for (const [id, count] of encounter.crew) summon(run, e, id, count);
@@ -1018,12 +1018,12 @@ const PATTERNS: Record<string, Pattern> = {
         if (first) { e.telegraph = 0.4; e.attackPose = 1.8; }
         if (t > 0.4 && Math.floor((t - dt) * 5) !== Math.floor(t * 5)) {
           const p = run.player;
-          lobShot(run, e, p.x + (Math.random() - 0.5) * 180, p.y + (Math.random() - 0.5) * 120, 0.8, 44, 'proj.e_cream', e.damage * 0.5, (x, y, attacker) => hazard(run, Math.random() < 0.5 ? 'cream' : 'ketchup', x, y, 44, 6, 0.4, 4, attacker));
+          lobShot(run, e, p.x + (Math.random() - 0.5) * 180, p.y + (Math.random() - 0.5) * 120, 0.8, 44, 'proj.e_ketchup', e.damage * 0.5, (x, y, attacker) => hazard(run, 'ketchup', x, y, 44, 6, 0.4, 4, attacker));
         }
         return t > 1.8;
       }
       if (first) { e.telegraph = 0.5; e.attackPose = 1.6; }
-      if (t > 0.5 && Math.floor((t - dt) * 3) !== Math.floor(t * 3)) ring(run, e, e.bossPhase ? 26 : 18, 170, 'proj.e_pepperoni', t, 0.5);
+      if (t > 0.5 && Math.floor((t - dt) * 3) !== Math.floor(t * 3)) ring(run, e, e.bossPhase ? 26 : 18, 170, 'proj.e_seed', t, 0.5);
       return t > 1.7;
     });
   },

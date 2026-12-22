@@ -7,14 +7,16 @@ import { jukebox, type Shelf } from './jukebox';
 import { pauseBook } from './pause';
 import { basketCards, choiceCard } from './rewards';
 import { reportSheet } from './results';
+import { stampCard } from './stamps';
+import { catalogueTotals, recordTables } from './records';
 import { lastSupper, tourProgress } from './finale';
 import { BATCHES } from '../game/batches';
 import { kitchenPage } from './kitchen';
 import { demonstration, pickupScene } from './demonstration';
-import { crimePage } from './dossier';
+import { CAMEOS, crimePage } from './dossier';
 import { chefPortrait } from './brigata';
 import { ENCOUNTERS } from '../game/bosses/encounters';
-import { dishPainting, glyph, portrait, recordPainting, rivalPainting, wordmark } from './art';
+import { dishPainting, glyph, miniature, portrait, recordPainting, rivalPainting, wordmark } from './art';
 import { credits } from './credits';
 import { spriteURL, spriteIconURL, hasSprite } from '../gfx/sprites';
 import { audio } from '../audio/audio';
@@ -24,20 +26,21 @@ import { gearIndexItem, gearPage } from './gear';
 import { PracticeRoom } from './practice';
 import { PASSIVES, POWERUPS, CHARACTERS, NONNA_INTRO, powerupCost, charById } from '../game/passives';
 import { ENEMIES, REGULAR_ENEMY_IDS, BOSS_IDS } from '../game/enemies';
-import { STAGES, DISHES, COURSES, stageById, isDishUnlocked, unlockText, dishesWon, type StageDef } from '../game/stages';
-import { RECIPES, RECIPE_COMPLETE, recipeById, type RecipeDef, type RecipeIngredient, type RecipeIntruder, type RecipeSource } from '../game/recipes';
+import { STAGES, DISHES, SWEETS, COURSES, stageById, isDishUnlocked, unlockText, dishesWon, type StageDef } from '../game/stages';
+import { RECIPES, RELAY, RECIPE_COMPLETE, recipeById, type RecipeDef, type RecipeIngredient, type RecipeIntruder, type RecipeSource } from '../game/recipes';
 import { extraName, extraReason, allMethodCrimes } from '../game/sightings';
 import { shortOrigin, COURSE_EN, hostOf, shortDishName } from './recipetext';
 import type { Run, Choice, ChestReward } from '../game/run';
 import type { Enemy } from '../game/entities';
 import type { HudCover } from '../game/render';
-import { backupData, readBackup, storageWritable, type SaveData } from '../core/save';
+import { backupData, readBackup, type SaveData } from '../core/save';
 import { formatTime, clamp } from '../core/math';
 import { MEDALS } from '../game/medals';
 import type { Input } from '../core/input';
 
 export interface AppAPI {
   save: SaveData;
+  canSave: boolean;
   run: Run | null;
   input: Input;
   persist(): void;
@@ -114,6 +117,7 @@ export class UI {
 
   private onResize = () => {
     this.applyScale();
+    if (this.current === 'stageselect' || this.current === 'charselect') this.revealFocus();
     if (this.current === 'music') {
       this.screen?.querySelector('.track[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
@@ -238,8 +242,9 @@ export class UI {
     const cur = this.nav.cur;
     if (this.current !== 'stageselect' || !cur || !this.screen) return false;
     if (cur.hasAttribute('data-service')) {
+      const modes = Array.from(this.screen.querySelectorAll<HTMLElement>('[data-service]'));
       const next = dy > 0 ? this.screen.querySelector<HTMLElement>('.dish-card[data-nav-default]')
-        : dx ? this.screen.querySelector<HTMLElement>(dx < 0 ? '[data-service=full]' : '[data-service=tasting]') : null;
+        : dx ? modes[modes.indexOf(cur) + dx] : null;
       if (next && next !== cur) this.nav.focus(next);
       return true;
     }
@@ -516,8 +521,9 @@ export class UI {
 
   showTitle() {
     this.bookReturn = undefined;
-    if (this.tastingMenu) this.selectedStage = this.app.save.lastStage;
+    if (this.tastingMenu || this.sweetMenu || stageById(this.selectedStage).sweet) this.selectedStage = this.app.save.lastStage;
     this.tastingMenu = false;
+    this.sweetMenu = false;
     const menuButton = (cls: string, art: Node, title: string, sub: string, go: () => void) =>
       this.btn(h('span', { class: 'poster-action' }, art,
         h('span', {}, h('span', { lang: 'it' }, title), h('small', {}, sub))),
@@ -529,6 +535,7 @@ export class UI {
           animationDelay: -(i * 2.37) + 's', animationDuration: (6 + i % 5) + 's',
         } }))),
       this.coinsPill(),
+      !this.app.canSave && this.btn('Session only · Export save', 'session-only', () => this.showProgress(() => this.showTitle())),
       h('div', { class: 'poster-stack' }, wordmark(),
         h('div', { class: 'menu-col' },
           menuButton('press-start', glyph('play'), 'Gioca!', 'Play', () => this.showCharSelect()),
@@ -584,7 +591,7 @@ export class UI {
           h('ol', {},
             step('proj.mattarello', 'Fight off the impostors', move + ' Your weapons fire automatically.'),
             step('ingr.pomodoro', 'Cook the recipe', 'Follow the green arrow. A full recipe heals you and earns a star in full service.'),
-            step('boss.ketchup', 'Defend the dish', 'Gather XP. Beat the boss at 15:00, or at 3:00 in a tasting.')),
+            step('boss.ketchup', 'Defend the dish', 'Gather XP. The last boss arrives at 15:00 in full service, 3:00 in Tasting or 1:30 in Desserts.')),
         ),
         h('div', { class: 'panel-foot' }, this.btn('Andiamo!', 'big green', next, "Let’s go", { 'data-nav-default': '' })),
       ),
@@ -680,15 +687,22 @@ export class UI {
   }
 
   private tastingMenu = false;
+  private sweetMenu = false;
 
-  showStageSelect(focusDish?: string, tasting = this.tastingMenu) {
+  showStageSelect(focusDish?: string, tasting = this.tastingMenu, sweets = !tasting && (this.sweetMenu || !!stageById(focusDish ?? this.selectedStage).sweet)) {
     this.tastingMenu = tasting;
+    this.sweetMenu = sweets;
     const save = this.app.save;
-    const menu = tasting ? DISHES : STAGES;
+    const menu = sweets ? SWEETS : tasting ? DISHES : STAGES.filter(s => !s.sweet);
+    const stamps = SWEETS.filter(s => save.records[s.id]?.wins).length;
     if (!tasting && !this.isStageUnlocked(this.selectedStage)) this.selectedStage = STAGES[0].id;
     // The bonus gauntlet has no tasting. Its neighbour is the last recipe on the menu.
     let highlighted = focusDish ?? this.selectedStage;
-    if (!menu.some(st => st.id === highlighted)) highlighted = menu[menu.length - 1].id;
+    if (!menu.some(st => st.id === highlighted)) {
+      if (sweets) highlighted = SWEETS.find(s => !save.records[s.id]?.wins)?.id ?? SWEETS[0].id;
+      else if (highlighted === 'foodcourt') highlighted = 'tiramisu';
+      else highlighted = menu.find(s => s.id === save.lastStage)?.id ?? menu[0].id;
+    }
     audio.preload([stageById(highlighted).score[0]]).catch(() => undefined);
     // Warm the music of the stage the player is looking at. Debounced: the render worker can't
     // cancel a track, so browsing across cards must not queue a ~100 s render per card.
@@ -708,9 +722,10 @@ export class UI {
       this.showCollection('recipes', highlighted);
     };
     const scroll = h('div', { class: 'panel-body menu-scroll' });
-    const switchMode = (short: boolean) => {
-      const active = short === tasting;
-      return h('button', { type: 'button', 'data-nav': '', 'data-service': short ? 'tasting' : 'full',
+    const switchMode = (mode: 'tasting' | 'full' | 'sweets') => {
+      const short = mode === 'tasting', dessert = mode === 'sweets';
+      const active = mode === (sweets ? 'sweets' : tasting ? 'tasting' : 'full');
+      return h('button', { type: 'button', 'data-nav': '', 'data-service': mode,
         'aria-pressed': String(active), onclick: () => {
           const current = scroll.querySelector<HTMLElement>('.dish-card[data-nav-default]');
           if (active) {
@@ -723,25 +738,30 @@ export class UI {
           const anchor = current && this.visibleShare(current) > .3 ? current
             : Array.from(scroll.querySelectorAll<HTMLElement>('.dish-card')).find(node => this.visibleShare(node) > .5);
           const offset = anchor && anchor.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
-          this.showStageSelect(anchor?.dataset.dish ?? highlighted, short);
+          this.showStageSelect(anchor?.dataset.dish ?? highlighted, short, dessert);
           const target = this.screen?.querySelector<HTMLElement>('.dish-card[data-nav-default]');
           const box = this.screen?.querySelector<HTMLElement>('.menu-scroll');
           if (target && box && offset !== null && offset !== undefined && target.dataset.dish === anchor?.dataset.dish) {
             box.scrollTop += target.getBoundingClientRect().top - box.getBoundingClientRect().top - offset;
           }
         } },
-        glyph(short ? 'clock' : 'cup'),
-        h('span', {}, short ? 'Tasting' : 'Full service',
-          h('small', {}, short ? '3 min · Coins only' : '15 min · Win stars')));
+        glyph(dessert ? 'dessert' : short ? 'clock' : 'cup'),
+        h('span', {}, dessert ? 'Desserts' : short ? 'Tasting' : 'Full service',
+          h('small', {}, dessert ? '90 s · Stamps' : short ? '3 min · Coins' : '15 min · Stars')));
     };
-    const courses = h('div', { class: 'menu-courses' });
+    const courses = h('div', { class: 'menu-courses' + (sweets ? ' sweet-menu' : '') });
+    if (sweets) courses.appendChild(h('div', { class: 'sweet-note' },
+      dishPainting('pasticceria', 'The four desserts at the pastry counter'),
+      h('b', {}, stamps + ' / ' + SWEETS.length + ' stamps'),
+      h('span', { class: 'sweet-rule' }, stamps === SWEETS.length ? 'Every dessert served! You earned the Pasticciere medal.' : 'Collect every ingredient, then beat the boss. The bell rings at 1:30.'),
+      stampCard(save)));
     scroll.appendChild(courses);
     for (const course of COURSES) {
       const stages = menu.filter((st) => st.course === course);
       if (!stages.length) continue;
       const cards = h('div', { class: 'course-cards' });
       courses.appendChild(h('section', { class: 'course' + (stages.length === 1 ? ' single' : ''), style: `--n:${stages.length}` },
-        h('div', { class: 'course-head' }, h('h3', {}, course), h('span', { class: 'en' }, COURSE_EN[course] ?? '')),
+        !sweets && h('div', { class: 'course-head' }, h('h3', {}, course), h('span', { class: 'en' }, COURSE_EN[course] ?? '')),
         cards,
       ));
       for (const st of stages) {
@@ -770,11 +790,11 @@ export class UI {
           audio.preload([st.score[0]]).catch(() => undefined); // renders while the run loads
           audio.sfx('ui_confirm');
           this.selectedStage = st.id;
-          if (!tasting) {
+          if (!tasting && !sweets) {
             save.lastChar = this.selectedChar;
             save.lastStage = st.id;
             this.app.persist();
-          } else this.bookReturn = st.id;
+          } else if (tasting) this.bookReturn = st.id;
           this.app.startRun(this.selectedChar, st.id, tasting);
         });
         cards.appendChild(card);
@@ -784,8 +804,8 @@ export class UI {
       h('div', { class: 'paper panel menu-panel' },
         h('div', { class: 'checker checker-strip' }),
         h('div', { class: 'panel-head' },
-          h('div', {}, h('h2', {}, 'Il Menù'), h('div', { class: 'sub' }, tasting ? 'All ' + DISHES.length + ' dishes open' : 'Choose your dish')),
-          h('div', { class: 'service-switch', role: 'group', 'aria-label': 'Game mode' }, switchMode(false), switchMode(true)),
+          h('div', {}, h('h2', {}, sweets ? 'Piccoli dolci' : 'Il Menù'), h('div', { class: 'sub' }, sweets ? 'Optional side orders' : tasting ? 'All ' + DISHES.length + ' dishes open' : 'Choose your dish')),
+          h('div', { class: 'service-switch', role: 'group', 'aria-label': 'Game mode' }, switchMode('full'), switchMode('tasting'), switchMode('sweets')),
           h('div', { class: 'menu-meta' },
             h('span', { class: 'chef-chip' }, portrait(char.id, char.name), char.name),
             h('span', { class: 'tag green', title: 'Dishes won' }, glyph('cup'), ' ' + won + '/' + DISHES.length),
@@ -812,14 +832,9 @@ export class UI {
     const pic = h('div', { class: 'dish-pic' },
       dishPainting(st.id, st.name),
       !unlocked ? h('span', { class: 'lock-coin' }, glyph('lock')) : null,
-      h('span', { class: 'dish-num' }, String(st.num)),
-      rec?.perfect ? h('span', { class: 'perfect-badge', title: 'Ricetta completa' }, '★') : null,
+      h('span', { class: 'dish-num' }, st.sweet ? glyph('dessert') : st.id === 'foodcourt' ? glyph('cup') : String(st.num)),
+      rec?.perfect ? h('span', { class: 'perfect-badge', title: st.sweet ? 'Stamped' : 'Ricetta completa' }, st.sweet ? glyph('check') : '★') : null,
     );
-    const titled = (src: string, cls: string, title: string) => {
-      const im = img(cls.startsWith('foe') ? foeIcon(src) : icon(src), cls, title);
-      im.title = title;
-      return im;
-    };
     // up to 6 intruders fit a menu card; beyond that 5 + "+N" (a wide card shows them all, via CSS)
     const MAXI = 6;
     const intr = r?.intruders ?? [];
@@ -827,11 +842,11 @@ export class UI {
     const rows = r ? [
       h('div', { class: 'icon-row ok', title: 'Ingredienti veri: the real ingredients' },
         h('span', { class: 'lbl' }, glyph('check')),
-        r.ingredients.map((i) => titled(i.sprite, 'ing', i.it)),
+        r.ingredients.map(i => miniature(i.sprite, i.it, 'ing')),
       ),
       h('div', { class: 'icon-row no', title: 'Intrusi: mix-ups and shortcuts to avoid' },
         h('span', { class: 'lbl' }, glyph('cross')),
-        intr.map((i, k) => titled(ENEMIES[i.enemy]?.sprite ?? '', k < cut ? 'foe' : 'foe x', i.it)),
+        intr.map((i, k) => miniature(ENEMIES[i.enemy].sprite, i.it, k < cut ? 'foe' : 'foe x')),
         cut < intr.length ? h('span', { class: 'more' }, '+' + (intr.length - cut)) : null,
       ),
     ] : [];
@@ -846,6 +861,10 @@ export class UI {
         if (best > 0) progress = ` (best ${formatTime(best)})`;
       }
       foot = h('div', { class: 'lock-note' }, unlockText(st) + progress);
+    } else if (st.sweet) {
+      foot = h('div', { class: 'rec' },
+        h('span', { class: 'tag ' + (rec?.wins ? 'green' : 'new') }, glyph(rec?.wins ? 'check' : 'clock'), rec?.wins ? ' Stamped' : ' 90 s'),
+        h('span', { class: 'tag gold' }, rec?.wins ? rec.wins + (rec.wins === 1 ? ' win' : ' wins') : 'First win +90'));
     } else if (!rec) {
       foot = h('div', { class: 'rec' }, h('span', { class: 'tag new' }, glyph('play'), tasting ? ' Play tasting' : ' Ready to cook'));
     } else {
@@ -857,7 +876,7 @@ export class UI {
       );
     }
     // the card is the size container (container queries pick a vertical or a side-by-side layout)
-    const action = tasting ? '. Play tasting' : unlocked ? '. Play full service' : '. Locked. ' + unlockText(st) + '. Open recipe';
+    const action = st.sweet ? '. Play sweet side order. Boss at 90 seconds.' : tasting ? '. Play tasting' : unlocked ? '. Play full service' : '. Locked. ' + unlockText(st) + '. Open recipe';
     return h('button', { type: 'button', 'aria-label': st.name + action, class: 'dish-card' + (unlocked ? '' : ' locked') + (st.id === 'tiramisu' ? ' finale' : ''), 'data-nav': '', 'data-dish': st.id },
       h('div', { class: 'dc' },
         pic,
@@ -914,7 +933,7 @@ export class UI {
       ? h('div', { class: 'recipe-strip' },
           h('span', { class: 'dish-charge' }, charge, img(icon(recipe.sprite), 'rs-dish', recipe.it)),
           h('div', { class: 'rs-body' },
-            h('div', { class: 'rs-row' }, ingSlots, h('span', { class: 'rs-star' }, glyph('star'))),
+            h('div', { class: 'rs-row' }, ingSlots, h('span', { class: 'rs-star' }, glyph(run.stage.sweet || run.stage.tasting ? 'check' : 'star'))),
             target,
           ),
         )
@@ -1036,13 +1055,24 @@ export class UI {
     const xpPct = Math.round(xpk * 1000) / 10;
     if (L.xp !== xpPct) { r.xpFill.style.width = xpPct + '%'; L.xp = xpPct; }
     if (L.lv !== run.level) { r.lv.textContent = 'LV ' + run.level; L.lv = run.level; }
-    const ts = formatTime(run.time);
-    if (L.t !== ts) {
+    const clock = run.director.clock;
+    const ts = formatTime(clock);
+    const relay = run.stage.id === 'foodcourt' ? RELAY[run.director.ticket] : null;
+    if (L.t !== ts || L.waiting !== run.director.waiting) {
+      L.waiting = run.director.waiting;
       r.timer.textContent = ts;
       L.t = ts;
-      const next = run.stage.bosses.find((b) => b.at > run.time);
-      r.timer.classList.toggle('urgent', !!next && next.at - run.time <= 10);
-      r.nextBoss.textContent = next ? 'Boss ' + formatTime(next.at) : 'Finale';
+      const next = run.stage.bosses.find((b) => b.at > clock);
+      r.timer.classList.toggle('urgent', !!next && next.at - clock <= 10);
+      r.nextBoss.textContent = run.director.waiting ? (run.leadBoss ? 'Boss active' : 'Find badge') : next ? 'Boss ' + formatTime(next.at) : 'Finale';
+      if (relay && L.order !== relay.dish) {
+        L.order = relay.dish;
+        const plate = r.strip?.querySelector('.rs-dish') as HTMLImageElement | null;
+        if (plate) {
+          plate.src = icon('dish.' + relay.dish);
+          plate.alt = relay.name;
+        }
+      }
     }
     if (L.k !== run.kills) { r.kills.textContent = String(run.kills); L.k = run.kills; }
     if (L.c !== run.coins) { r.coins.textContent = String(run.coins); L.c = run.coins; }
@@ -1089,10 +1119,18 @@ export class UI {
         const i = run.recipeGot.findIndex((g) => !g);
         const ingredient = run.recipe.ingredients[i];
         const at = run.stage.events.find((e) => e.kind === 'ingredient' && e.index === i)?.at ?? 0;
-        r.target.textContent = ingredient
-          ? (at > run.time ? 'Next ' + formatTime(at) : 'Collect') + ' · ' + ingredient.it
-          : 'Ricetta completa!';
-        r.target.classList.toggle('ready', at <= run.time);
+        if (relay) {
+          const index = run.director.ticket;
+          const name = run.recipe.ingredients[index].it;
+          const next = RELAY[index + 1];
+          const target = run.recipeGot[index]
+            ? relay.name + (next ? ' → ' + next.name : ' · Finale')
+            : name.startsWith(relay.name) ? name : relay.name + ' · ' + name;
+          r.target.textContent = (index + 1) + '/' + RELAY.length + ' ' + target;
+        } else {
+          r.target.textContent = ingredient ? (at > clock ? 'Next ' + formatTime(at) : 'Collect') + ' · ' + ingredient.it : 'Ricetta completa!';
+        }
+        r.target.classList.toggle('ready', !!ingredient && at <= clock);
       }
       if ((L.mapT = (L.mapT ?? 0) + 1) % 12 === 1) {
         let onMap = -1;
@@ -1242,9 +1280,9 @@ export class UI {
     const make = () => h('div', { class: 'big-banner victory-banner', role: 'status' },
       dishPainting(run.stage.id, run.stage.name),
       h('div', { class: 'db-txt' },
-        h('div', { class: 'db-lbl' }, glyph('cup'), run.stage.tasting ? 'Assaggio' : 'Vittoria!'),
+        h('div', { class: 'db-lbl' }, glyph('cup'), run.stage.sweet ? 'Dolce servito!' : run.stage.tasting ? 'Assaggio' : 'Vittoria!'),
         h('div', { class: 'db-name' }, run.stage.name),
-        h('div', { class: 'db-lesson' }, complete ? [glyph('star'), ' Ricetta completa!'] : 'Final boss defeated!')),
+        h('div', { class: 'db-lesson' }, complete ? [glyph(run.stage.sweet || run.stage.tasting ? 'check' : 'star'), ' Ricetta completa!'] : 'Final boss defeated!')),
     );
     this.bannerQ.length = this.toastWait.length = 0;
     this.showBanner(make, 4200, 'victory');
@@ -1259,7 +1297,7 @@ export class UI {
       dishPainting(r.id, r.it),
       featured && h('span', { class: 'mission-foe' }, img(foeIcon(featured.sprite), '', featured.name)),
       h('div', { class: 'db-txt' },
-        h('div', { class: 'db-lbl' }, shortOrigin(r), ' · ', r.id === 'foodcourt' ? 'Bonus challenge' : r.ingredients.length + ' ingredients · ' + (run.stage.tasting ? 'Assaggio · 3 min' : '15 min')),
+        h('div', { class: 'db-lbl' }, shortOrigin(r), ' · ', r.id === 'foodcourt' ? 'Relay · 6 orders' : r.ingredients.length + ' ingredients · ' + (run.stage.sweet ? 'Dessert · 90 s' : run.stage.tasting ? 'Assaggio · 3 min' : '15 min')),
         h('div', { class: 'db-name' }, r.it),
         h('div', { class: 'db-lesson' }, r.mission),
       ),
@@ -1462,7 +1500,7 @@ export class UI {
     const el = h('div', { class: 'screen dim' },
       h('div', { class: 'paper panel pause-panel' },
         h('div', { class: 'checker checker-strip' }),
-        h('div', { class: 'panel-head' }, h('h2', {}, run.stage.tasting ? 'Assaggio' : 'Pausa'), h('span', { class: 'sub' }, glyph('clock'), ` ${formatTime(run.time)} · LV ${run.level}`)),
+        h('div', { class: 'panel-head' }, h('h2', {}, run.stage.sweet ? 'Dolce' : run.stage.tasting ? 'Assaggio' : 'Pausa'), h('span', { class: 'sub' }, glyph('clock'), ` ${formatTime(run.director.clock)} · LV ${run.level}`)),
         pauseBook(run),
         h('div', { class: 'panel-foot' },
           this.btn('Riprendi', 'green', resume, 'Resume', { 'data-nav-default': '' }),
@@ -1496,6 +1534,7 @@ export class UI {
     if (this.current !== 'results' || !cur || !screen) return false;
     const body = screen.querySelector<HTMLElement>('.report-body')!;
     const cover = body.querySelector<HTMLElement>('.report-cover');
+    const offer = body.querySelector<HTMLElement>('.dessert-offer');
     const actions = Array.from(screen.querySelectorAll<HTMLElement>('.res-actions button'));
     const tabs = Array.from(screen.querySelectorAll<HTMLElement>('[data-report]'));
     const selected = tabs.find((b) => b.getAttribute('aria-pressed') === 'true') ?? tabs[0];
@@ -1506,17 +1545,21 @@ export class UI {
     if (action >= 0) {
       if (dx) next = actions[(action + dx + actions.length) % actions.length];
       else if (dy > 0) next = selected;
-      else next = scrollable ? body : cover ?? selected;
+      else next = scrollable ? body : offer ?? cover ?? selected;
     } else if (tab >= 0) {
       const stacked = tabs[0].offsetTop !== tabs[1].offsetTop;
-      if (dx || (stacked && tabs[tab + dy])) next = tabs[1 - tab];
+      if (dx) next = tabs[(tab + dx + tabs.length) % tabs.length];
+      else if (stacked && tabs[tab + dy]) next = tabs[tab + dy];
       else if (dy < 0) next = actions[0];
       else next = scrollable && this.canScroll(body, -1) ? body : first;
-    } else if (cur === body || cur === cover) {
-      if (dx > 0) next = tabs[1];
+    } else if (cur === body || cur === cover || cur === offer) {
+      if (dy > 0 && cur === cover && offer) next = offer;
+      else if (dy < 0 && cur === offer && cover) next = cover;
+      else if (dy < 0 && cur === body && offer) next = offer;
+      else if (dx > 0) next = tabs[1];
       else if (dx < 0) next = cur === body && cover ? cover : tabs[0];
       else if (dy < 0) next = cur === body && cover ? cover : selected;
-      else if (cur === cover && this.canScroll(body, 1)) {
+      else if ((cur === cover || cur === offer) && this.canScroll(body, 1)) {
         this.nav.focus(body);
         this.scrollBox(body, 1);
         return true;
@@ -1534,32 +1577,55 @@ export class UI {
     this.overlay = null;
     const mainMenu = () => this.app.toTitle();
     const results = () => this.show(el, 'results', mainMenu);
+    const nextSweet = run.stage.sweet && victory ? SWEETS.find(s => !run.save.records[s.id]?.wins) : undefined;
     const pantry = () => this.showShop(results);
     const next = () => {
       this.selectedChar = run.char.id;
-      this.selectedStage = newDish?.id ?? run.stage.id;
+      this.selectedStage = newDish?.id ?? nextSweet?.id ?? run.stage.id;
       audio.playMusic('menu');
-      this.showStageSelect(this.selectedStage);
+      this.showStageSelect(this.selectedStage, !!run.stage.tasting, !!run.stage.sweet);
     };
     const again = () => this.app.startRun(run.char.id, run.stage.id, run.stage.tasting);
     const recipes = () => this.showCollection('recipes', run.stage.id);
     const actions = h('div', { class: 'res-actions' },
-      newDish ? this.btn('Il Menù', 'green', next, 'Next dish', { 'data-nav-default': '' })
+      nextSweet ? this.btn('Dolci', 'green', next, 'Dishes', { 'data-nav-default': '' })
+        : newDish ? this.btn('Il Menù', 'green', next, 'Next dish', { 'data-nav-default': '' })
         : this.btn('Ancora', 'green', again, 'Play again', { 'data-nav-default': '' }),
       run.stage.tasting ? this.btn('Ricette', 'cream', recipes, 'Cookbook')
-        : newDish ? this.btn('Ancora', 'cream', again, 'Replay') : this.btn('Il Menù', 'cream', next, 'Dishes'),
+        : newDish || nextSweet ? this.btn('Ancora', 'cream', again, 'Replay') : this.btn('Il Menù', 'cream', next, 'Dishes'),
       this.btn('Dispensa', 'cream', pantry, 'Power-ups'),
       this.btn('Titolo', 'dark', mainMenu, 'Title'),
     );
     const recipe = run.recipe;
+    const offer = victory && !run.stage.sweet && !run.stage.tasting ? this.dessertOffer(run) : undefined;
     const el = reportSheet(run, victory, retired, unlocks, newRecord, actions,
-      recipe && BATCHES[recipe.id] ? () => this.showKitchen(recipe) : undefined);
+      recipe && BATCHES[recipe.id] ? () => this.showKitchen(recipe) : undefined, offer, this.app.canSave);
     if (victory && run.tourFinale) {
       this.show(lastSupper(this.app.save, results), 'finale', results);
     } else {
       results();
-      if (unlocks.length) setTimeout(() => { if (this.screen === el) audio.sfx('ui_unlock'); }, 600);
+      if (unlocks.length || (run.stage.sweet && run.firstWinBonus)) setTimeout(() => { if (this.screen === el) audio.sfx('ui_unlock'); }, 600);
     }
+  }
+
+  /** Offer a regional pairing first, then fill missing stamps. A side
+   * order never changes which full service is selected on the next visit. */
+  private dessertOffer(run: Run) {
+    const pool = SWEETS.filter(s => !run.save.records[s.id]?.wins);
+    if (!pool.length) return undefined;
+    const pair = ['margherita', 'caprese', 'norma', 'cannoli', 'vongole'].includes(run.stage.id) ? 'granita'
+      : ['risotto', 'pesto', 'ragu', 'lasagne'].includes(run.stage.id) ? 'baci'
+      : ['gricia', 'panettone', 'saltimbocca', 'cacioepepe'].includes(run.stage.id) ? 'zabaione'
+      : 'affogato';
+    const st = pool.find(s => s.id === pair) ?? pool[0];
+    const play = () => {
+      audio.sfx('ui_confirm');
+      this.app.startRun(run.char.id, st.id);
+    };
+    return h('button', { type: 'button', 'data-nav': '', class: 'dessert-offer', onclick: play },
+      dishPainting(st.id, st.name),
+      h('span', {}, h('small', {}, 'Optional dessert · 90 s'), h('b', {}, st.name)),
+      h('span', { class: 'play-sweet' }, glyph('play'), ' Play'));
   }
 
   // ------------------------------------------------------------------ shop
@@ -1720,9 +1786,9 @@ export class UI {
       let selItem: HTMLElement | null = null;
       for (const r of RECIPES) {
         const it = h('button', { type: 'button', class: 'coll-item dish', 'aria-label': r.it, 'data-nav': '', ...(r.id === start ? { 'data-nav-default': '' } : {}) },
-          img(icon(r.sprite), '', r.it),
+          miniature(r.sprite, r.it),
           h('span', { class: 'cap' }, shortDishName(r)),
-          s.records[r.id]?.perfect ? h('span', { class: 'star' }, '★') : null,
+          s.records[r.id]?.perfect ? h('span', { class: 'star' }, r.course === 'Piccoli dolci' ? '✓' : '★') : null,
         );
         it.title = r.it;
         const select = () => {
@@ -1753,8 +1819,9 @@ export class UI {
         mark(list.children[ids.indexOf(id)]);
         if (detail.dataset.enemy === id) return;
         detail.dataset.enemy = id;
-        const known = seen.has('e:' + id);
-        const entry = crimePage(ENEMIES[id], known, s.kills[id] ?? 0, ids.indexOf(id), dish => {
+        const known = CAMEOS.has(id) || seen.has('e:' + id);
+        const defeats = (s.kills[id] ?? 0) + (s.dessertKills[id] ?? 0);
+        const entry = crimePage(ENEMIES[id], known, defeats, ids.indexOf(id), dish => {
           audio.sfx('ui_click');
           this.showCollection('recipes', dish, { tab: 'crimes', focus: id });
         });
@@ -1769,8 +1836,8 @@ export class UI {
       const start = focus && ids.includes(focus) ? focus : ids.find(id => seen.has('e:' + id)) ?? ids[0];
       ids.forEach((id, i) => {
         const d = ENEMIES[id];
-        const known = seen.has('e:' + id);
-        const it = h('button', { type: 'button', class: 'coll-item' + (known ? '' : ' unseen') + (d.boss ? ' boss-entry' : ''), 'aria-label': known ? d.name : 'Undiscovered intruder ' + (i + 1), 'data-nav': '', ...(id === start ? { 'data-nav-default': '' } : {}) }, img(foeIcon(d.sprite)));
+        const known = CAMEOS.has(id) || seen.has('e:' + id);
+        const it = h('button', { type: 'button', class: 'coll-item' + (known ? '' : ' unseen') + (d.boss ? ' boss-entry' : ''), 'aria-label': known ? d.name : 'Undiscovered intruder ' + (i + 1), 'data-nav': '', ...(id === start ? { 'data-nav-default': '' } : {}) }, miniature(d.sprite));
         onPick(it, () => showE(id));
         it.addEventListener('click', (e) => {
           showE(id);
@@ -1846,26 +1913,13 @@ export class UI {
           audio.playMusic('tavola', { fade: 0.4, restart: true });
           this.show(lastSupper(s, close, true), 'finale', close);
         }),
-        h('table', { class: 'dmg records' },
-          h('thead', {}, h('tr', {},
-            h('th', {}, 'Dish'),
-            h('th', { class: 'star', title: 'Ricetta completa: every real ingredient collected' }, '★'),
-            h('th', { class: 'num' }, 'Best time'), h('th', { class: 'num' }, 'Wins'), h('th', { class: 'num opt' }, 'Best kills'), h('th', { class: 'num opt' }, 'Best level'))),
-          h('tbody', {}, STAGES.map((st) => {
-            const r = s.records[st.id];
-            const rc = recipeById(st.recipe);
-            return h('tr', {},
-              h('td', { class: 'dish-td', title: st.name }, rc ? img(icon(rc.sprite), 'td-dish') : null, h('span', { class: 'long' }, st.name), h('span', { class: 'short' }, rc ? shortDishName(rc) : st.name)),
-              h('td', { class: 'star' }, r?.perfect ? '★' : ''),
-              h('td', { class: 'num' }, formatTime(r?.bestTime ?? 0)), h('td', { class: 'num' }, String(r?.wins ?? 0)), h('td', { class: 'num opt' }, String(r?.bestKills ?? 0)), h('td', { class: 'num opt' }, String(r?.bestLevel ?? 0)));
-          })),
-        ),
+        recordTables(s),
         h('h3', { class: 'medals-h' }, 'Medaglie'),
         h('div', { class: 'medals' }, MEDALS.map((m) => {
           const got = s.achievements.includes(m.id);
           return h('div', { class: 'medal' + (got ? ' got' : '') }, img(icon(m.icon)), h('div', {}, h('b', {}, m.name), h('div', { class: 'sub' }, m.desc)));
         })),
-        h('p', { class: 'controls-help' }, `Crimes catalogued: ${[...seen].filter((k) => k.startsWith('e:')).length} / ${REGULAR_ENEMY_IDS.length + BOSS_IDS.length} · Weapons discovered: ${[...seen].filter((k) => k.startsWith('w:')).length} / ${Object.keys(WEAPONS).length}`),
+        catalogueTotals(seen),
       );
     }
     const el = h('div', { class: 'screen dim' },
@@ -1951,7 +2005,7 @@ export class UI {
     const chef = charById(this.isCharUnlocked(this.selectedChar) ? this.selectedChar : 'enzo');
     const taste = () => {
       audio.sfx('ui_confirm');
-      this.app.startRun(chef.id, r.id, true);
+      this.app.startRun(chef.id, r.id, !st?.sweet);
     };
     const link = (src: { url: string; name: string }, text = src.name, nav = false) =>
       h('a', { href: src.url, target: '_blank', rel: 'noopener noreferrer', title: src.name, ...(nav ? { 'data-nav': '' } : {}) }, text);
@@ -1993,17 +2047,17 @@ export class UI {
           h('h3', {}, r.it),
           en ? h('div', { class: 'en' }, en) : null,
           st && !this.isStageUnlocked(st.id) ? h('div', { class: 'rc-lock' }, glyph('lock'), ' ', unlockText(st)) : null,
-          rec?.perfect ? h('span', { class: 'tag gold' }, '★ Ricetta completa') : null,
+          rec?.perfect ? h('span', { class: 'tag gold' }, st?.sweet ? '✓ Stamped' : '★ Ricetta completa') : null,
         ),
       ),
       batch && h('button', { type: 'button', class: 'tasting-button', 'data-nav': '', onclick: taste },
         portrait(chef.id, chef.name),
-        h('span', {}, h('b', {}, 'Assaggio · Try with ' + chef.name), h('small', {}, 'Boss at 3:00 · Earn coins. No stars or unlocks.')),
+        h('span', {}, h('b', {}, (st?.sweet ? 'Dessert · Play with ' : 'Assaggio · Try with ') + chef.name), h('small', {}, st?.sweet ? 'Boss at 1:30 · Win a stamp and coins.' : 'Boss at 3:00 · Earn coins. No stars or unlocks.')),
         h('span', { class: 'tasting-play' }, glyph('play'), 'Play')),
       h('p', { class: 'rc-blurb' }, r.blurb),
       h('div', { class: 'rc-facts' },
         h('div', {}, h('b', {}, 'Origine '), r.origin),
-        h('div', {}, h('b', {}, r.course === 'Le Pizze' ? 'Impasto ' : r.course === 'I Dolci' || r.id === 'tiramisu' ? 'Forma ' : r.id === 'foodcourt' ? 'Dispensa ' : 'Pasta '), r.shape),
+        h('div', {}, h('b', {}, r.course === 'Le Pizze' ? 'Impasto ' : r.id === 'foodcourt' ? 'Ordini ' : 'Forma '), r.shape),
       ),
       batch ? h('div', { class: 'rc-kitchen-head' },
         sec('Gli ingredienti', 'House recipe · ' + batch.makes),
@@ -2078,7 +2132,9 @@ export class UI {
         ),
         h('p', { class: 'why' }, i.why),
         i.note ? h('p', { class: 'note' }, h('b', {}, 'L’altra campana · '), i.note) : null,
-        h('div', { class: 'src' }, 'Background · ', h('a', { href: i.source.url, target: '_blank', rel: 'noopener noreferrer', title: i.source.name, 'data-nav': '' }, i.source.name + ' ↗'), i.chef ? h('span', { class: 'chef' }, ' · ' + i.chef) : null),
+        h('div', { class: 'src' }, i.variation ? 'House recipe · ' : 'Background · ', h('a', { href: i.source.url, target: '_blank', rel: 'noopener noreferrer', title: i.source.name, 'data-nav': '' }, i.source.name + ' ↗'), i.chef ? h('span', { class: 'chef' }, ' · ' + i.chef) : null),
+        i.variation && h('div', { class: 'src' }, 'Variation · ',
+          h('a', { href: i.variation.url, target: '_blank', rel: 'noopener noreferrer', 'data-nav': '' }, i.variation.name + ' ↗')),
       ),
     );
     this.innerOnActivate(row);
@@ -2133,7 +2189,7 @@ export class UI {
     const s = this.app.save;
     const reopen = () => this.showProgress(back);
     const status = h('p', { class: 'save-status', role: 'status' },
-      storageWritable()
+      this.app.canSave
         ? 'Progress saves automatically in this browser. Export a copy for a new device or a new download.'
         : 'Storage is unavailable here. Export before closing the game to keep your progress.');
     const download = () => {

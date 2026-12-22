@@ -1,5 +1,8 @@
 # `kitchen`: the Anvil Chorus (stage 1, *La Cucina*)
 
+> These session notes describe the first recording. The [release instrument list](../credits/music-samples.md)
+> documents the current players, recordings and licences.
+
 Gameplay music for the first stage, a busy restaurant kitchen in daylight. File:
 [`src/audio/songs/kitchen.ts`](../../src/audio/songs/kitchen.ts).
 

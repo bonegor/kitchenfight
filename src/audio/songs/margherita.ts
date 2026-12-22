@@ -71,7 +71,7 @@ export const margherita: SongDef = {
   stepsPerBeat: 2,
   barSteps: 8,
   scale: 'C major',
-  gainDb: 0.46,
+  gainDb: 0.26,
   humanize: 0.0054,
   reverb: { rt60: 1.35, size: 1.06, damp: 0.48, predelay: 0.017, er: 0.36, hp: 255, lp: 7950, wet: 1.3 },
   channels: {

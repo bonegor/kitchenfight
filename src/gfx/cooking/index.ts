@@ -7,10 +7,15 @@ import { margherita, marinara, diavola } from './pizza';
 import { tiramisu } from './tiramisu';
 import { cannoli } from './cannoli';
 import { panettone } from './panettone';
+import { caprese, gricia, saltimbocca } from './romano';
+import { lasagne, norma, risotto } from './milano';
+import { affogato, granita, zabaione, baci } from './mignon';
 import { mill } from './ingredients';
 import { renderGuanciale, pomodoro, amatriciana, ragu } from './sugo';
 
 export const FILMS: Record<string, Sequence> = {
+  caprese, gricia, saltimbocca, lasagne, norma, risotto,
+  affogato, granita, zabaione, baci,
   pomodoro,
   carbonara: {
     guanciale: renderGuanciale,

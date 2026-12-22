@@ -81,7 +81,7 @@ const K = 1.5;
 /** Largest extent of the painted art (ink included): ±10.8 leaves room for the cream edge and the drop. */
 const FIT = 21.6;
 
-export function ingr(id: string, paint: (ctx: Ctx) => void) {
+export function ingr(id: string, paint: (ctx: Ctx) => void, fit = FIT) {
   defineSprite({
     id: 'ingr.' + id,
     w: 24,
@@ -91,7 +91,7 @@ export function ingr(id: string, paint: (ctx: Ctx) => void) {
     frames: 1,
     res: 3,
     // centred on its own bounds and shrunk (never enlarged) to fit the box
-    draw: (ctx) => composite(ctx, fitted(paint, FIT, 0.7, 1), { edge: '#fffbea', edgeW: 0.7, edgeA: 0.6, drop: true, dropA: 0.22, dropOff: [0.6, 1.0], dropBlur: 0.6 }),
+    draw: (ctx) => composite(ctx, fitted(paint, fit, 0.7, 1), { edge: '#fffbea', edgeW: 0.7, edgeA: 0.6, drop: true, dropA: 0.22, dropOff: [0.6, 1.0], dropBlur: 0.6 }),
   });
 }
 

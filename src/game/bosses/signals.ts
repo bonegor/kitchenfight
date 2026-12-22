@@ -17,7 +17,48 @@ export type BossSignal =
       end: number;
     }
   | { kind: 'sweep'; wind: number; ox: number; oy: number; spread: number; duration: number; side: number; twin: boolean; fired: number }
-  | { kind: 'lash'; wind: number; lanes: StrikeLane[] };
+  | { kind: 'salvo'; wind: number; gap: number; fired: number; rows: ShotLine[][] }
+  | { kind: 'lash'; wind: number; lanes: StrikeLane[]; stamp?: string };
+
+interface ShotLine {
+  x: number;
+  y: number;
+  angle: number;
+  speed: number;
+}
+
+/** Two waves share one announced aim. The empty slot moves to the
+ * opposite side for the second row, while each individual shot flies
+ * straight. Markers and projectiles read the same world coordinates. */
+export function beginSalvo(e: Enemy, curtain: boolean, fast: boolean) {
+  const angle = e.ax;
+  const u = Math.cos(angle), v = Math.sin(angle);
+  const x = e.x, y = e.y - .5*e.r;
+  const rows: ShotLine[][] = [];
+  for (const sign of [1,-1]) {
+    const row: ShotLine[] = [];
+    const speed = (fast ? 155 : 132) + (sign < 0 ? 9 : 0);
+    if (curtain) {
+      const n = fast ? 6 : 5;
+      for (let i=-n; i<=n; i++) {
+        if (i === sign) continue;
+        const offset = i * (fast ? 38 : 43);
+        row.push({ x: x - v*offset, y: y + u*offset, angle, speed });
+      }
+    } else {
+      const n = fast ? 15 : 12;
+      for (let i=1; i<n; i++) {
+        const a = angle + (i + sign) * Math.PI * 2 / n;
+        row.push({ x: x + .6*e.r*Math.cos(a), y: y + .6*e.r*Math.sin(a), angle: a, speed });
+      }
+    }
+    rows.push(row);
+  }
+  const wind = .8, gap = curtain ? .97 : .8;
+  e.signal = { kind: 'salvo', wind, gap, fired: 0, rows };
+  e.telegraph = wind - e.bossT;
+  e.attackPose = wind + gap + .25;
+}
 
 export interface StrikeLane {
   x: number;

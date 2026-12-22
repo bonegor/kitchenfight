@@ -2,20 +2,60 @@
 
 ## The current menu
 
-The [illustrated cookbook](../play/Kitchen-Fight-Ricettario.pdf) brings the 14 dishes
-together. The [recipe definitions](../src/game/recipes.ts) set the order of the 79
-pickups. The [kitchen sheets](../src/game/batches.ts) supply quantities, complete
-methods and links for each dish. The Food Court is a separate mixed challenge
-with explanations drawn from the dishes where each intruder first appeared.
+The [illustrated cookbook](../play/Kitchen-Fight-Ricettario.pdf) brings the 24 dishes
+together. The [recipe definitions](../src/game/recipes.ts) and [specials](../src/game/specials.ts)
+set the order of the 127 pickups. The [kitchen sheets](../src/game/batches.ts) supply
+quantities and complete methods. The [order comparisons](ORDERS.md) document the
+house recipe and the competing variation for every rival. La Staffetta has six
+timed orders, each with its own rivals.
 
 Each level teaches a particular preparation. A variation in another kitchen can
 be perfectly legitimate. The opponents also include technique mistakes such
 as rushing a ragù, warming basil with a hot blade or soaking a biscuit until it
 falls apart. The cooking demonstrations and pause cards explain what to do instead.
 
+## The new orders
+
+The six additions to the full menu each have a three-minute tasting. Try them
+straight away in **Assaggio**. The recipes, preparation notes and variations
+are in [the order book](ORDERS.md).
+
+| [Insalata caprese](ORDERS.md#insalata-caprese) | [Rigatoni alla gricia](ORDERS.md#rigatoni-alla-gricia) |
+| --- | --- |
+| ![Enzo dodges the balsamic glaze in Capri](screenshots/caprese.jpg) | ![The Garlic King challenges Peppe](screenshots/gricia.jpg) |
+| Keep the balsamic glaze out of the tomato juices. Finish the mozzarella with olive oil. | Render the guanciale gently. Save the garlic for another order. |
+| **[Saltimbocca alla romana](ORDERS.md#saltimbocca-alla-romana)** | **[Lasagne verdi alla bolognese](ORDERS.md#lasagne-verdi-alla-bolognese)** |
+| ![Sofia sidesteps a charging rooster](screenshots/saltimbocca.jpg) | ![A rolling meatball races Nonna across the dining room](screenshots/lasagne.jpg) |
+| Pin sage and prosciutto to thin slices of veal. Watch for the chicken’s charge. | The meatballs have rolled in from a different lasagna. Layer the green sheets with ragù and béchamel. |
+| **[Pasta alla Norma](ORDERS.md#pasta-alla-norma)** | **[Risotto alla milanese](ORDERS.md#risotto-alla-milanese)** |
+| ![Courgettes charge through the square in Catania](screenshots/norma.jpg) | ![Il Falso Oro scatters coins across the Milanese kitchen](screenshots/risotto.jpg) |
+| Sidestep the courgettes. Fry the aubergines and finish with ricotta salata. | Il Falso Oro has a bag of turmeric. Find the saffron and let the threads bloom. |
+
+### A little dessert
+
+Start one of the four **Piccoli dolci** at any time or take the pastry chef up
+on a side order after a win. The bell rings at 90 seconds once you’ve rescued
+every ingredient. Each dessert has its own boss and its own stamp.
+
+| Affogato al caffè | Granita al limone |
+| --- | --- |
+| ![Nonna pours espresso over gelato](screenshots/affogato.jpg) | ![The Granita recipe, with weights and instructions](screenshots/granita-recipe.jpg) |
+| Two ingredients, one hot and one cold. The hazelnut wants to be the third. | A short list of lemon, water and sugar. Keep the Limoncello Pirate out and scrape the ice often. |
+| **Zabaione al Marsala** | **Baci di dama di Tortona** |
+| ![Sugar goes into the bowl as the egg whites close in](screenshots/zabaione.jpg) | ![A chocolate spread jar with a crown challenges the chef](screenshots/baci.jpg) |
+| Whisk the yolks with sugar. The whites have their own plans. | Trap a little dark chocolate between almond biscuits before the Duke can bring out his hazelnut spread. |
+
+### The relay
+
+[La Staffetta](../src/game/recipes.ts) opens after six different full-service
+wins. There are six tickets from the first salad to the last pizza.
+Look at the plate next to the timer. A wedge of Parmigiano belongs on Alfredo
+but it’s an intruder when the next table asks for spaghetti alle vongole.
+The service wave changes with the ticket, too.
+
 ### Tiramisù di Treviso
 
-The fourteenth level follows the six ingredients in the Treviso restaurant
+The final full service follows the six ingredients in the Treviso restaurant
 Le Beccherie’s [published formula](https://www.lebeccherie.it/allegati/ricetta-storia-tiramisu-it.pdf)
 and [method](https://www.lebeccherietiramisu.it/ricetta-tiramisu-originale).
 The game starts with the coffee so it has time to cool. Beat the yolks with sugar,

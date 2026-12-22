@@ -9,8 +9,13 @@ npm ci
 npx playwright install chromium firefox webkit
 npm test
 npm run build
-npm run test:preview
 npm run build:play
+npm run pack:itch
+npm run test:itch
+npm run test:itch -- --browser=firefox
+npm run test:itch -- --browser=webkit
+python scripts/package-pages.py
+npm run test:preview
 npm run test:offline
 node scripts/check.mjs --browser=firefox --offline play/kitchenfight.html
 node scripts/check.mjs --browser=webkit --offline play/kitchenfight.html
@@ -28,15 +33,31 @@ touch, pause, upgrades, evolution, the shop, the Giro ending and a postcard down
 The tasting test checks a locked dish, the illustrated lesson player, the cooking
 checklist and a final encounter. The practice test switches levels, pauses, rotates
 the screen and returns to the same entry. Both check that progress stays isolated.
+The dessert tests cover late badges, stamps, replays, fastest wins and campaign
+selection. Defeats in the four quick missions update the field guide without
+changing the main totals. The five retired characters stay outside the target of 93.
+The relay test holds a boss past the bell and checks that the current order
+determines the menu, rivals, cooking cues, floor lighting and music. It checks
+the ingredients in the chef’s special attack on every ticket. Old saves retain
+their supper even if they only contain the original fourteen full services.
+
+The [embed tests](../scripts/itch/test.mjs) use the actual HTML5 ZIP under a
+nested path on a second origin. They cover startup, permissions, a 960 × 540
+player, losing focus, a phone in both orientations and save export with local
+storage disabled. See the [launch kit](ITCH.md) for the video and store checks.
+
 The record player test verifies the exported WAV, cue selection, transport controls
 and return links. On Windows the Playwright WebKit build used here exposed no
 Web Audio API. The WAV fallback was tested there. Chromium and Firefox also ran
-the real-time audio checks. These are browser-engine tests, not physical-device tests.
+the real-time audio checks. Simulated failures check that a transient audio request
+gets one retry and a missing or persistently offline asset gives way to the
+software instruments. Phone sizes and touch input are emulated.
 
 ## Publishing
 
 The [CI and GitHub Pages workflow](../.github/workflows/ci.yml) runs the Chromium
-checks against development, the built site and the freshly built standalone file.
+checks against development, the embedded game, the built site and the freshly
+built standalone file.
 Run `npm run build:play` and commit the updated `play/kitchenfight.html` with game
 changes to keep the repository's copy current.
 
@@ -56,8 +77,9 @@ Start Vite with `npm run dev -- --port 5175 --strictPort`. Run these in a second
 
 ```sh
 node scripts/soak.mjs
-node scripts/screens.mjs dist-check 1280 720
-node scripts/screens.mjs dist-phone 390 844
+npm run balance -- all 7239
+node scripts/screens.mjs dist-check/desktop 1280 720
+node scripts/screens.mjs dist-check/phone 390 844
 node scripts/readme-shots.mjs
 ```
 
@@ -65,16 +87,18 @@ The last command updates the checked-in JPEGs. Set `OUT` to a scratch directory 
 inspect a new set first. The scenes use seeded encounters, actual sprites and chosen
 loadouts to put particular attacks and lessons in view.
 
-- [Validation](../scripts/validate.mjs) checks the 14 dishes, all ingredient steps
-  and kitchen sounds, 79 cooking films, 28 attacks, 54 ordinary enemies, 19 bosses,
-  the 45 encounter scripts and boss summons. It checks the painted bounds, portraits,
-  attack poses, room layouts, safe opening positions and pooled-object resets.
-- [Attack tests](../scripts/attacks.mjs) check warnings and impacts at 24, 30, 60 and
+- [Validation](../scripts/validate.mjs) checks 24 dishes and two different sources
+  for each of the 101 ingredient matchups. It exercises 127 cooking films and
+  their sound cues, 28 weapons, 63 ordinary enemies, 35 bosses, 67 encounters
+  and their summons. It checks painted bounds, portraits, attack poses, room
+  layouts, all 187 thumbnail cells, 450 opening positions and pooled-object resets.
+  Rebuild the [miniatures](ART_GUIDE.md) with `npm run miniatures` after art changes.
+- [Attack tests](../scripts/attacks.mjs) check 440 cases at 24, 30, 60 and
   144 updates per second. A telegraph must still be correct if the enemy is slowed
   or frozen, turns around or changes phase.
-- [The soak test](../scripts/soak.mjs) advances each of the 15 services past the
+- [The soak test](../scripts/soak.mjs) advances each of the 25 services past the
   last boss entrance, checking the simulation every tick and drawing at intervals.
-  The protected test chef lets every event run. This checks stability, not difficulty.
+  The protected test chef lets every event run, including long second phases.
 - For art changes, examine `/gallery.html?prefix=enemy.&zoom=1` and repeat at 2× and
   3×. Check the actual fight in both phone orientations, with flashes off, a long boss
   title, and fast projectiles passing in front of props.
@@ -82,10 +106,45 @@ loadouts to put particular attacks and lessons in view.
   renderer, resolution, enemy count and graphics setting with any timing. A software
   canvas and a GPU-backed browser can have very different frame rates.
 
-During tuning, 98 fresh automated tastings covered all seven chefs on all 14 recipes.
-The bot won 91 of them. One full-service tuning pass with different pantry budgets
-won 46 of 105 runs across all stages, including the bonus. These are development
-samples with scripted movement. They do not predict a human player’s win rate.
+## Balance
+
+[The simulator](../scripts/balance.mjs) runs each chef at 30 updates per second,
+resetting the seed and actor IDs between services. Its JSON lines include kills,
+time, damage by enemy, pickup times, evolutions, serving waves and the outcome.
+Choose `service`, `tasting` or `desserts` for one group, then a numeric seed
+and an optional comma-separated list of stage IDs. For example, run
+`npm run balance -- service 7239 pesto,foodcourt` to check two kitchens.
+
+Each complete pass covers 315 runs. The seven chefs start with an empty pantry
+for tastings, side orders and the first two tiers. Tiers three and four receive
+a middle set of upgrades. Tiers five and six get the larger set listed in the
+script. The limits of 1,250, 410 and 270 seconds allow time to fight the last
+boss after the bell. The report counts unfinished runs separately.
+
+Use repeated seeds and inspect which enemies caused the losses. The target is a
+welcoming start and enough room to evade later attacks. Scripted movement gives
+a repeatable tuning exercise. It cannot predict a human player’s chance of winning.
+
+### Version 2.0.0 playthroughs
+
+Two full passes exercised every combination of chef and order. For each cell
+we kept the last run with the shipping rules. We reran the first relay after
+tuning the last boss and both sets of Ragù after making defeated meatballs
+recharge Servizio. Each number below counts wins against total
+starts. All 630 runs ended in a win or a defeat before their time limit.
+
+| Starting seed | Full service including relay | Tasting | Desserts |
+| --- | ---: | ---: | ---: |
+| 7239 | 85 / 147 | 130 / 140 | 27 / 28 |
+| 91567 | 75 / 147 | 135 / 140 | 26 / 28 |
+| Both | 160 / 294 | 265 / 280 | 53 / 56 |
+
+The first two kitchens, Pomodoro and Caprese, returned 26 wins in 28 full
+services. Later adjustments limited groups of charging courgettes in Norma
+and ranged mushrooms in Risotto, opened gaps in the cheese and sausage waves
+in Cacio e pepe and Diavola, and lowered the final relay boss's health and
+damage. A separate set of 28 Pesto runs produced 13 wins. The same test with
+additional spawn limits produced 14, so the existing waves stay.
 
 ## Music and effects
 
@@ -93,6 +152,7 @@ For the isolated audio harness, start a separate server with
 `npx vite --port 5183 --strictPort --config scripts/vite.agent.config.ts`.
 
 ```sh
+node scripts/audio/test_instrument_semantics.mjs
 node scripts/audio/sfx_measure.mjs --port 5183 --out dist-check/sfx
 node scripts/music/render-song.mjs --all dist-check/songs --json --sr 48000
 node scripts/music/render-song.mjs --all dist-check/fallback --json --synth --no-channels --sr 44100
@@ -104,7 +164,7 @@ at ten seconds and overlaps hits, drops and rare cues. The measured pass deliver
 29 of 29 priority cues with no clipped samples. The separate saturation test checks
 voice cleanup and priority handling at the voice limit.
 
-The [recipe music](music/ricettario.md) and [rival music](music/rivali.md) tables
-document the renders. The full score has 42 tracks. Listen to the samples and the
+The [mix table](music/ricettario.md) and [rival](music/rivali.md) and
+[encore](music/bis.md) notes document the 68-track score. Listen to the samples and the
 fallback, a repeat boundary, a service with layered weapons and the handoff into a
 boss. Numerical checks alone cannot tell whether an ingredient cue reads over a busy mix.

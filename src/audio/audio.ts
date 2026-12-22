@@ -17,6 +17,8 @@ import type { RivalMusicId } from './songs/rivali';
 
 export type MusicId =
   | RivalMusicId
+  | 'caprese' | 'gricia' | 'saltimbocca' | 'lasagne' | 'risotto' | 'norma'
+  | 'affogato' | 'granita' | 'zabaione' | 'baci'
   | 'title' // title screen theme (catchy main theme)
   | 'menu' // shops / character select / collection (relaxed trattoria waltz)
   | 'pomodoro' // Sugo in fuga

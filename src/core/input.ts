@@ -4,6 +4,8 @@
  * - Edge-triggered UI actions consumed once per frame.
  */
 
+import { allowedInPlayer } from './platform';
+
 export type Action = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'pause' | 'reroll' | 'skip' | 'banish' | 'pick1' | 'pick2' | 'pick3' | 'pick4';
 export type Device = 'keyboard' | 'gamepad' | 'touch' | 'mouse';
 
@@ -41,6 +43,7 @@ export class Input {
   private padPrev: boolean[] = [];
   private padRepeat = new Map<Action, number>();
   private padFromGame: boolean[] = [];
+  private padAllowed = allowedInPlayer('gamepad');
   // touch joystick
   touchActive = false;
   touchId: number | null = null;
@@ -209,13 +212,7 @@ export class Input {
       mx /= l; my /= l;
     }
     // gamepad
-    let pads: (Gamepad | null)[] = [];
-    try {
-      pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : [];
-    } catch {
-      pads = []; // blocked by permissions policy (e.g. sandboxed iframe)
-    }
-    for (const p of pads) {
+    for (const p of this.pads()) {
       if (!p || !p.connected) continue;
       const ax = p.axes[0] ?? 0, ay = p.axes[1] ?? 0;
       const mag = Math.hypot(ax, ay);
@@ -282,13 +279,16 @@ export class Input {
   endFrame() {
     this.pressedQ.clear();
   }
-  get hasGamepad() {
+  private pads(): readonly (Gamepad | null)[] {
+    if (!this.padAllowed) return [];
     try {
-      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-      for (const p of pads) if (p && p.connected) return true;
-    } catch {
-      /* not allowed here */
+      return navigator.getGamepads?.() ?? [];
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'SecurityError') this.padAllowed = false;
+      return [];
     }
-    return false;
+  }
+  get hasGamepad() {
+    return this.pads().some(p => p?.connected);
   }
 }

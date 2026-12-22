@@ -177,7 +177,7 @@ export const menu: SongDef = {
   stepsPerBeat: 2,
   barSteps: 6,
   scale: 'C major',
-  gainDb: 3.05,
+  gainDb: 3.45,
   humanize: 0.007,
   reverb: { rt60: 1.9, size: 1.15, damp: 0.45, predelay: 0.024, er: 0.3, hp: 240, lp: 6500, wet: 1.6 },
   channels: {

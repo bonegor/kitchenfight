@@ -25,7 +25,8 @@ function recipePage(run: Run) {
     h('div', { class: 'pause-overview' },
       dishPainting(r.id, r.it),
       h('div', {}, h('h3', {}, r.it),
-        h('div', { class: 'pause-line' }, r.mission),
+        h('div', { class: 'pause-line' }, r.id === 'foodcourt' ? 'Order ' + (run.director.ticket + 1) + ' · ' + run.director.order!.it + ' · ' + run.director.order!.mission
+          : run.stage.sweet ? r.mission + ' Collect every badge for the boss.' : r.mission),
         h('span', { class: 'pause-note' }, run.recipeComplete ? 'Ricetta completa!' : run.ingredientsGot() + ' of ' + r.ingredients.length + ' collected'),
       )),
     h('div', { class: 'service-note' },
@@ -36,15 +37,15 @@ function recipePage(run: Run) {
     h('div', { class: 'steps' }, r.ingredients.map((ing, i) => {
       const time = times.find(e => e.index === i)?.at ?? 0;
       const got = run.recipeGot[i];
-      const active = i === next && time <= run.time;
+      const active = i === next && time <= run.director.clock;
       return h('div', { class: 'cooking-step' + (got ? ' gathered' : i === next ? ' up-next' : '') },
         img(spriteURL(ing.sprite)),
         h('div', {}, h('div', { class: 'step-top' }, h('b', {}, (i + 1) + '. ' + ing.it),
-          h('span', {}, got ? glyph('check') : active ? 'On the map' : i > next && time <= run.time ? 'Queued' : formatTime(time))),
+          h('span', {}, got ? glyph('check') : active ? 'On the map' : i > next && time <= run.director.clock ? 'Queued' : formatTime(time))),
           h('div', { class: 'step-text' }, ing.step), h('span', { class: 'step-buff' }, ing.buff)));
     })),
     h('div', { class: 'pause-note' }, 'Each step heals 12% of your health. Tips earned · ' + run.tips + ' / ' + run.tipAt(r.ingredients.length) + ' coins'),
-    h('div', { class: 'pause-note completion' }, glyph(run.stage.tasting ? 'check' : 'star'), ' All ingredients · ', RECIPE_COMPLETE.text),
+    h('div', { class: 'pause-note completion' }, glyph(run.stage.tasting || run.stage.sweet ? 'check' : 'star'), ' All ingredients · ', RECIPE_COMPLETE.text),
   ];
 }
 
@@ -54,7 +55,7 @@ function foesPage(run: Run) {
     h('h3', {}, 'The bosses'),
     h('div', { class: 'boss-lineup' }, run.stage.bosses.map(b => {
       const d = ENEMIES[b.id];
-      const faced = run.time >= b.at;
+      const faced = run.director.clock >= b.at;
       const defeated = faced && !run.bosses.some(live => live.alive && live.def.id === b.id);
       const encounter = ENCOUNTERS[r.id]?.[b.id];
       return h('div', { class: 'lineup-foe' + (defeated ? ' beaten' : faced ? ' present' : '') },
@@ -69,8 +70,8 @@ function foesPage(run: Run) {
     h('div', { class: 'spill-key' },
       h('span', {}, img(spriteURL('fx.hot_rim')), 'Striped spills hurt'),
       h('span', {}, img(spriteURL('fx.slip_rim')), 'Gold rims slow you')),
-    h('h3', {}, 'Gli intrusi'),
-    h('div', { class: 'intruder-list' }, r.intruders.map(i => {
+    h('h3', {}, r.id === 'foodcourt' ? run.director.order!.it + ' · Gli intrusi' : 'Gli intrusi'),
+    h('div', { class: 'intruder-list' }, r.intruders.filter(i => !i.fromDish || i.fromDish === run.director.order?.id).map(i => {
       const home = i.fromDish ? recipeById(i.fromDish) ?? r : r;
       return h('div', { class: 'lineup-foe' }, img(spriteIconURL(ENEMIES[i.enemy].sprite)),
         h('div', {}, h('b', {}, shortIntruderName(i, home)),

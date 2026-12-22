@@ -154,6 +154,8 @@ export interface SampledSpec {
   /** stereo width for mono sets: target L/R correlation of a centred note (ensembles: the right
    *  channel plays another take / neighbouring recording, so sections sound like sections) */
   width?: number;
+  /** Use a gentle unison in the high register where a second section masks the attack in mono. */
+  unisonFrom?: number;
   /** width sets with spread (section) attacks: the beat goes where the SUM of the two takes — what
    *  is heard — reaches -10 dB of its peak (5 ms RMS), not where each take alone does: two spread
    *  attacks of different shapes sum to an attack whose -10 dB point can sit 13 ms off either one */
@@ -166,7 +168,7 @@ export interface SampledSpec {
   balance?: boolean;
   /** sustained instruments with a slow recorded attack: notes whose gate is at most this many
    *  seconds play the short articulation (the recording entered in its sustain, at the loop start,
-   *  with a fast fade-in — the way SSO builds its solo staccatos from the sustains) */
+   *  with a fast fade-in to keep the attack clear on short notes) */
   short?: number;
 }
 
@@ -192,7 +194,7 @@ export const SAMPLED_SPECS: SampledSpec[] = [
   S('harp', 'harp', 'pluck', 0.3, { gate: 1, choke: true, variants: 2, rr: 'neighbor', gainDb: 2.7 }),
   // strings
   S('violin', 'violin', 'sustain', 0.14, { gate: 0.96, short: 0.3, gainDb: 6.3 }),
-  S('strings', 'strings', 'sustain', 0.3, { gate: 0.97, width: 0.65, short: 0.3, gainDb: 6 }),
+  S('strings', 'strings', 'sustain', 0.3, { gate: 0.97, width: 0.65, unisonFrom: 75, short: 0.3, gainDb: 6 }),
   S('strStab', 'strstab', 'pluck', 0.06, { gate: 0.6, variants: 2, rr: 'set', width: 0.65, sumOnset: true, gainDb: 6.1 }),
   S('pizz', 'pizz', 'pluck', 0.08, { gate: 1, choke: true, variants: 2, rr: 'set', gainDb: 1.5 }),
   S('ubass', 'ubass', 'pluck', 0.08, { gate: 0.9, choke: true, variants: 2, rr: 'neighbor', gainDb: 1.2 }),
@@ -213,8 +215,10 @@ export const SAMPLED_SPECS: SampledSpec[] = [
   S('bassoon', 'bassoon', 'sustain', 0.08, { gate: 0.9, gainDb: 4.4 }),
   // voices / organ
   S('choir', 'choir', 'sustain', 0.4, { gate: 0.98, width: 0.65, short: 0.3, gainDb: 4.6 }),
-  S('choirO', 'choir', 'sustain', 0.4, { gate: 0.98, lp: 1400, width: 0.65, short: 0.3, gainDb: 5.4 }),
-  S('organ', 'organ', 'sustain', 0.08, { gate: 0.95, width: 0.85, gainDb: 3.9 }),
+  S('choirO', 'choir', 'sustain', 0.4, { gate: 0.98, lp: 1550, width: 0.65, unisonFrom: 72, short: 0.3, gainDb: 5.4 }),
+  // The open manual already combines several ranks. Doubling these stable
+  // pipes cancels their high attacks in mono, so leave the width to the room.
+  S('organ', 'organ', 'sustain', 0.08, { gate: 0.95, gainDb: 3.9 }),
   // mallets / bells
   S('glock', 'glock', 'pluck', 0.4, { ring: true, maxLen: 2.2, gainDb: 3.1 }),
   S('xylophone', 'xylophone', 'pluck', 0.1, { ring: true, gainDb: 6.2 }),
@@ -661,6 +665,9 @@ function partnerZone(spec: SampledSpec, set: StoredSet, c: Choice, layer: number
   }
   const pool = sameLayer.filter((z) => z.r === c.zone.r && c.midi >= z.lo - 4 && c.midi <= z.hi + 4);
   void layer;
+  // The neighbouring A3 has a prominent bow scrape on the leading tone.
+  // Take the second violin from above B3 to match the first violin's attack.
+  if (spec.id === 'strings' && c.midi === 59) return neighborZone(pool.filter(z => z.p > c.midi), c.zone, c.midi, 4);
   return neighborZone(pool, c.zone, c.midi, 4);
 }
 
@@ -2181,10 +2188,13 @@ function renderZone(spec: SampledSpec, set: StoredSet, sr: number, midi: number,
   let shift = 0;
   let offs = [0, 0, 0];
   if (spec.width !== undefined && set.ch.length === 1) {
-    const pz = partnerZone(spec, set, ch, layer);
+    const unison = spec.unisonFrom !== undefined && ch.midi >= spec.unisonFrom;
+    const pz = unison ? null : partnerZone(spec, set, ch, layer);
+    // Keep beat frequency below 1.1 Hz on the high strings and rounded vowels.
+    const cents = unison ? 1200 * Math.log2(1 + 1.1 * period / sr) : 6;
     const b = pz
       ? renderOne(spec, set, pz, ch.midi, ch.cents, sr, lenSec, pz.g * gain * ch.gain, short)
-      : renderOne(spec, set, z, ch.midi, ch.cents + 6, sr, lenSec, z.g * gain * ch.gain, short);
+      : renderOne(spec, set, z, ch.midi, ch.cents + cents, sr, lenSec, z.g * gain * ch.gain, short);
     // sustained: two recordings of one note, coherent in their attack — started together on their beats, a fraction
     // of a period apart where their sum would otherwise cancel (takesShift); the detuned copy of the same recording
     // starts in phase with it by construction (no other recording: its sum is the take doubled, then beating)

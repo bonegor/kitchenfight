@@ -1,5 +1,10 @@
 # KITCHEN FIGHT — Research Dossier: Italian "Food Crimes"
 
+See [Orders and sources](ORDERS.md) for the current 24 recipes. The following
+catalogue preserves the original exploration, including unused characters and
+early interpretations. The game credits cooks for the versions they actually
+make or describe. Each rival represents an ingredient or technique.
+
 > What Italians actually object to, turned into enemies, bosses, items, barks and maps.
 > Compiled 5 November 2026 for design, art, writing and the in-game **Ricettario** (bestiary).
 >

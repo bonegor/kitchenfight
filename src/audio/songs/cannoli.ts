@@ -67,7 +67,7 @@ export const cannoli: SongDef = {
   stepsPerBeat: 6,
   barSteps: 12,
   scale: 'F# minor',
-  gainDb: 0.18,
+  gainDb: 0.58,
   humanize: 0.0048,
   reverb: { rt60: 1.52, size: 1.05, damp: 0.48, predelay: 0.021, er: 0.32, hp: 247, lp: 7350, wet: 1.24 },
   channels: {

@@ -142,7 +142,7 @@ export const kitchen: SongDef = {
   stepsPerBeat: 4,
   barSteps: 16,
   scale: 'C major',
-  gainDb: -0.6,
+  gainDb: -0.8,
   humanize: 0.004,
   reverb: { rt60: 1.2, size: 0.85, damp: 0.5, predelay: 0.015, er: 0.35, hp: 280, lp: 7000, wet: 1.3 },
   channels: {

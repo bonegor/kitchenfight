@@ -152,7 +152,7 @@ export const foodcourt: SongDef = {
   barSteps: 6,
   swing: 0.08,
   scale: 'D major',
-  gainDb: -1.1,
+  gainDb: -1.4,
   humanize: 0.004,
   reverb: { rt60: 1.9, size: 1.25, damp: 0.55, predelay: 0.026, er: 0.4, hp: 300, lp: 7200, wet: 1.4 },
   channels: {

@@ -1,8 +1,8 @@
 {
   "name": "kitchenfight",
   "private": true,
-  "version": "1.0.0",
-  "description": "Kitchen Fight! — A recipe-led survival game in 14 Italian kitchens. Fight the shortcuts and cook the dish.",
+  "version": "2.0.0",
+  "description": "Kitchen Fight! · Defend 24 Italian recipes against the wrong ingredients in a single-player survival game.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,7 +13,16 @@
     "build:single": "tsc --noEmit && vite build --mode single",
     "preview": "vite preview",
     "cookbook": "node scripts/cookbook/build.mjs",
+    "miniatures": "node scripts/miniatures.mjs",
     "soundtrack": "node scripts/music/album.mjs",
+    "balance": "node scripts/balance.mjs",
+    "pack:itch": "python scripts/itch/package.py",
+    "test:itch": "node scripts/itch/test.mjs",
+    "art:itch": "node scripts/itch/art.mjs",
+    "stills:itch": "node scripts/readme-shots.mjs --itch",
+    "kit:itch": "python scripts/itch/kit.py",
+    "test:kit": "node scripts/itch/test-kit.mjs",
+    "trailer:itch": "node scripts/itch/trailer.mjs --film && node scripts/itch/dub.mjs && node scripts/itch/reel.mjs",
     "typecheck": "tsc --noEmit",
     "build:play": "npm run build:single && node -e \"const fs=require('fs');fs.mkdirSync('play',{recursive:true});fs.copyFileSync('dist-single/index.html','play/kitchenfight.html')\""
   },

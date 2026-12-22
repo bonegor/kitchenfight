@@ -56,7 +56,7 @@ const MANIFEST = manifestJson as unknown as Manifest;
 
 /**
  * Attribution for the recorded sound effects, one paragraph per line: show it on the Credits screen (and in the
- * README). Required by the licenses of the material used (CC BY 4.0: Oculus Audio Pack; CC Sampling Plus 1.0: SSO).
+ * README). Required by the licenses of the material used (CC BY 4.0 for the Oculus Audio Pack).
  */
 export const SFX_CREDITS: readonly string[] = Array.isArray(MANIFEST.credits) ? MANIFEST.credits : [];
 /** assets that fail before any has loaded: after this many the rest are not tried */

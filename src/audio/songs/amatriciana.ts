@@ -64,7 +64,7 @@ export const amatriciana: SongDef = {
   stepsPerBeat: 3,
   barSteps: 6,
   scale: 'G minor',
-  gainDb: -0.15,
+  gainDb: -0.35,
   humanize: 0.0058,
   reverb: { rt60: 1.16, size: 0.82, damp: 0.46, predelay: 0.019, er: 0.31, hp: 275, lp: 8100, wet: 1.2 },
   channels: {

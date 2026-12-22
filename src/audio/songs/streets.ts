@@ -159,7 +159,7 @@ export const streets: SongDef = {
   stepsPerBeat: 3,
   barSteps: 6,
   scale: 'A harmonic minor',
-  gainDb: -1.97,
+  gainDb: -1.77,
   humanize: 0.003,
   reverb: { rt60: 1.2, size: 0.85, damp: 0.55, predelay: 0.014, er: 0.35, hp: 300, lp: 7200, wet: 1.3 },
   channels: {

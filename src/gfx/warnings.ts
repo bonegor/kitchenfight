@@ -4,6 +4,7 @@
 import type { Enemy } from '../game/entities';
 import { fanOffset, sweepAngle, type BossSignal } from '../game/bosses/signals';
 import { clamp, TAU } from '../core/math';
+import { drawSprite } from './sprites';
 
 type Cover = (x: number, y: number, radius: number) => void;
 type Ctx = CanvasRenderingContext2D;
@@ -239,8 +240,31 @@ export function paintBossSignal(c: Ctx, e: Enemy, playerRadius: number, protect:
   const k = clamp(1 - e.telegraph / signal.wind, 0, 1);
   const paused = e.freeze > 0;
   switch (signal.kind) {
+    case 'salvo': {
+      const row = signal.rows[signal.fired];
+      if (!row) return;
+      const progress = clamp(signal.fired ? (e.bossT - signal.wind) / signal.gap : k, 0, 1);
+      const reach = 95 + progress * 66;
+      c.save();
+      for (const { x, y, angle } of row) {
+        const u = Math.cos(angle), v = Math.sin(angle);
+        const tx = x + u * reach, ty = y + v * reach;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(tx, ty);
+        edge(c, paused, true);
+        arrow(c, tx, ty, angle, 1.14, paused, progress > .65);
+        protect(x, y, 13);
+        protect(tx, ty, 15);
+      }
+      c.restore();
+      return;
+    }
     case 'lash':
-      for (const l of signal.lanes) lane(c, l.x, l.y, l.angle, l.length, l.radius, k, true, false, paused, protect);
+      for (const l of signal.lanes) {
+        lane(c, l.x, l.y, l.angle, l.length, l.radius, k, true, false, paused, protect);
+        if (signal.stamp && !paused) drawSprite(c, signal.stamp, 0, l.x, l.y, 1.32, 1.32, l.angle);
+      }
       return;
     case 'dash': {
       // The can steers. Promise only its immediate heading, not a fixed destination.

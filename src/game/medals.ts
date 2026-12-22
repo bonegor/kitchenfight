@@ -2,7 +2,7 @@
 import type { SaveData } from '../core/save';
 import type { Run } from './run';
 import { CHARACTERS } from './passives';
-import { DISHES, dishWon } from './stages';
+import { DISHES, SWEETS, dishWon } from './stages';
 import { BOSS_IDS } from './enemies';
 
 export interface Medal {
@@ -30,17 +30,21 @@ export const MEDALS: Medal[] = [
   { id: 'nonna', name: 'La Nonna Approva', desc: 'Win a dish as Nonna Pina.', icon: 'icon.w.ciabatta', check: (_s, r, v) => v && r.char.id === 'nonna' },
   { id: 'micio', name: 'Gatto Chef', desc: 'Win a dish as Micio.', icon: 'icon.w.basilico', check: (_s, r, v) => v && r.char.id === 'micio' },
   { id: 'allchefs', name: 'Tutti a Tavola', desc: 'Unlock every chef.', icon: 'icon.level', saved: (s) => CHARACTERS.every((c) => s.unlockedChars.includes(c.id)) },
-  { id: 'giro', name: "Giro d'Italia", desc: 'Win every dish on the menu.', icon: 'icon.e.pizza_celeste', saved: (s) => DISHES.every((st) => dishWon(s, st.id)) },
+  { id: 'giro', name: "Giro d'Italia", desc: 'Win all 20 full-service dishes.', icon: 'icon.e.pizza_celeste', saved: (s) => DISHES.every((st) => dishWon(s, st.id)) },
   { id: 'perfetta', name: 'Ricetta Perfetta', desc: 'Collect every real ingredient and win the dish.', icon: 'icon.star', check: (_s, r, v) => v && r.recipeComplete },
   { id: 'romani', name: 'Primi Romani', desc: 'Win Carbonara, Alfredo, Amatriciana and Cacio e Pepe.', icon: 'icon.w.forchette', saved: (s) => ['carbonara', 'alfredo', 'amatriciana', 'cacioepepe'].every((id) => dishWon(s, id)) },
   { id: 'pizzaiolo', name: 'Pizzaiolo DOC', desc: 'Win the Margherita and the Marinara.', icon: 'icon.w.pizza', saved: (s) => ['margherita', 'marinara'].every((id) => dishWon(s, id)) },
   { id: 'dolcevita', name: 'Dolce Vita', desc: 'Win the Cannoli and the Panettone.', icon: 'pickup.cannolo', saved: (s) => ['cannoli', 'panettone'].every((id) => dishWon(s, id)) },
   { id: 'treviso', name: 'Tirami Su!', desc: 'Win the Tiramisù di Treviso with every layer complete.', icon: 'ingr.savoiardi', check: (_s, r, v) => v && r.stage.id === 'tiramisu' && r.recipeComplete },
+  { id: 'pasticciere', name: 'Pasticciere', desc: 'Earn all four dessert stamps.', icon: 'dish.baci', saved: (s) => SWEETS.every(st => dishWon(s, st.id)) },
+  { id: 'dispensa', name: 'Sei Comande', desc: 'Complete all six relay orders and defeat the Fusion boss.', icon: 'dish.foodcourt', check: (_s, r, v) => v && r.stage.id === 'foodcourt' && r.recipeComplete },
+  { id: 'zafferano', name: 'Oro di Milano', desc: 'Serve the complete Milanese risotto and defeat the turmeric.', icon: 'ingr.zafferano', check: (_s, r, v) => v && r.stage.id === 'risotto' && r.recipeComplete },
   { id: 'quaderno', name: 'Il Quaderno della Nonna', desc: 'Complete 5 different recipes.', icon: 'icon.p.ricettario', saved: (s) => DISHES.filter((st) => s.records[st.id]?.perfect).length >= 5 },
 ];
 
 /** Award new medals at the end of a run; returns the ones earned now. */
 export function awardMedals(s: SaveData, run: Run, victory: boolean): Medal[] {
+  if (run.stage.sweet) return award(s, (m) => m.id === 'pasticciere' && !!m.saved?.(s));
   return award(s, (m) => (m.saved ? m.saved(s) : !!m.check?.(s, run, victory)));
 }
 

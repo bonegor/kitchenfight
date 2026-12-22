@@ -1,5 +1,8 @@
 # `victory` — the Aida trumpets (Triumphal March)
 
+> These session notes describe the first recording. The [release instrument list](../credits/music-samples.md)
+> documents the current players, recordings and licences.
+
 The victory screen after a won stage: a timpani roll and a suspended-cymbal swell, then Verdi's
 famous Aida trumpet theme played once, complete, by unison trumpets over a cartoon
 orchestra-meets-street band (tuba and pizzicato "oom", string after-beats, snare, horns, violins in

@@ -1,5 +1,8 @@
 # I Vicoli di Napoli · La danza
 
+> These session notes describe the first recording. The [release instrument list](../credits/music-samples.md)
+> documents the current players, recordings and licences.
+
 [Current score](../../src/audio/songs/streets.ts) · 108 bars · 6/8 · dotted quarter = 144 · 90 seconds to the repeat
 
 ## The street band · 18 December 2026

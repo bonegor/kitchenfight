@@ -70,7 +70,7 @@ export const pesto: SongDef = {
   barSteps: 6,
   scale: 'Bb major',
   humanize: 0.004,
-  gainDb: 0.19,
+  gainDb: -0.01,
   reverb: { rt60: 1.4, size: 1.04, damp: 0.45, predelay: 0.02, er: 0.34, hp: 255, lp: 8100, wet: 1.23 },
   channels: {
     air: { inst: 'flute', gain: -4.17, pan: -0.07, send: 0.22 },

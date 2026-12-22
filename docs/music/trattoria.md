@@ -1,5 +1,8 @@
 # `trattoria`: Brindisi "Libiamo ne' lieti calici" (Verdi)
 
+> These session notes describe the first recording. The [release instrument list](../credits/music-samples.md)
+> documents the current players, recordings and licences.
+
 Stage 2, **La Trattoria** (a candle-lit dining room at night): gameplay music, looping. A festive
 toast at the table, a little tipsy. File: [`src/audio/songs/trattoria.ts`](../../src/audio/songs/trattoria.ts).
 

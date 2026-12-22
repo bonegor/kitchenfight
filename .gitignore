@@ -2,6 +2,8 @@ node_modules/
 dist/
 dist-single/
 dist-album/
+dist-itch/
+dist-check/
 *.log
 .DS_Store
 .vite/

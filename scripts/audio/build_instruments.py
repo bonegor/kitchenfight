@@ -2,8 +2,7 @@
 """
 KITCHEN FIGHT — sampled instrument build (Audio 2.0).
 
-Reads recorded instrument samples straight from the local git clones listed in the Audio 2.0
-brief (see scripts/audio/instrument_sources.py and docs/credits/music-samples.md), and writes
+Reads local sample clones under KF_SOURCES_HOME (see scripts/audio/instrument_sources.py and docs/credits/music-samples.md), and writes
 
   src/audio/assets/inst/<set>/<set>.mp3   one MP3 "sprite" per sample set (mono unless noted)
   src/audio/assets/inst/manifest.ts       generated zone map (pitch, key range, velocity layer,
@@ -13,7 +12,7 @@ Every sprite starts with an alignment marker (a single impulse at MARKER samples
 can measure the decoder's MP3 delay/padding behaviour and place every zone sample-exactly.
 
 Usage (from the repository root):
-  /home/user/.venv-audio/bin/python scripts/audio/build_instruments.py [--cache DIR] [--only a,b] [--report FILE]
+  python scripts/audio/build_instruments.py [--cache DIR] [--only a,b] [--report FILE]
 
 Requirements: numpy, scipy, ffmpeg with libmp3lame, git. Sources are materialised into --cache
 (default: $TMPDIR/kf-instrument-cache) without touching the clones' working trees.
@@ -35,6 +34,7 @@ import numpy as np
 from scipy import signal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import celeste  # noqa: E402
 import mandolino  # noqa: E402
 from instrument_dsp import (attack_points, crossfade_loop, db, dc_block, decode_mp3, encode_mp3, envelope,  # noqa: E402
                             decay_slope, env_range_db, even_crescendo, fade, find_loop, flatten_loop_envelope,
@@ -106,6 +106,7 @@ class Cand:
     mode: str | None = None  # per-zone override of the set mode
     t_store: float | None = None  # per-zone override
     loop_len: float | None = None
+    max_attack: float | None = None  # articulation-specific cap on the bow's rise
     attack: str | None = None  # per-zone override of the attack model (see attack_points)
     onset_db: float | None = None  # per-zone override of SetSpec.onset_db (swelling rolls: -20)
     repo: str | None = None  # source repository of this zone (None = the set's): sets mixing two libraries
@@ -317,49 +318,79 @@ def meta_piano_cands(src: Sources) -> list[Cand]:
     return out
 
 
-SSO = 'Sonatina Symphonic Orchestra'
-SSOS = f'{SSO}/Samples'
+def join(*groups: Callable[[Sources], list[Cand]]) -> Callable[[Sources], list[Cand]]:
+    return lambda src: [c for group in groups for c in group(src)]
 
 
-def sso_cands(directory: str, pattern: str, *, layer: int = 0, rr: int = 0, lo: float = -1, hi: float = 999,
-              mix: Callable[[str, re.Match], list[tuple[str, float]]] | None = None, every: int = 1,
-              offset: int = 0, rr_group: int | None = None, pitched: bool = True,
-              mode: str | None = None) -> Callable[[Sources], list[Cand]]:
-    """SSO samples by file name (group 1 of `pattern` = note name, e.g. 'c#4'); rr_group: regex
-    group holding the round-robin number (1-based)."""
-    def f(src: Sources) -> list[Cand]:
-        out = []
-        for p, m in files(src, 'sso', f'{SSOS}/{directory}', pattern):
-            midi = name_to_midi(m.group(1))
-            if not lo <= midi <= hi:
+def orchestral(directory: str, *, lo: int = 0, hi: int = 127, register: int = 12,
+               dynamics: tuple[int, ...] = (2, 1), takes: int = 1, match: str = '',
+               accent: str = '', prefer: dict[int, int] | None = None,
+               max_attack: float | None = None) -> Callable[[Sources], list[Cand]]:
+    """One take per pitch and round robin. VSCO uses several octave conventions.
+    Prefer the named dynamics in order, never mix unrelated pitch centres.
+    An optional staccato at the same pitch gives the marcato desk its bite.
+    """
+    repo = 'vcsl' if directory.startswith('Idiophones/') else 'vsco'
+
+    def candidates(src: Sources) -> list[Cand]:
+        choices: dict[tuple[int, int], dict[int, str]] = {}
+        for path, _ in files(src, repo, directory, r'.+\.wav'):
+            name = os.path.basename(path)
+            if match and not re.search(match, name):
                 continue
-            r = int(m.group(rr_group)) - 1 if rr_group else rr
-            out.append(Cand(path=p, nominal=midi, layer=layer, rr=r, offset=offset, pitched=pitched, mode=mode,
-                            mix=mix(p, m) if mix else [], label=os.path.basename(p)))
-        return thin(out, every) if every > 1 else out
-    return f
+            note = re.search(r'(?:^|_)([A-G]#?\d)(?:_|\.)', name)
+            if not note:
+                continue
+            midi = name_to_midi(note.group(1)) + register
+            dyn = re.search(r'_v(\d+)', name)
+            take = re.search(r'_rr(\d+)', name, re.I)
+            rr = (int(take.group(1)) - 1) if take and takes > 1 else 0
+            if lo <= midi <= hi and rr < takes:
+                choices.setdefault((midi, rr), {}).setdefault(int(dyn.group(1)) if dyn else 1, path)
+        accents = {}
+        if accent:
+            group = orchestral(accent, dynamics=dynamics, register=register)
+            accents = {c.nominal: c.path for c in group(src)}
+        result = []
+        for (midi, rr), options in sorted(choices.items()):
+            # Swap a slow or uneven entrance for a cleaner take on the same note.
+            preferred = (prefer or {}).get(midi)
+            path = options.get(preferred) if preferred is not None else None
+            path = path or next((options[d] for d in dynamics if d in options), None)
+            if path:
+                mix = [(accents[midi], -4.5)] if midi in accents else []
+                result.append(Cand(path=path, nominal=midi, rr=rr, label=os.path.basename(path), mix=mix,
+                                   max_attack=max_attack))
+        if not result:
+            raise ValueError(f'No recordings found for {directory}')
+        return result
+
+    return candidates
 
 
-def join(*fs: Callable[[Sources], list[Cand]]) -> Callable[[Sources], list[Cand]]:
-    return lambda src: [c for f in fs for c in f(src)]
+def models(instrument: str, *ranges: range) -> Callable[[Sources], list[Cand]]:
+    def candidates(src: Sources) -> list[Cand]:
+        result = []
+        for layer, notes in enumerate(ranges):
+            for midi in notes:
+                name = celeste.source(src.cache, instrument, midi, layer)
+                result.append(Cand(path=name, nominal=midi, layer=layer, label=name))
+        return result
+    return candidates
 
 
-def marcato(directory: str, prefix: str, gain_db: float) -> Callable[[str, re.Match], list[tuple[str, float]]]:
-    """Layer the staccato rr1 sample onto a sustain sample: SSO 'marcato' (accented attack)."""
-    def f(path: str, m: re.Match) -> list[tuple[str, float]]:
-        return [(f'{SSOS}/{directory}/{prefix}-stc-rr1-{m.group(1)}.wav', gain_db)]
-    return f
+def organ(src: Sources) -> list[Cand]:
+    # The file suffix counts semitones up from the lowest manual key.
+    return [Cand(path=path, nominal=35 + int(number.group(1)), label=os.path.basename(path))
+            for path, number in files(src, 'vsco', 'Keys/Organ/Loud', r'Rode_Man3Open_(\d+)\.wav')]
 
 
-def organ_cands(src: Sources) -> list[Cand]:
-    out = []
-    for p, m in files(src, 'sso', f'{SSOS}/Organ/great-opendiapason8ft', r'(\d{3})-([A-G]#?)\.flac'):
-        midi = int(m.group(1))
-        base = os.path.basename(p)
-        out.append(Cand(path=p, nominal=midi, label=base,
-                        mix=[(f'{SSOS}/Organ/great-principal4ft/{base}', -4.0),
-                             (f'{SSOS}/Organ/great-fifteenth2ft/{base}', -9.0)]))
-    return out
+def timpani(src: Sources) -> list[Cand]:
+    # The perceived pitch of a kettledrum is the mode above the fundamental.
+    notes = (41.45, 46.8, 49.47, 52.42, 54.59)
+    return [Cand(path=f'Percussion/Timpani/Timpani{drum}_Hit_v{v}_rr{rr}_Sum.wav', nominal=note,
+                 layer=int(v == 3), rr=rr - 1, label=f'Timpani {drum} v{v} rr{rr}')
+            for drum, note in enumerate(notes, 1) for v, rr in [(1, 1), (3, 1), (3, 2)]]
 
 
 VCSL_I = 'Idiophones/Struck Idiophones'
@@ -386,32 +417,13 @@ def fixed(cs: list[Cand]) -> Callable[[Sources], list[Cand]]:
     return lambda src: cs
 
 
-def gleitz_cands(inst: str, notes: list[str], font: str = 'MusyngKite') -> Callable[[Sources], list[Cand]]:
-    def f(src: Sources) -> list[Cand]:
-        return [Cand(path=f'{font}/{inst}-mp3/{n}.mp3', nominal=name_to_midi(n), label=f'{inst}/{n}') for n in notes]
-    return f
-
-
-# ---------------------------------------------------------------------------------------------
 # Set table
 # ---------------------------------------------------------------------------------------------
 
-# The suspended-cymbal roll (set 'cymbal', variant 1): SSO's forte crescendo roll grows from -36 dB to
-# its peak over 1.6 s (slowly, then by 25-30 dB/s), its spectral centroid from 0.4 to 4 kHz, holds the
-# peak for 0.4 s (1.72-2.12 s into the recording) and rings out. What the songs ask a roll for is a swell
-# that grows over the whole note into the next downbeat, 0.3-1.9 s long: the zone enters the recording at
-# CYM_ROLL_ENTRY (source samples, 44.1 kHz; 30 dB under the peak) and grows evenly from CYM_ROLL_SWELL dB
-# (K-weighted, re the held peak) into the peak where the recording holds it (CYM_ROLL_HOLD s into the
-# recording: instrument_dsp.even_crescendo with `end`), looped there. The swell keeps the recording's
-# timbre: dark at its soft start, bright (centroid 4 kHz) on the peak. The manifest stores its length
-# (ZoneDef.sw, beat to loop start) and depth (sd): the runtime enters a roll note that much before the
-# peak that it ends on it; a longer note than the swell grows at the slower rate its length gives and
-# ends in the zone's own last 0.2 s before the peak (sampled.ts renderOne, swellLong), so every roll
-# ends alike, at its loudest on its downbeat. CYM_ROLL_LEVEL (dB re the
-# set's loudness target): the held roll at the stereo loudness (K-weighted power of both channels, as the
-# songs' mixes are measured) of the VCSL roll it replaced: -20.7 dB over its loop at its zone gain.
-CYM_ROLL_ENTRY = round(0.25 * 44100)
-CYM_ROLL_HOLD = 1.78
+# Start in the darker run-up to the peak. Keep the top of the recorded roll
+# in a steady loop. The engine lines up each written ending with this crest.
+CYM_ROLL_ENTRY = round(0.52 * 44100)
+CYM_ROLL_HOLD = 2.21
 CYM_ROLL_SWELL = -18.0
 CYM_ROLL_LEVEL = -0.83
 # anti-click ramp of the hits recorded from their stroke (SetSpec.hit_ramp): castanets, kick, snare
@@ -441,104 +453,107 @@ SETS: list[SetSpec] = [
                  'stretched upper partials would read a shifted note differently from its recording)'),
     SetSpec('harpsichord', 'vcsl', harpsichord_cands, 'decay', quality=5, t_store=0.8, loop_len=0.12,
             loud_win=(0.0, 0.3), min_decay=4, note='VCSL Italian harpsichord (stop 1)'),
-    SetSpec('harp', 'sso', sso_cands('Harp', r'harp-([a-g]#?\d)\.wav'), 'decay', quality=5, t_store=1.0,
-            loop_len=0.2, loud_win=(0.0, 0.3), min_decay=1.5),
+    SetSpec('harp', 'vsco', orchestral('Strings/Harp', lo=35, hi=98, register=0), 'decay', quality=4.5, octave=0, t_store=1.0,
+            loop_len=0.2, loud_win=(0.0, 0.3), min_decay=1.5, ext_down=9),
     # --- strings -------------------------------------------------------------------------------
-    SetSpec('violin', 'sso', sso_cands('Violin', r'violin-([a-g]#?\d)\.wav'), 'sustain', quality=4.5,
-            pre_ms=5, slow_onset=True, max_attack=0.08, loop_min=0.45, loop_max=0.95, loop_len=0.55, xfade=0.09,
-            note='SSO solo violin 1 (vibrato), own loops'),
-    SetSpec('strings', 'sso', join(sso_cands('1st Violins', r'1st-violins-sus-([a-g]#?\d)\.wav'),
-                                   sso_cands('Celli', r'celli-sus-([a-g]#?\d)\.(?:wav|flac)', hi=54)), 'sustain',
-            quality=5, pre_ms=8, slow_onset=True, max_attack=0.12, loop_min=0.5, loop_max=1.0, loop_len=0.6, xfade=0.12,
-            note='SSO 1st violins + celli sustain'),
-    SetSpec('strstab', 'sso', join(
-        sso_cands('1st Violins', r'1st-violins-stc-rr1-([a-g]#?\d)\.wav', rr=0),
-        sso_cands('1st Violins', r'1st-violins-stc-rr2-([a-g]#?\d)\.wav', rr=1),
-        sso_cands('Celli', r'celli-stc-rr1-([a-g]#?\d)\.wav', rr=0, hi=54),
-        sso_cands('Celli', r'celli-stc-rr2-([a-g]#?\d)\.wav', rr=1, hi=54)),
-            'oneshot', quality=5, t_store=0.42, fade_out=0.1, loud_win=(0.0, 0.15), pitch_win=(0.03, 0.3),
-            attack='perceptual', pitch_method='decay',
-            note='SSO 1st violins + celli staccato, 2 round robins; pitch = the pooled frame-wise reading over 30-300 ms '
-                 '(a section staccato glides after the bow stroke)'),
-    SetSpec('pizz', 'sso', join(sso_cands('1st Violins', r'1st-violins-piz-rr1-([a-g]#?\d)\.wav', rr=0),
-                                sso_cands('1st Violins', r'1st-violins-piz-rr2-([a-g]#?\d)\.wav', rr=1),
-                                sso_cands('Celli', r'celli-piz-rr1-([a-g]#?\d)\.wav', rr=0, hi=54),
-                                sso_cands('Celli', r'celli-piz-rr2-([a-g]#?\d)\.wav', rr=1, hi=54)),
-            'oneshot', quality=5, t_store=0.6, fade_out=0.15, loud_win=(0.0, 0.2), pitch_win=(0.03, 0.4),
-            attack='perceptual', pitch_method='decay', max_disagree=20,
-            note='SSO 1st violins + celli pizzicato, 2 round robins (rr2 files are a semitone off their names: measured); '
-                 'pitch = the pooled frame-wise reading over 30-400 ms (the pitch settles after the pluck); takes whose '
-                 'players disagree (independent readings > 20 cents apart) are left out'),
-    SetSpec('ubass', 'sso', join(sso_cands('Bass', r'bass-piz-rr\d-([a-g]#?\d)\.flac')), 'decay', sr=24000, quality=5,
-            t_store=0.85, loop_len=0.15, loud_win=(0.0, 0.3), min_decay=2, pitch_harmonics=1,
-            pitch_method='hfit', pitch_hmin=2, pitch_hmax=6, pitch_win=(0.05, 0.6),
-            note='SSO solo double bass pizzicato; pitch by a harmonic-series fit over harmonics 2-6 (the fundamental '
-                 'of the low strings is 30-40 dB under the 2nd harmonic)'),
-    SetSpec('cello', 'sso', sso_cands('Cello', r'cello-([a-g]#?\d)\.(?:wav|flac)'), 'sustain', quality=5,
-            pre_ms=5, slow_onset=True, max_attack=0.1, loop_min=0.45, loop_max=0.9, loop_len=0.5, xfade=0.09),
-    SetSpec('contrabass', 'sso', sso_cands('Basses', r'basses-sus-([a-g]#?\d)\.wav'), 'sustain', sr=24000, quality=5.5,
-            pre_ms=8, slow_onset=True, max_attack=0.12, loop_min=0.5, loop_max=1.0, loop_len=0.5, xfade=0.1,
-            pitch_harmonics=1),
+    SetSpec('violin', 'vsco', orchestral('Strings/Solo Violin/Arco Vib', register=0, match='_f'), 'sustain',
+            quality=4, octave=0, pre_ms=5, slow_onset=True, max_attack=0.08, loop_min=0.45, loop_max=0.95,
+            loop_len=0.58, xfade=0.09, note='Solo violin, lyrical bow with vibrato'),
+    SetSpec('strings', 'vsco', join(
+        orchestral('Strings/Cello Section/susvib', hi=54, dynamics=(3, 1)),
+        # Keep high bows intact. The inner desk speaks earlier in close chords.
+        orchestral('Strings/Violin Section/susVib', hi=79, max_attack=0.065, prefer={55: 1, 57: 1, 76: 1}),
+        orchestral('Strings/Violin Section/susVib', lo=80),
+        orchestral('Strings/Solo Violin/Arco Vib', register=0, lo=91, match='_f')), 'sustain', octave=0, quality=4.5, pre_ms=8, slow_onset=True,
+            max_attack=0.12, loop_min=0.5, loop_max=1.0, loop_len=0.6, xfade=0.12, ext_up=5,
+            note='Cellos give way to violins at the open G string, then a soloist above D6'),
+    SetSpec('strstab', 'vsco', join(
+        orchestral('Strings/Cello Section/spic', hi=54, takes=2),
+        orchestral('Strings/Violin Section/Spic', takes=2)),
+            'oneshot', octave=0, quality=4.5, t_store=0.46, fade_out=0.1, loud_win=(0.0, 0.15), pitch_win=(0.03, 0.3),
+            attack='perceptual', pitch_method='decay', ext_up=14,
+            note='Section spiccato in two takes, with the bow stroke aligned to the beat'),
+    SetSpec('pizz', 'vsco', join(
+        orchestral('Strings/Cello Section/pizzT', hi=54, takes=2),
+        orchestral('Strings/Violin Section/Pizz', takes=2)),
+            'oneshot', octave=0, quality=4.5, t_store=0.65, fade_out=0.15, loud_win=(0.0, 0.2), pitch_win=(0.03, 0.4),
+            attack='perceptual', pitch_method='decay', max_disagree=20, ext_up=14,
+            note='Two pizzicati per note. The estimate follows the early pitch glide as the string settles.'),
+    SetSpec('ubass', 'vsco', join(
+        orchestral('Strings/Solo Contrabass/Pizz', dynamics=(3, 1)),
+        orchestral('Strings/Cello Section/pizzT', lo=64, hi=67, match='RR1')), 'decay',
+            sr=24000, quality=4.5, octave=0, t_store=0.95, loop_len=0.17, loud_win=(0.0, 0.3), min_decay=2,
+            pitch_harmonics=1, pitch_method='hfit', pitch_hmin=2, pitch_hmax=6, pitch_win=(0.05, 0.6),
+            ext_down=9, ext_up=5, note='Double bass, finger pluck, with two cello pizzicati above B3.'),
+    SetSpec('cello', 'vsco', orchestral('Strings/Cello Section/susvib', dynamics=(1, 3), prefer={50: 3, 53: 3}), 'sustain', quality=4.5,
+            pre_ms=5, octave=0, slow_onset=True, max_attack=0.1, loop_min=0.45, loop_max=0.9, loop_len=0.55,
+            xfade=0.09, ext_up=9, note='The soft bow of the cello section'),
+    SetSpec('contrabass', 'vsco', orchestral('Strings/Solo Contrabass/SusNV', dynamics=(3, 2, 1)),
+            'sustain', sr=24000, quality=5, octave=0, pre_ms=8, slow_onset=True, max_attack=0.12,
+            loop_min=0.5, loop_max=1.0, loop_len=0.5, xfade=0.1, pitch_harmonics=1, ext_down=9, ext_up=7),
     # --- brass ---------------------------------------------------------------------------------
-    SetSpec('brass', 'sso', join(
-        sso_cands('Trumpets', r'trumpets-sus-([a-g]#?\d)\.wav', mix=marcato('Trumpets', 'trumpets', -2.0)),
-        sso_cands('Trombones', r'trombones-sus-([a-g]#?\d)\.wav', hi=51, mix=marcato('Trombones', 'trombones', -2.0))),
-            'sustain', quality=5, pre_ms=3, loop_min=0.35, loop_max=0.8, loop_len=0.4, xfade=0.08,
-            note='SSO trumpets/trombones: sustain + staccato premix (marcato)'),
-    SetSpec('horns', 'sso', sso_cands('Horns', r'horns-sus-mp-([a-g]#?\d)-PB-loop\.wav'), 'sustain', quality=5.5,
-            pre_ms=6, slow_onset=True, loop_min=0.45, loop_max=0.9, loop_len=0.45, xfade=0.1),
-    SetSpec('tuba', 'sso', sso_cands('Tuba', r'tuba-sus-([a-g]#?\d)\.wav', mix=marcato('Tuba', 'tuba', -1.0)),
-            'sustain', sr=24000, quality=5.5, pre_ms=3, loop_min=0.3, loop_max=0.7, loop_len=0.35, xfade=0.08,
-            pitch_harmonics=1, note='SSO tuba sustain + staccato premix'),
-    SetSpec('trumpet', 'sso', sso_cands('Trumpet', r'trumpet-([a-g]#?\d)\.wav'), 'sustain', quality=5,
-            pre_ms=3, loop_min=0.35, loop_max=0.8, loop_len=0.4, xfade=0.08),
-    SetSpec('trombone', 'sso', sso_cands('Tenor Trombone', r'tenor_trombone-([a-g]#?\d)\.wav'), 'sustain',
-            quality=5, pre_ms=3, loop_min=0.35, loop_max=0.8, loop_len=0.4, xfade=0.08),
-    SetSpec('horn', 'sso', sso_cands('Horn', r'horn-([a-g]#?\d)\.wav'), 'sustain', quality=5, pre_ms=4,
-            loop_min=0.35, loop_max=0.8, loop_len=0.4, xfade=0.08),
+    SetSpec('brass', 'vsco', join(
+        orchestral('Brass/Tenor Trombone/sus', lo=39, hi=52, dynamics=(3, 2, 1), accent='Brass/Tenor Trombone/stac'),
+        orchestral('Brass/Trumpet/sus', dynamics=(3, 1), accent='Brass/Trumpet/stac')),
+            'sustain', quality=4.5, octave=0, pre_ms=3, loop_min=0.35, loop_max=0.8, loop_len=0.4, xfade=0.08,
+            ext_up=9, ext_down=5, note='A second player accents the entrance on trumpet or trombone'),
+    SetSpec('horns', 'vsco', join(
+        orchestral('Brass/F Horn/sus', lo=39, dynamics=(1, 2), prefer={46: 2, 50: 2}),
+        orchestral('Brass/F Horn/mute', lo=68, hi=68, dynamics=(1,))), 'sustain', quality=4.5,
+            octave=0, pre_ms=6, slow_onset=True, loop_min=0.45, loop_max=0.9, loop_len=0.45, xfade=0.1),
+    SetSpec('tuba', 'vsco', orchestral('Brass/Tuba/sus', accent='Brass/Tuba/stac'),
+            'sustain', sr=24000, quality=5, octave=0, pre_ms=3, loop_min=0.3, loop_max=0.7, loop_len=0.35,
+            xfade=0.08, pitch_harmonics=1, ext_down=6, max_attack=0.065),
+    SetSpec('trumpet', 'vsco', orchestral('Brass/Trumpet/susvib'), 'sustain', quality=4.5,
+            octave=0, pre_ms=3, loop_min=0.35, loop_max=0.8, loop_len=0.45, xfade=0.08, ext_up=9, ext_down=6),
+    SetSpec('trombone', 'vsco', join(
+        orchestral('Brass/Tenor Trombone/sus', lo=39),
+        orchestral('Brass/OldTrombone/Sustain', lo=67, match='_v2_1')), 'sustain', quality=4.5,
+            octave=0, pre_ms=3, loop_min=0.35, loop_max=0.8, loop_len=0.4, xfade=0.08, ext_up=10),
+    SetSpec('horn', 'vsco', join(
+        orchestral('Brass/F Horn/sus', lo=39),
+        orchestral('Brass/F Horn/mute', lo=68, hi=68)), 'sustain', quality=4.5, pre_ms=4,
+            octave=0, max_attack=0.065, loop_min=0.35, loop_max=0.8, loop_len=0.4, xfade=0.08),
     # --- woodwinds -----------------------------------------------------------------------------
-    SetSpec('flute', 'sso', sso_cands('Flute', r'flute-([a-g]#?\d)\.wav'), 'sustain', quality=5, pre_ms=4,
-            max_attack=0.08, loop_min=0.35, loop_max=0.8, loop_len=0.45, xfade=0.09),
-    SetSpec('piccolo', 'sso', sso_cands('Piccolo', r'piccolo-([a-g]#?\d)\.wav'), 'sustain', quality=5,
-            pre_ms=3, loop_min=0.3, loop_max=0.7, loop_len=0.4, xfade=0.08),
-    SetSpec('clarinet', 'sso', sso_cands('Clarinet', r'clarinet-([a-g]#?\d)\.wav'), 'sustain', quality=5,
-            pre_ms=4, loop_min=0.35, loop_max=0.8, loop_len=0.4, xfade=0.08),
-    SetSpec('oboe', 'sso', sso_cands('Oboe', r'oboe-([a-g]#?\d)\.wav'), 'sustain', quality=5, pre_ms=4,
-            loop_min=0.35, loop_max=0.8, loop_len=0.4, xfade=0.08),
-    SetSpec('bassoon', 'sso', sso_cands('Bassoon', r'bassoon-([a-g]#?\d)\.wav'), 'sustain', sr=24000, quality=5.5,
-            pre_ms=4, loop_min=0.35, loop_max=0.8, loop_len=0.4, xfade=0.08, pitch_harmonics=1),
+    SetSpec('flute', 'vsco', orchestral('Woodwinds/Flute/susNV', dynamics=(3, 2, 1), prefer={60: 1}), 'sustain',
+            quality=4, pre_ms=4, octave=0, max_attack=0.08, loop_min=0.35, loop_max=0.8,
+            loop_len=0.45, xfade=0.09),
+    SetSpec('piccolo', 'vsco', orchestral('Woodwinds/Piccolo/Sus'), 'sustain', quality=4, pre_ms=3,
+            octave=0, loop_min=0.3, loop_max=0.7, loop_len=0.4, xfade=0.08, ext_up=8, ext_down=12),
+    SetSpec('clarinet', 'vsco', orchestral('Woodwinds/Clarinet/susLong', prefer={50: 1, 53: 3}), 'sustain', quality=4,
+            pre_ms=4, octave=0, loop_min=0.35, loop_max=0.8, loop_len=0.4, xfade=0.08),
+    SetSpec('oboe', 'vsco', orchestral('Woodwinds/Oboe/Sus', dynamics=(3, 1)), 'sustain', quality=4, pre_ms=4,
+            octave=0, loop_min=0.35, loop_max=0.8, loop_len=0.45, xfade=0.08),
+    SetSpec('bassoon', 'vsco', orchestral('Woodwinds/Bassoon/sus'), 'sustain', sr=24000, quality=5,
+            pre_ms=4, octave=0, loop_min=0.35, loop_max=0.8, loop_len=0.4, xfade=0.08, pitch_harmonics=1),
     # --- voices / organ ------------------------------------------------------------------------
-    SetSpec('choir', 'sso', sfz_cands('sso', f'{SSO}/Chorus - Performance/Mixed Chorus.sfz', every=2, use_volume=False),
-            'sustain', quality=5, pre_ms=10, slow_onset=True, loop_min=0.35, loop_max=0.9, loop_len=0.6, xfade=0.15,
-            octave=0, pitch_method='hsum', fade_in=0.15, max_pre=0.06, ext_up=5,
-            note='SSO mixed chorus "aah", every other semitone, attack offset as in the SFZ (the zones start '
-                 'mid-sound: the SFZ ampeg_attack is applied as a 0.15 s fade-in); pitch by harmonic sum '
-                 '(the SFZ tune values are off by up to 45 cents on the male chorus)'),
-    SetSpec('organ', 'sso', organ_cands, 'sustain', quality=5, pre_ms=3, octave=0, max_attack=0.12, loop_min=0.3, loop_max=0.7,
-            loop_len=0.3, xfade=0.05, note="SSO pipe organ: open diapason 8' + principal 4' + fifteenth 2'"),
+    SetSpec('choir', 'celeste', models('choir', range(43, 86, 3)), 'sustain', quality=4.5, pre_ms=10,
+            slow_onset=True, loop_min=0.35, loop_max=0.9, loop_len=0.65, xfade=0.15, octave=0,
+            pitch_method='hsum', max_pre=0.06, note='Seven independent voices sing the vowel A in unison'),
+    SetSpec('organ', 'vsco', organ, 'sustain', quality=4.5, pre_ms=3, octave=0, max_attack=0.12,
+            loop_min=0.3, loop_max=0.7, loop_len=0.3, xfade=0.05, note='Third manual, open registration'),
     # --- mallets / bells -----------------------------------------------------------------------
-    SetSpec('glock', 'sso', sso_cands('Percussion', r'glockenspiel-([a-g]#?\d)\.wav'), 'decay', partials=1, quality=5,
-            t_store=0.7, loop_len=0.08, loud_win=(0.0, 0.3), min_decay=1.5, pitch_harmonics=1),
-    SetSpec('xylophone', 'sso', sso_cands('Percussion', r'xylophone-([a-g]#?\d)\.wav'), 'oneshot', partials=1, quality=5,
-            t_store=0.45, fade_out=0.1, loud_win=(0.0, 0.15), pitch_harmonics=1),
-    SetSpec('vibes', 'sso', sso_cands('Vibraphone', r'vibraphone-([a-g]#?\d)\.flac'), 'decay', partials=1, quality=5,
-            t_store=1.1, loop_len=0.2, loud_win=(0.0, 0.4), min_decay=2, pitch_harmonics=1),
-    SetSpec('celesta', 'sso', join(sso_cands('Celeste', r'celeste-([a-g]#?\d)-hard\.flac', layer=1),
-                                   sso_cands('Celeste', r'celeste-([a-g]#?\d)-soft\.flac', layer=0, every=2)),
-            'decay', partials=1, quality=5, t_store=0.7, loop_len=0.1, loud_win=(0.0, 0.3), min_decay=3, pitch_harmonics=1),
-    SetSpec('chimes', 'sso', sso_cands('Percussion', r'chimes-([a-g]#?\d)\.wav', every=2), 'decay', partials=1, quality=5.5,
-            t_store=1.8, loop_len=0.3, loud_win=(0.0, 0.5), min_decay=2, pitch_harmonics=1, octave=12,
-            pitch_method='strike', ext_down=5,
-            note='SSO chimes (tubular bells), mapped by their strike tone: modes 4:5:6 of each bell are ~2:3:4 '
-                 '(measured); the strike tone, an octave below the 4th mode, is an octave above the file names '
-                 '("chimes-c4" strikes C5 -24 cents)'),
-    SetSpec('timpani', 'sso', sfz_cands('sso', f'{SSO}/Percussion/Timpani.sfz',
-                                        keep=lambda r: re.search(r'timpani-(f-lh|f-rh|p-lh)-', r.sample) is not None,
-                                        layer_of=lambda r: 1 if '-f-' in r.sample else 0,
-                                        rr_of=lambda r: 1 if '-rh-' in r.sample else 0, use_volume=False),
-            'decay', partials=1, quality=5.5, t_store=1.0, loop_len=0.25, loud_win=(0.0, 0.3), min_decay=4, pitch_harmonics=1,
-            octave=0, trust_above=-1,
-            note='SSO timpani: forte (2 round robins) + piano layers; pitch = SFZ keycenter + tune (inharmonic)'),
+    SetSpec('glock', 'vcsl', join(
+        orchestral(f'{VCSL_I}/Hand Chimes', match='sus_C4_'),
+        orchestral(f'{VCSL_I}/Glockenspiel', match='_medium_')), 'decay',
+            partials=1, quality=4, octave=0, t_store=0.8, loop_len=0.11, loud_win=(0.0, 0.3), min_decay=1.5,
+            pitch_harmonics=1, ext_down=5, note='Hand chime below the glockenspiel’s lowest bar'),
+    SetSpec('xylophone', 'vcsl', orchestral(f'{VCSL_I}/Xylophone/Medium Mallets', match='_ff_'),
+            'oneshot', partials=1, quality=4, octave=0, t_store=0.48, fade_out=0.1,
+            loud_win=(0.0, 0.15), pitch_harmonics=1),
+    SetSpec('vibes', 'vcsl', orchestral(f'{VCSL_I}/Vibraphone/Hard Mallets'), 'decay',
+            partials=1, quality=4, octave=0, t_store=1.15, loop_len=0.2, loud_win=(0.0, 0.4),
+            min_decay=2, pitch_harmonics=1, ext_down=10, ext_up=6),
+    SetSpec('celesta', 'celeste', models('celesta', range(60, 106, 6), range(60, 106, 3)),
+            'decay', partials=1, quality=4, octave=0, t_store=0.75, loop_len=0.1, loud_win=(0.0, 0.3),
+            min_decay=3, pitch_harmonics=1, note='Two weights of felt hammer, coupled steel bar and wood resonance'),
+    SetSpec('chimes', 'vcsl', orchestral(f'{VCSL_I}/Tubular Bells 1', match='_p', lo=64), 'decay',
+            partials=1, quality=4.5, t_store=1.8, loop_len=0.3, loud_win=(0.0, 0.5), min_decay=2, pitch_harmonics=1,
+            octave=0, pitch_method='strike', ext_up=25, ext_down=9,
+            note='Tubular bells, soft stroke. The fourth mode lies an octave above the strike tone.'),
+    SetSpec('timpani', 'vsco', timpani, 'decay', quality=5, t_store=1.05, loop_len=0.25, loud_win=(0.0, 0.3),
+            min_decay=4, pitch_harmonics=1, octave=0, trust_above=-1, ext_down=11,
+            note='Five kettles, one soft and two accented strokes on each. Tuned to the resonant drumhead mode.'),
     # --- unpitched percussion ------------------------------------------------------------------
     SetSpec('tamb', 'vcsl', fixed([
         vc(f'{VCSL_I}/Tambourine 1/Tamb1_Hit_v1_rr1_Mid.wav', rr=0), vc(f'{VCSL_I}/Tambourine 2/Tamb2_Hit_v1_rr1_Mid.wav', rr=1),
@@ -605,33 +620,25 @@ SETS: list[SetSpec] = [
             'oneshot', quality=5.5, t_store=1.4, fade_out=0.3, loud_win=(0.0, 0.4), octave=0, onset_db=-20, loud_max=True),
     SetSpec('cymbal', 'vcsl', fixed([
         vc(f'{VCSL_I}/Suspended Cymbal 1/susCymb1_hit_mp1.wav', 0, 0), vc(f'{VCSL_I}/Suspended Cymbal 1/susCymb1_hit_f1.wav', 1, 0),
-        Cand(path=f'{SSOS}/Percussion/cymbal_roll-a-f.wav', repo='sso', nominal=60, layer=0, rr=1, pitched=False,
+        Cand(path=f'{VCSL_I}/Suspended Cymbal 1/susCymb1_roll_ff2_nloop.wav', nominal=60, layer=0, rr=1, pitched=False,
              mode='sustain', offset=CYM_ROLL_ENTRY, loop_len=0.25, onset_db=-20, fade_in=0.03, swell_db=CYM_ROLL_SWELL,
-             level_db=CYM_ROLL_LEVEL, label='cymbal_roll-a-f.wav')]),
+             level_db=CYM_ROLL_LEVEL, label='susCymb1_roll_ff2_nloop.wav')]),
             'decay', sr=44100, channels=2, quality=5, t_store=1.5, loop_len=0.35, loud_win=(0.0, 0.5), min_decay=3, octave=0,
             # (the roll's loop window: from CYM_ROLL_HOLD on, the beat and fade-in about 39 ms into the zone)
             loud_max=True, loop_min=CYM_ROLL_HOLD - CYM_ROLL_ENTRY / 44100 - 0.039,
             loop_max=CYM_ROLL_HOLD - CYM_ROLL_ENTRY / 44100 + 0.001, xfade=0.06,
-            note='VCSL suspended cymbal hits (variant 0, 2 dynamics) + the SSO crescendo roll (variant 1, one take; '
-                 'VCSL\'s roll is dark: 4-8 kHz at -38 dB): entered 0.25 s into the recorded crescendo (30 dB under its '
-                 'peak) and evened out to grow from 18 dB under the peak into it over 1.53 s, keeping the recording\'s '
-                 'timbre (dark at the soft start, bright on the peak), then looped on the peak (the 0.4 s the player '
-                 'holds it before the cymbal rings out). A roll note is entered that much before the peak that it ends '
-                 'on it (a longer note grows at the slower rate its length gives, its last 0.2 s those of every roll): '
-                 'every roll is at its loudest on the '
-                 'downbeat it swells into. The held roll plays at the stereo loudness (K-weighted, both channels) of '
-                 'the VCSL roll it replaces. Stereo recordings (one take per articulation)'),
+            note='VCSL suspended cymbal, two strokes and a stereo crescendo sampled up to the peak'),
     SetSpec('bassdrum', 'vcsl', fixed([
         vc(f'{VCSL_M}/Bass Drum 2/bassdrum_hit_mf1.wav', 0, 0), vc(f'{VCSL_M}/Bass Drum 2/bassdrum_hit_f.wav', 1, 0),
         vc(f'{VCSL_M}/Bass Drum 2/bassdrum_hit_ff.wav', 2, 0),
         vc(f'{VCSL_M}/Bass Drum 2/bassdrum_roll_mf.wav', 0, 1, mode='sustain', loop_len=0.5, onset_db=-20)]),
             'decay', sr=24000, quality=5.5, t_store=1.2, loop_len=0.3, loud_win=(0.0, 0.4), min_decay=4, octave=0, loud_max=True,
             loop_min=0.8, loop_max=1.6, xfade=0.15, note='VCSL concert bass drum: hits + looped roll (variant 1)'),
-    SetSpec('tamtam', 'sso', fixed([
-        Cand(path=f'{SSOS}/Percussion/tamtam-a.wav', nominal=60, pitched=False, label='tamtam-a'),
-        Cand(path=f'{SSOS}/Percussion/tamtam-b.wav', nominal=60, rr=1, pitched=False, label='tamtam-b')]),
-            'decay', quality=5.5, t_store=1.8, loop_len=0.5, loud_win=(0.0, 0.8), min_decay=1.5, octave=0, onset_db=-20,
-            loud_max=True, note='SSO tam-tam; stereo at runtime: the two takes play left / right'),
+    SetSpec('tamtam', 'vsco', fixed([
+        vc(f'VSCO 1 Percussion/varMetal/Gong/gong_hit_{power}.wav', rr=i)
+        for i, power in enumerate(('f', 'ff'))]),
+            'decay', quality=4.5, t_store=1.8, loop_len=0.5, loud_win=(0.0, 0.8), min_decay=1.5, octave=0, onset_db=-20,
+            loud_max=True, note='Two gong strokes, panned left and right'),
     SetSpec('claves', 'vcsl', fixed([
         vc(f'{VCSL_I}/Claves/Claves{c}_Hit_v{v}_rr1_Mid.wav', layer=li, rr=c - 1) for c in (1, 2) for li, v in enumerate((1, 3))]),
             'oneshot', quality=5.5, t_store=0.25, fade_out=0.06, loud_win=(0.0, 0.06), octave=0),
@@ -643,10 +650,9 @@ SETS: list[SetSpec] = [
         vc(f'Aerophones/Edge-blown Aerophones/Train Whistle, Toy/Main_Train{n}-001.wav', rr=i)
         for i, n in enumerate(('Low_Short', 'Med_Short', 'Low_Double', 'Low_Fall'))]),
             'oneshot', quality=5.5, t_store=1.4, fade_out=0.25, loud_win=(0.0, 0.4), octave=0, onset_db=-20, loud_max=True),
-    SetSpec('orchhit', 'gleitz', gleitz_cands('orchestra_hit', ['C3', 'Gb3', 'C4', 'Gb4', 'C5', 'Gb5']), 'oneshot',
-            partials=1, quality=5, t_store=0.9, fade_out=0.25, loud_win=(0.0, 0.25), pitch_harmonics=1, octave=0,
-            attack='perceptual',
-            note='MusyngKite GM orchestra hit (CC BY-SA 3.0)'),
+    SetSpec('orchhit', 'celeste', models('orchhit', range(48, 79, 6)), 'oneshot', octave=0, partials=1,
+            quality=4, t_store=0.9, fade_out=0.25, loud_win=(0.0, 0.25), pitch_harmonics=1,
+            attack='perceptual', note='Synthesized octave fanfare with a short diffuse room'),
 ]
 
 
@@ -730,7 +736,7 @@ def process_zone(spec: SetSpec, src: Sources, c: Cand, octave_shift: float) -> Z
     x, sr0 = load_audio(path, mono=spec.channels == 1)
     if spec.channels == 2 and x.shape[0] == 1:
         x = np.vstack([x, x])
-    x = dc_block(x, sr0)  # DC / sub-audio offset (some SSO brass files carry -20 dB of DC)
+    x = dc_block(x, sr0)  # DC / sub-audio offset
     if c.gain_db:
         x = x * 10 ** (c.gain_db / 20)
     for mp, mg in c.mix:  # layered premix (e.g. marcato = sustain + staccato accent)
@@ -766,7 +772,7 @@ def process_zone(spec: SetSpec, src: Sources, c: Cand, octave_shift: float) -> Z
                                        rel_db=c.onset_db if c.onset_db is not None else spec.onset_db,
                                        perc_db=spec.perc_db, max_pre=spec.max_pre,
                                        sus_db=c.onset_db if c.onset_db is not None else spec.sus_db,
-                                       max_attack=spec.max_attack,
+                                       max_attack=c.max_attack or spec.max_attack,
                                        fade_in=c.fade_in if c.fade_in is not None else spec.fade_in, period=per0,
                                        hit_ramp=spec.hit_ramp)
     info.update(ainfo)
@@ -1379,71 +1385,18 @@ def write_manifest(sets: list[dict], partial: bool = False) -> None:
         f.write(current if partial else '\n'.join(lines))
 
 
-SPECIAL_LICENSES = [
-    # (repo, path substring, license, attribution)
-    ('sso', 'Samples/Horns/horns-sus', 'CC BY-SA 3.0',
-     'French horn section sustain samples by Mattias Westlund (www.mattiaswestlund.net), from Sonatina Symphonic Orchestra'),
-    ('sso', 'Samples/Celeste/', 'CC0 1.0',
-     'Celesta samples by stamperadam (freesound.org pack 6166), as included in Sonatina Symphonic Orchestra'),
-    ('sso', 'Samples/Organ/', 'CC Sampling Plus 1.0',
-     'Pipe organ samples: "St. Stephen\'s Anglican" (the St. Stephen\'s pipe organ) recorded by Nicholas Appleton, '
-     'as included (converted to FLAC, sampled in minor thirds, denoised) in Sonatina Symphonic Orchestra'),
-    ('sso', 'Samples/Percussion/cymbal_roll', 'CC Sampling Plus 1.0',
-     'Suspended-cymbal crescendo roll from Sonatina Symphonic Orchestra, whose README names "davidjwoll cymbal rolls" '
-     '(freesound.org pack 5577) among its sources'),
-]
-
-# the SSO README's own statement on where its samples came from (quoted in the credits, verbatim)
-SSO_PROVENANCE = [
-    'SSO was created from the following free/CC-licensed/public domain instrument samples: '
-    '[The University of Iowa MIS](http://theremin.music.uiowa.edu/MIS.html), [MSLP](http://www.mediafire.com/?zqff4hkyeec22), '
-    '[Philharmonia samples](http://www.philharmonia.co.uk/thesoundexchange/make_music/samples/library/), '
-    '[OLPC project](http://wiki.laptop.org/go/Free_sound_samples), '
-    '[The Complete K2000](http://www.sweetwater.com/k2000/sounds.html), '
-    '[ldk1609 violin](http://www.freesound.org/usersViewSingle.php?id=692375), '
-    '[stamperadam Kelon Xylophone](http://www.freesound.org/packsViewSingle.php?id=6168), '
-    '[Corsica_S Cello Pizzicato](http://www.freesound.org/packsViewSingle.php?id=2680), '
-    '[davidjwoll cymbal rolls](http://www.freesound.org/packsViewSingle.php?id=5577), '
-    '[Satoration Castanets](http://www.freesound.org/samplesViewSingle.php?id=57299), '
-    "Thores Triangle, Mystified timpani, Eddie's English Horn and a variety of classic soundfonts by Campbell Barton, "
-    '[Nando Florestan](http://oui.com.br/n/download.php?list.2), and [Ethan Winer](http://www.ethanwiner.com/ewsf2.html).',
-    '',
-    'In the case of a few very old soundfonts I have no idea who the original authors were or what licensing might apply. '
-    'But as these files have been modified by different people and included in countless GM banks and other soundfont '
-    "compilations over the last decade, I'm assuming that they are to be considered public domain or at least free to use "
-    'for sampling projects.',
-    '',
-    'I have done my very best to avoid samples of questionable legality, but as it is impossible for me to know the exact '
-    'origin of everything (i.e. I have no way of knowing if a soundfont labeled as "public domain" isn\'t actually sampled '
-    'from a proprietary source), I would appreciate if you let me know if you find anything fishy.',
-]
-
-# midi-js-soundfonts holds two fonts under different licenses: a set is labelled by the fonts its files come from
-GLEITZ_FONTS = {'MusyngKite': 'CC BY-SA 3.0 (MusyngKite)', 'FluidR3_GM': 'CC BY 3.0 (FluidR3_GM)'}
-
-
-def repo_license(repo: str, paths: list[str]) -> str:
-    """The license of the files `paths` of `repo` (the repository's own label; SPECIAL_LICENSES apply on top)."""
-    if repo == 'gleitz' and paths:
-        return ' / '.join(sorted({GLEITZ_FONTS[p.split('/')[0]] for p in paths}))
-    return REPOS[repo][1]
-
 SOURCE_NOTES = {
+    'celeste': 'Generated with [celeste.py](../../scripts/audio/celeste.py). Modal celesta, formant choir and tutti.',
+    'vsco': 'https://github.com/sgossner/VSCO-2-CE — Versilian Studios Chamber Orchestra 2 Community Edition, CC0 1.0.',
     'accordion': 'https://github.com/freepats/button-accordion-hn — Hohner button accordion recorded by Jeff Stauffer (2023), '
                  'sent to FreePats via Piotr Barz; bank by michael02022. freepats.zenvoid.org',
     'mandolin': 'Generated with [mandolino.py](../../scripts/audio/mandolino.py). Each pitch has two dynamics '
                 'and separate up- and downstrokes, also used in the reward sounds.',
     'meta': 'https://github.com/facebookincubator/Meta-open-sound — Meta Piano, Meta Nylon Guitar, Meta Steel Guitar '
             '(Meta Creative Audio team), CC0 1.0. Source files are the repository\'s OGG previews.',
-    'sso': 'https://github.com/peastman/sso — Sonatina Symphonic Orchestra by Mattias Westlund (2011), developed further '
-           'by Peter Eastman and contributors. CC Sampling Plus 1.0 (https://creativecommons.org/licenses/sampling+/1.0/). '
-           'SSO itself was built from the University of Iowa MIS, MSLP, Philharmonia, OLPC, K2000, freesound.org and other '
-           'free sources listed in its README.',
     'vcsl': 'https://github.com/sgossner/VCSL — Versilian Community Sample Library by Versilian Studios LLC (Sam Gossner), CC0 1.0.',
     'worldperc': 'https://github.com/freepats/world-percussion — FreePats World Percussion (recordings by Xavimart, '
                  'Gonzalo and Roberto, 2019), CC0 1.0.',
-    'gleitz': 'https://github.com/gleitz/midi-js-soundfonts — pre-rendered "Musyng Kite" General MIDI soundfont, '
-              'CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/); only its MusyngKite font is used.',
 }
 
 
@@ -1451,10 +1404,10 @@ REPO_URL = {
     'accordion': 'https://github.com/freepats/button-accordion-hn',
     'mandolin': 'scripts/audio/mandolino.py',
     'meta': 'https://github.com/facebookincubator/Meta-open-sound',
-    'sso': 'https://github.com/peastman/sso',
+    'vsco': 'https://github.com/sgossner/VSCO-2-CE',
+    'celeste': 'scripts/audio/celeste.py',
     'vcsl': 'https://github.com/sgossner/VCSL',
     'worldperc': 'https://github.com/freepats/world-percussion',
-    'gleitz': 'https://github.com/gleitz/midi-js-soundfonts',
 }
 
 
@@ -1462,7 +1415,7 @@ def set_users() -> dict[str, list[str]]:
     """set name -> instrument ids, read from SAMPLED_SPECS in src/audio/sampled.ts"""
     out: dict[str, list[str]] = {}
     try:
-        with open(os.path.join(ROOT, 'src', 'audio', 'sampled.ts')) as f:
+        with open(os.path.join(ROOT, 'src', 'audio', 'sampled.ts'), encoding='utf-8') as f:
             for m in re.finditer(r"S\('([A-Za-z]+)', '([a-z]+)'", f.read()):
                 out.setdefault(m.group(2), []).append(m.group(1))
     except OSError:
@@ -1483,16 +1436,11 @@ def write_credits(sets: list[dict]) -> None:
          '- Accordion: "Button Accordion HN" — FreePats project (Hohner accordion recorded by Jeff Stauffer; bank by michael02022), CC0 1.0.',
          '- Mandolin. Original Kitchen Fight model of paired steel strings, pick and resonant body.',
          '- Piano, nylon guitar, steel guitar: "Meta Open Sound" by Meta (Creative Audio team), CC0 1.0.',
-         '- Orchestra (strings, brass, woodwinds, chorus, organ, harp, mallets, timpani, tam-tam, suspended-cymbal roll):',
-         '  "Sonatina Symphonic Orchestra" by Mattias Westlund and Peter Eastman, CC Sampling Plus 1.0; horn section sustains by',
-         '  Mattias Westlund, CC BY-SA 3.0; celesta by stamperadam (freesound.org), CC0 1.0; pipe organ: "St. Stephen\'s',
-         '  Anglican" recorded by Nicholas Appleton, CC Sampling Plus 1.0; the cymbal roll is from SSO, whose README lists',
-         '  "davidjwoll cymbal rolls" (freesound.org) among its sources, CC Sampling Plus 1.0.',
-         '- Harpsichord, percussion (tambourine, snare, clash cymbals, suspended-cymbal strokes, bass drums, triangle, shaker,',
-         '  brake drum, anvil, slapstick, woodblock, vibraslap, flexatone, claves, ratchet, toy whistle): "Versilian Community',
-         '  Sample Library" by Versilian Studios, CC0 1.0.',
+         '- Strings, brass, winds, organ, harp, timpani and gong. Versilian Studios Chamber Orchestra 2 Community Edition,',
+         '  by Versilian Studios / Sam Gossner, CC0 1.0.',
+         '- Harpsichord, mallets, tubular bells and percussion. Versilian Community Sample Library by Versilian Studios, CC0 1.0.',
+         '- Choir, celesta and octave tutti. Original models by Kitchen Fight.',
          '- Castanets: "World Percussion" — FreePats project, CC0 1.0.',
-         '- Orchestra hit: "Musyng Kite" soundfont via midi-js-soundfonts (Benjamin Gleitzman), CC BY-SA 3.0.',
          '', '## Sources', '']
     # every repository a set reads from (its own and, for mixed sets, Cand.repo), with the files it reads
     used: dict[str, set[str]] = {}
@@ -1501,18 +1449,8 @@ def write_credits(sets: list[dict]) -> None:
         for r, ps in s.get('other_sources', {}).items():
             used.setdefault(r, set()).update(ps)
     for repo in sorted(used):
-        lic = repo_license(repo, sorted(used[repo]))
+        lic = REPOS[repo][1]
         L.append(f'- **{repo}** ({lic}): {SOURCE_NOTES.get(repo, REPOS[repo][2])}')
-    sso_sets = [s['name'] for s in sets if s['repo'] == 'sso' or 'sso' in s.get('other_sources', {})]
-    L += ['', '## Residual provenance notes', '',
-          '- Sonatina Symphonic Orchestra (the sets ' + ', '.join(f'`{n}`' for n in sso_sets) + ') was assembled from other',
-          '  free libraries and soundfonts. Its README quotes Mattias Westlund\'s statement on the sources and licensing',
-          '  of the samples (verbatim):', '']
-    L += [('  > ' + p) if p else '  >' for p in SSO_PROVENANCE]
-    L += ['',
-          '  The SSO-derived files are used under CC Sampling Plus 1.0 (horn section sustains CC BY-SA 3.0, celesta CC0 1.0)',
-          '  as SSO distributes them; the caveat above is the one residual provenance risk SSO itself names.',
-          '- The mandolin is generated from code, with no external recordings.']
     # arranger reference: playable range per instrument id
     L += ['', '## Instrument reference (for arrangers)', '',
           'Sounding pitch, MIDI (C4 = 60). "zones" = the recorded range; notes up to the "playable" edges are pitch-shifted',
@@ -1561,17 +1499,13 @@ def write_credits(sets: list[dict]) -> None:
           '  `accordionDry` / `accChord` play its lower reed alone (set `accdry`: the recorded attack, then the higher',
           '  reed removed from the loop spectrum), mono, with their own tone (low-pass, high-pass) — no musette beating.',
           '- Stereo: mono recordings of ensembles and cymbals (`strings`, `strStab`, `choir`, `choirO`, `accordion`,',
-          '  `brass`, `brassSoft`, `organ`, `crash`, `tamtam`) play a second take or the neighbouring recording on the',
-          '  right channel; `cymbal` is a stereo recording.',
+          '  `brass`, `brassSoft`, `crash`, `tamtam`) play a second take or the neighbouring recording on the',
+          '  right channel. High strings and rounded vowels use a unison with a 1.1 Hz beat to preserve',
+          '  the attack on a mono speaker. `cymbal` is a stereo recording.',
           '- Variants keep the synth meaning: `timpani` variant 1 is the soft stroke (-4.5 dB); `tamb` accents (4, 5)',
           '  are +2 dB, shakes (2, 3) -3.5 dB; `cymbal` / `bassDrum` variant 1 is the roll at any velocity.',
-          '- `cymbal` variant 1 is a crescendo roll (SSO): a note grows evenly and reaches the roll\'s peak as it ends —',
-          '  about 12 dB/s, so a 0.36 s note grows 4 dB and a note of 1.53 s or longer 18 dB (a longer one more slowly,',
-          '  its last 0.2 s those of every roll); its soft start is dark, its end bright (centroid about 4 kHz). The',
-          '  cymbal\'s gate is the written length, so every roll is at its loudest on the downbeat it swells into and its',
-          '  0.6 s release starts there; a roll\'s velocity sets that crest. The held roll plays at the stereo loudness of',
-          '  the earlier (VCSL) roll (K-weighted, both channels); on a mono downmix it is 1.3 dB softer than that roll (its',
-          '  two channels are less alike: L/R correlation 0.35, the VCSL roll\'s 0.9).',
+          '- The suspended cymbal roll follows the recorded change in tone. The engine lines up its crest with',
+          '  the end of the written note, then lets it ring out for 0.6 seconds.',
           '- Notes written without a variant cycle the takes only, never an articulation: `bassDrum` / `cymbal` / `ratchet`',
           '  / `toyWhistle` stay on variant 0, `timpani` alternates its two takes at the same level (variant 2 = the',
           '  second take at full level), `tamb` and `flexatone` alternate their two plain takes; ask for a roll, a shake or',
@@ -1579,9 +1513,7 @@ def write_credits(sets: list[dict]) -> None:
           '- `strStab`: two takes sound together (stereo width), so the beat is on the onset of their sum; short notes',
           '  (a gate shorter than the attack takes to peak) start on their own onset.',
           '- `steelGuitar` has one velocity layer (Meta Vel02; the 5 MB budget leaves no room for Vel01 / Vel03).',
-          '', 'Share-alike: the files derived from CC BY-SA 3.0 sources (`horns`, `orchhit`) are themselves CC BY-SA 3.0;',
-          'the files derived from Sonatina Symphonic Orchestra are under CC Sampling Plus 1.0.', '',
-          '## Sample sets (file → instruments → exact source files)', '']
+          '', '## Sample sets (file → instruments → exact source files)', '']
     for s in sets:
         ids = ', '.join(f'`{i}`' for i in users.get(s['name'], [])) or '—'
         L.append(f"### `{s['file']}` — {len(s['zones'])} zones, {s['seconds']:.1f} s, {s['bytes'] / 1024:.0f} KB")
@@ -1589,13 +1521,7 @@ def write_credits(sets: list[dict]) -> None:
         # the set's own repository, then any other one its zones come from (Cand.repo)
         by_repo = [(s['repo'], s['sources'])] + sorted(s.get('other_sources', {}).items())
         for repo, paths in by_repo:
-            lic = repo_license(repo, paths)
-            special = [(lc, at) for (r, sub, lc, at) in SPECIAL_LICENSES if r == repo and any(sub in p for p in paths)]
-            if special:
-                lic = ' / '.join(sorted({lc for lc, _ in special}))
-            L.append(f'- source: {REPO_URL.get(repo, repo)}, license: {lic}')
-            for lc, at in special:
-                L.append(f'  - {at} ({lc})')
+            L.append(f'- source: {REPO_URL.get(repo, repo)}, license: {REPOS[repo][1]}')
         if s.get('note'):
             L.append(f"- {s['note']}")
         if len(by_repo) == 1:
@@ -1697,7 +1623,7 @@ def main() -> None:
     with open(state_path, 'w') as f:
         json.dump(out, f)
     if failed:
-        print('FAILED SETS:', ', '.join(failed))
+        raise SystemExit('Failed sets: ' + ', '.join(failed))
     # source lists for the credits (older build states may lack them: recompute from the specs)
     by_name = {sp.name: sp for sp in SETS}
     for o in out:

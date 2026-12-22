@@ -1,7 +1,7 @@
 /**
- * Build the three volumes of the soundtrack from the game scores. Uses the same samples,
+ * Build the five volumes of the soundtrack from the game scores. Uses the same samples,
  * mixer, seam trim, dither and fade as Save WAV in Il giradischi.
- * npm run soundtrack -- [destination] [--all | --rivals | --classics] [--sleeve-only]
+ * npm run soundtrack -- [destination] [--all | --recipes | --rivals | --classics | --caffe | --bis] [--sleeve-only]
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -12,13 +12,16 @@ import { installSamples, loadAudio, ROOT } from './lib/bundle.mjs';
 
 const args = process.argv.slice(2);
 const sleeveOnly = args.includes('--sleeve-only');
+// Keep the original album sequence and track numbers when adding the two new records.
+const caffe = new Set('caprese gricia saltimbocca lasagne norma risotto affogato granita zabaione baci'.split(' '));
+const bis = new Set('b_cipolla b_avocado b_glassa b_bacon b_pollo b_zucchina b_bocconcino b_ricotta_fresca b_polpetta b_piselli b_funghi b_curcuma b_nocciola b_limoncello b_albume b_spalma'.split(' '));
 const volumes = [
   {
     key: 'recipes',
     title: 'La musica in cucina',
     subtitle: 'Original Game Soundtrack',
     count: 15,
-    select: (p) => p.dish || p.id === 'tavola',
+    select: (p) => (p.dish && !caffe.has(p.dish)) || p.id === 'tavola',
     closer: 'tavola',
     cover: '../../src/artwork/maestro.webp',
     byline: '15 original instrumentals · Kitchen Fight! · 2026',
@@ -30,7 +33,7 @@ const volumes = [
     title: 'I rivali',
     subtitle: 'I rivali',
     count: 19,
-    select: (p) => p.rival,
+    select: (p) => p.rival && !bis.has(p.rival),
     closer: 'finalboss',
     cover: './rivali.webp',
     byline: '17 original themes and two arrangements · Kitchen Fight! · 2026',
@@ -49,6 +52,28 @@ const volumes = [
     footer: 'Overture, interludes and curtain calls',
     notes:
       'The title, menus, four kitchens and two curtain calls. The other two classical arrangements, for the first and last rivals, are on I rivali.',
+  },
+  {
+    key: 'caffe',
+    title: 'Al caffè con Nonna',
+    subtitle: 'Al caffè con Nonna',
+    count: 10,
+    select: (p) => caffe.has(p.dish),
+    cover: './caffe.webp',
+    byline: 'Ten original pieces · Kitchen Fight! · 2026',
+    footer: 'Six kitchens and four little desserts',
+    notes: 'From a terrace in Capri to a tram in Milan. The last four tracks accompany espresso, lemon ice, Marsala custard and two little almond biscuits.',
+  },
+  {
+    key: 'bis',
+    title: 'Un altro bis!',
+    subtitle: 'Un altro bis!',
+    count: 16,
+    select: (p) => bis.has(p.rival),
+    cover: './bis.webp',
+    byline: 'Sixteen original battle themes · Kitchen Fight! · 2026',
+    footer: 'From the onion diva to the duke',
+    notes: 'Donna Cipolla takes the stage. Listen for the pods in three-part harmony, a meatball rolling down the bass strings and a pirate jig on the way to Sicily.',
   },
 ];
 const all = args.includes('--all');

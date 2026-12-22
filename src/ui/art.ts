@@ -1,6 +1,32 @@
 import { h } from './dom';
+import { CONTENDERS } from '../game/bosses/cast';
 import type { PieceCredit } from '../audio/musiccredits';
 import supper from '../artwork/tavola.webp';
+import sheet from '../artwork/miniature.json';
+
+/**
+ * Hundreds of menu thumbnails, without canvas readback on the first click.
+ * The full-size art and animated frames are still drawn by the game. Run
+ * npm run miniatures after editing a sprite used here.
+ */
+export function miniature(sprite: string, title = '', cls = '') {
+  const { w, h: height, unit, cols, top, dishes, icons } = sheet;
+  const plate = sprite.startsWith('dish.');
+  const index = (plate ? dishes : icons).indexOf(sprite);
+  const columns = plate ? cols / 2 : cols;
+  const width = plate ? unit * 2 : unit;
+  const row = plate ? unit * 4 / 3 : unit;
+  const x = (index % columns) * width;
+  const y = Math.floor(index / columns) * row + (plate ? top : 0);
+  return h('span', {
+    class: 'miniature ' + cls, role: title ? 'img' : null,
+    title: title || null, 'aria-label': title || null, 'aria-hidden': title ? null : 'true',
+    style: {
+      backgroundSize: (100 * w / width) + '% ' + (100 * height / row) + '%',
+      backgroundPosition: (100 * x / (w - width)) + '% ' + (100 * y / (height - row)) + '%',
+    },
+  });
+}
 
 /** In-menu paintings are atlases. Crop inside each cell to keep neighbouring paint
  * out of the picture at fractional CSS zoom and on high density displays. */
@@ -17,9 +43,13 @@ function panel(sheet: string, index: number, cols: number, rows: number, label: 
 const courses: Record<string, string[]> = {
   primi: ['pomodoro', 'carbonara', 'alfredo', 'amatriciana', 'cacioepepe', 'ragu'],
   secondi: ['margherita', 'marinara', 'diavola', 'pesto', 'vongole', 'foodcourt'],
+  piazze: ['caprese', 'gricia', 'saltimbocca', 'lasagne', 'norma', 'risotto'],
+  mignon: ['affogato', 'granita', 'zabaione', 'baci'],
   dolci: ['cannoli', 'panettone', 'tiramisu', 'ricettario'],
 };
 export function dishPainting(id: string, name: string) {
+  if (id === 'foodcourt') return panel('plate rivali-quarto', 7, 3, 3, name);
+  if (id === 'pasticceria') return panel('plate rivali-quarto', 8, 3, 3, name);
   for (const [sheet, ids] of Object.entries(courses)) {
     const i = ids.indexOf(id);
     if (i !== -1) return panel('plate ' + sheet, i, 2, ids.length / 2, name);
@@ -41,6 +71,8 @@ const rivals = [
 export function rivalPainting(id: string, name: string, conducting = false) {
   if (id === 'b_ananas') return panel('canzoni', 6, 3, 3, name);
   if (id === 'b_ketchup' && !conducting) return panel('canzoni', 5, 3, 3, name);
+  const newcomer = CONTENDERS.findIndex(c => 'b_' + c.ingredient === id);
+  if (newcomer >= 0) return panel(newcomer < 9 ? 'rivali-terzo' : 'rivali-quarto', newcomer % 9, 3, 3, name);
   const cell = rivals.indexOf(id);
   if (cell < 0) return panel('canzoni', 5, 3, 3, name);
   return panel(cell < 9 ? 'rivali-primo' : 'rivali-secondo', cell % 9, 3, 3, name);
@@ -64,6 +96,7 @@ export function portrait(id: string, name: string) {
 
 // One warm-ink icon set for all platforms. Paths are authored on a 24-unit grid.
 const paths = {
+  dessert: 'M3 11h18c-.3 4-4.1 7-9 7s-8.7-3-9-7zM12 18v3M7 21h10M5 10a4 4 0 1 1 8 0M12 8a3.75 3.75 0 0 1 7 2M8 5a2 2 0 1 1 4-2l3-2',
   play: 'M6 4 Q6 2 8 3 L21 11 Q22.5 12 21 13 L8 21 Q6 22 6 20 Z',
   gear: 'M9.8 2h4.4l.5 2.8 1.8 1.1 2.8-.9 2.2 3.8-2.1 2v2.4l2.1 2-2.2 3.8-2.8-.9-1.8 1.1-.5 2.8H9.8l-.5-2.8-1.8-1.1-2.8.9-2.2-3.8 2.1-2v-2.4l-2.1-2L4.7 5l2.8.9 1.8-1.1z M15.4 12a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 1 1 6.8 0',
   info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M10.5 11H12v6m-2 0h4m-2-10v.5',

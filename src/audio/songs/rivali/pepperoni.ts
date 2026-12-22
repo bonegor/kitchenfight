@@ -56,7 +56,7 @@ export const pepperoni: SongDef = {
   stepsPerBeat: 3,
   barSteps: 9,
   scale: 'F minor',
-  gainDb: -2.42,
+  gainDb: -2.22,
   humanize: 0.0037,
   reverb: chamber,
   channels: ensemble({

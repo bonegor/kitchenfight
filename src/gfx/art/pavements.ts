@@ -4,6 +4,7 @@
  * sprite once. Borders and motifs use world coordinates, even left of zero.
  */
 import { defineSprite } from '../sprites';
+import { etch, oval, paint, pose, tile } from './maiolica';
 import { type Ctx, circlePath, ellipsePath, line, mix, rgba, rng, roundRectPath } from '../painter';
 import { grain, lgrad, mod } from './env_common';
 
@@ -699,7 +700,253 @@ const cafe: TilePainter = (c, tx, ty, r) => {
   c.restore();
 };
 
+/** Ten regional floors. Every long line is drawn in the coordinate
+ * system of the 768-unit repeat, so the joins survive a camera pan. */
+function field(c: Ctx, r: Brush, grout: string, a: string, b: string, pitch = 64, width = pitch, offset = false) {
+  c.fillStyle = grout;
+  c.fillRect(0,0,TS,TS);
+  for(let j=0;j<TS/pitch;j++) for(let i=0;i<TS/width;i++) {
+    const x = i*width - (offset && j%2 ? width/2 : 0);
+    const value = x<0 ? rng(j*733) : r;
+    const tint = mix(a,b,value());
+    const seed = Math.floor(value()*1e6);
+    stone(c,rng(seed),x,j*pitch,width,pitch,tint,2.4);
+    if (x<0) stone(c,rng(seed),x+TS,j*pitch,width,pitch,tint,2.4);
+  }
+}
+
+function ornament(c: Ctx, x: number, y: number, size: number, tint: string, rim: string, n: number, angle=0) {
+  pose(c,x,y,angle,()=>{
+    for(let i=0;i<n;i++) {
+      pose(c,0,0,i*Math.PI*2/n,()=>{
+        paint(c,'M0 -3C-3 -8 -9 -12 0 -21C7 -17 7 -10 0 -3Z',tint,.94,rim);
+        etch(c,'M0 -6V-14',1.18,rim);
+        oval(c,0,-24,1.52,1.52,rim);
+      });
+    }
+    oval(c,0,0,4.5,4.5,rim,1.1,0,tint);
+  },size);
+}
+
+const capri: TilePainter = (c,tx,ty,r)=>{
+  field(c,r,'#848b82','#d2d3b8','#b9cac5');
+  pose(c,384-TS*tx,384-TS*ty,0,()=>{
+    c.globalAlpha=.42;
+    for(let i=-5;i<=5;i+=2) for(let j=-5;j<=5;j+=2) {
+      const x=i*64,y=j*64;
+      if(Math.hypot(x,y)<190) continue;
+      pose(c,x,y,Math.PI*.25,()=>{
+        tile(c,-16,-16,32,32,2,'#638594',2,'#f8ead5');
+        tile(c,-10,-10,20,20,2,'#98aeac',1.5,'#465e77');
+      });
+      ornament(c,x,y,.59,'#365784','#fdfbd9',4);
+    }
+    for(let i=0;i<32;i++) {
+      pose(c,0,0,i*Math.PI/16,()=>{
+        paint(c,'M-23 -185Q-5 -161 12 -175Q-2 -144 -23 -149Z','#648b9e',1.55,'#fff4d4');
+        oval(c,-5,-163,4.8,4.8,'#faf1cb');
+      });
+    }
+    medallion(c,0,0,148,'#567692','#fff9de');
+    ornament(c,0,0,1.7,'#ebbd51','#fffcdc',8);
+  });
+};
+
+const osteria: TilePainter = (c,tx,ty,r)=>{
+  field(c,r,'#714532','#b57b56','#cc9467',32,64,true);
+  pose(c,384-TS*tx,384-TS*ty,0,()=>{
+    c.globalAlpha=.55;
+    for(let i=0;i<4;i++) {
+      c.rotate(Math.PI/2);
+      for(let j=-6;j<=5;j++) {
+        const x=64*j;
+        stone(c,r,x,-320,64,32,'#d9b786',2);
+        pose(c,x+32,-304,0,()=>{
+          paint(c,'M-31 0L-15 -13L0 0L15 -13L31 0L15 13L0 0L-15 13Z','#784535',1.3,'#fee6ba');
+          oval(c,0,0,5,5,'#dfc792',1.5,0,'#583227');
+        });
+      }
+      etch(c, 'M-287 -284H287M-325 -325H325',3,'#6d4031');
+    }
+    // A woven rosette at the central crossing.
+    ornament(c,0,0,3.8,'#965438','#e3ae7b',12,.25);
+    oval(c,0,0,106,106,'#00000000',2.8,0,'#e3ae7b');
+  });
+};
+
+const pantheon: TilePainter = (c,tx,ty,r)=>{
+  field(c,r,'#827660','#e0bf98','#b4ac8d',128);
+  pose(c,384-TS*tx,384-TS*ty,0,()=>{
+    c.globalAlpha=.52;
+    for(let j=-3;j<3;j++) for(let i=-3;i<3;i++) {
+      const x=i*128+64,y=j*128+64;
+      if(Math.hypot(x,y)<210) continue;
+      pose(c,x,y,Math.PI*.25,()=>{
+        tile(c,-38,-38,76,76,2,'#7f9078',2,'#826f57');
+        tile(c,-32,-32,64,64,2,'#c9bb90',2,'#fff1c8');
+        tile(c,-22,-22,44,44,2,'#95806a',2,'#938459');
+      });
+    }
+    for(let i=0;i<24;i++) {
+      pose(c,0,0,i*Math.PI/12,()=>{
+        paint(c,'M-28 -220H28L20 -164H-20Z', i%2 ? '#6d7762' : '#bf7257',1.6,'#ffe9c3');
+        paint(c,'M-12 -193L0 -211L12 -193L0 -174Z','#e5d6ad',1.3,'#71493b');
+      });
+    }
+    for(const rad of [226,159,153,98]) oval(c,0,0,rad,rad,'#00000000',4,0,'#8e664a');
+    medallion(c,0,0,102,'#995b46','#eee1bb');
+  });
+};
+
+const portico: TilePainter = (c,tx,ty,r)=>{
+  field(c,r,'#8b4e39','#b97853','#bb905d',128);
+  for(let i=0;i<4;i++) for(let j=0;j<4;j++) {
+    const vertical = (i+j)%2;
+    pose(c,i*64+32,j*64+32,vertical*Math.PI*.5,()=>{
+      for(let p=0;p<3;p++) {
+        const y=-32+p*64/3;
+        stone(c,r,-32,y,64,64/3,mix('#b5794e','#d7a367',r()),1,.84);
+        grain(c,-31,y+1,62,18,'#693220',Math.floor(r()*9743),0,1.4,.31);
+      }
+    });
+  }
+  pose(c,384-TS*tx,384-TS*ty,0,()=>{
+    c.globalAlpha=.4;
+    for(let i=0;i<4;i++) {
+      c.rotate(Math.PI/2);
+      etch(c,'M-256 -256H256M-245 -245H245M-237 -237H237',5.2,'#613c31');
+      etch(c,'M-250 -250H250',3,'#ffc98d');
+      ornament(c,-246,-246,1.72,'#663924','#ffce92',6);
+    }
+  });
+};
+
+// Grey lava stone inset with pale limestone, like Etna's coastal towns.
+const lava: TilePainter = (c,tx,ty,r)=>{
+  field(c,r,'#594756','#716774','#96858a',64,128,true);
+  pose(c,384-TS*tx,384-TS*ty,0,()=>{
+    c.globalAlpha=.44;
+    for(let i=-2;i<=2;i++) for(let j=-2;j<=2;j++) {
+      const x=i*192,y=j*192;
+      if((i+j)%2===0) {
+        ornament(c,x,y,2.5,'#d2bda6','#593b4c',8,Math.PI/8);
+        oval(c,x,y,66,66,'#00000000',3.3,0,'#d5b9a2');
+      }
+    }
+    for(let i=0;i<4;i++) {
+      c.rotate(Math.PI/2);
+      for(let d=-384;d<=384;d+=192) {
+        etch(c,`M${d} -384l768 768`,1.5,'#dab8a9');
+      }
+    }
+  });
+};
+
+const galleria: TilePainter = (c,tx,ty,r)=>{
+  field(c,r,'#967849','#dbb86f','#bd9863',64);
+  pose(c,384-TS*tx,384-TS*ty,0,()=>{
+    c.globalAlpha=.51;
+    for (let i=0;i<8;i++) {
+      c.rotate(Math.PI/4);
+      paint(c,'M-112 -272H112L87 -210H-87Z',i%2?'#a56b3c':'#976443',3,'#ffe29a');
+      paint(c,'M-83 -201H83L60 -141H-60Z','#cda162',1.7,'#80532d');
+      for(const x of [-66,0,66]) {
+        pose(c,x,-244,Math.PI*.25,()=>{
+          tile(c,-16,-16,32,32,1,'#da9e43',1.6,'#fff3c9');
+          tile(c,-9,-9,18,18,1,'#895135',1.8,'#fad88a');
+        });
+      }
+      etch(c,'M-79 -190L-47 -155L-11 -190L18 -155L51 -190L68 -170',3,'#fbe1a6');
+    }
+    medallion(c,0,0,117,'#966740','#ffe191');
+    for(let i=-5;i<=5;i+=2) for(let j=-5;j<=5;j+=2)
+      if(Math.hypot(i,j)>5) ornament(c,i*64,j*64,.97,'#815e49','#ffe295',4);
+  });
+};
+
+const espresso: TilePainter = (c,tx,ty,r)=>{
+  field(c,r,'#704332','#a66c55','#c28a69',128);
+  pose(c,384-TS*tx,384-TS*ty,0,()=>{
+    c.globalAlpha=.4;
+    for(let i=0;i<13;i++) for(let j=0;j<7;j++) {
+      const x=j*128-384+(i%2)*64, y=i*64-384;
+      pose(c,x,y,0,()=>{
+        for(const z of [63,54]) {
+          etch(c,`M${-z} 0A${z} ${z} 0 0 1 ${z} 0`,z===63?4:2,z===63?'#5c3229':'#f6c889');
+        }
+        pose(c,0,-29,-.74,()=>{
+          oval(c,0,0,12,17,'#724133',1.9,0,'#e6bb85');
+          etch(c,'M0 -16C12 -6 -11 4 0 16',2.8,'#dfad74');
+        });
+      });
+    }
+  });
+};
+
+const limoneto: TilePainter = (c,tx,ty,r)=>{
+  field(c,r,'#778f7d','#9ebdae','#c6d1aa',64);
+  pose(c,384-TS*tx,384-TS*ty,0,()=>{
+    c.globalAlpha=.49;
+    for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) {
+      pose(c,i*256,j*256,(i+j)*Math.PI*.5,()=>{
+        for(let l=0;l<4;l++) {
+          c.rotate(Math.PI/2);
+          etch(c,'M-118 -118Q-17 -77 -11 -37M-118 -118Q-77 -17 -37 -11',2.5,'#4e8765');
+          for(const d of [-1,1]) pose(c,0,0,0,()=>{
+            paint(c,'M-97 -109Q-75 -132 -57 -104Q-82 -94 -97 -109Z','#7f9951',2,'#447e69');
+            oval(c,-66,-84,11,18,'#e3cf68',1.6,-.6,'#74905e');
+            etch(c,'M-72 -90L-67 -94',2,'#fcf3c7');
+          },d,1);
+        }
+        ornament(c,0,0,2.1,'#fffae5','#508774',6,Math.PI*.1);
+      });
+    }
+  });
+};
+
+const torino: TilePainter = (c,tx,ty,r)=>{
+  field(c,r,'#967258','#cda070','#e4c592',64);
+  pose(c,384-TS*tx,384-TS*ty,0,()=>{
+    c.globalAlpha=.265;
+    for (let i=-3;i<=3;i++) for (let j=-3;j<=3;j++) {
+      const x=i*128,y=j*128;
+      pose(c,x,y,0,()=>{
+        for(let k=0;k<4;k++) {
+          c.rotate(Math.PI*.5);
+          etch(c,'M-32 -32Q-50 -54 -43 -64Q-35 -82 -19 -72',3.3,'#8e5539');
+          paint(c,'M-32 -32C-59 -67 -11 -73 0 -49C9 -73 56 -67 32 -32Z','#af7546',2,'#ffe0a6');
+          etch(c,'M-21 -38Q-26 -45 -19 -49Q-9 -51 0 -38Q13 -57 23 -43',2.25,'#ffe3b0');
+        }
+        ornament(c,0,0,1.31,'#906144','#fff2c3',8);
+      });
+    }
+  });
+};
+
+const tortona: TilePainter = (c,tx,ty,r)=>{
+  field(c,r,'#945f51','#cc9373','#daa187',64);
+  pose(c,384-TS*tx,384-TS*ty,0,()=>{
+    c.globalAlpha=.46;
+    for(let i=-6;i<=6;i++) for(let j=-6;j<=6;j++) {
+      if((i+j)%2!==0) continue;
+      pose(c,i*64,j*64,Math.PI/4,()=>{
+        tile(c,-43,-43,86,86,8,'#b17156',1.75,'#794232');
+        tile(c,-38,-38,76,76,4,(i%2===0)?'#ddaf8e':'#c89173',2,'#f9d3a6');
+        if(i%2!==0) ornament(c,0,0,.81,'#7c4131','#ffe5bb',5);
+        else {
+          for(const d of [-1,1]) pose(c,d*10,0,.53*d,()=>{
+            paint(c,'M-9 9Q-14 -7 0 -21Q11 -12 9 10Q0 24 -9 9Z','#efcd9b',2,'#804028');
+            etch(c,'M-2 12Q-6 -4 0 -15M4 10Q6 -4 2 -10',1.34,'#a06948');
+          });
+        }
+      });
+    }
+  });
+};
+
 const ATELIERS: Record<string, TilePainter> = {
+  caprese: capri, gricia: osteria, saltimbocca: pantheon, lasagne: portico, norma: lava,
+  risotto: galleria, affogato: espresso, granita: limoneto, zabaione: torino, baci: tortona,
   margherita: piazza,
   pesto: garden,
   vongole: harbor,

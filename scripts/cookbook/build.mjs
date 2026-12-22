@@ -29,14 +29,17 @@ async function printCards() {
 
     // Reuse the game's own markup, translations, art and measured instructions.
     const book = await page.evaluate(async () => {
-      const { DISHES } = await import('/src/game/stages.ts');
-      const { recipeById } = await import('/src/game/recipes.ts');
+      const { ORDERS } = await import('/src/game/stages.ts');
+      const { recipeById, intruderIn } = await import('/src/game/recipes.ts');
+      const { portraitFrame } = await import('/src/gfx/sprites.ts');
+      const { ENEMIES } = await import('/src/game/enemies.ts');
+      const { dodgeTip } = await import('/src/game/tactics.ts');
       const { BATCHES } = await import('/src/game/batches.ts');
       const { kitchenPage } = await import('/src/ui/kitchen.ts');
       const articles = [],
         index = [];
       let view;
-      for (const dish of DISHES) {
+      for (const dish of ORDERS) {
         const r = recipeById(dish.recipe);
         const batch = BATCHES[r.id];
         const entry = kitchenPage(r, batch, dish.num, new Set(), () => {});
@@ -44,7 +47,11 @@ async function printCards() {
         card.querySelector('h2').id = r.id;
         card.querySelectorAll('.kitchen-check').forEach((button) => button.removeAttribute('aria-pressed'));
         articles.push(card);
-        index.push({ id: r.id, name: r.it, en: r.en, course: r.course, batch });
+        const rival = intruderIn(r, r.featured);
+        const enemy = ENEMIES[rival.enemy];
+        const tip = dodgeTip(enemy);
+        const picture = portraitFrame(enemy.sprite, 0, 340).toDataURL('image/png');
+        index.push({ id: r.id, name: r.it, en: r.en, course: r.course, batch, rival, tip, foe: enemy.name, picture });
         view ??= entry;
       }
       view.setAttribute('role', 'document');
@@ -57,6 +64,11 @@ async function printCards() {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       return index;
     });
+    for (const card of book) {
+      assert.match(card.picture, /^data:image\/png;base64,/);
+      await writeFile(join(scratch, card.id + '.png'), Buffer.from(card.picture.split(',')[1], 'base64'));
+      delete card.picture;
+    }
     await writeFile(join(scratch, 'index.json'), JSON.stringify(book));
     for (const format of ['A4', 'Letter']) {
       await page.pdf({ path: join(scratch, format + '.pdf'), format, printBackground: true, tagged: true });

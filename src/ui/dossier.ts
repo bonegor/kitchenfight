@@ -3,13 +3,17 @@ import { dishesForIntruder, FRIEND_OR_FOE, intruderIn, RECIPES } from '../game/r
 import { ENCOUNTERS } from '../game/bosses/encounters';
 import { dodgeTip } from '../game/tactics';
 import { shortIntruderName } from '../game/sightings';
-import { portraitFrame, spriteSpec, spriteURL } from '../gfx/sprites';
+import { portraitFrame, spriteSpec } from '../gfx/sprites';
 import { paintPortrait, portraitCircle, type PortraitCircle, type PortraitPose } from '../gfx/portrait';
 import { shortDishName } from './recipetext';
-import { h, img } from './dom';
-import { glyph } from './art';
+import { h } from './dom';
+import { glyph, miniature } from './art';
 
 const crops = new Map<string, PortraitCircle>();
+
+// These characters retired when the mixed Food Court became six specific
+// orders. Keep the drawings, biographies and old defeat counts discoverable.
+export const CAMEOS = new Set(['cappuccino', 'frappe', 'smartphone', 'surgelata', 'pastachips']);
 
 /** One new pose per animation frame while an entry is open. Keep only the
  * crop for subsequent visits. Scrolling past an entry cancels the painting. */
@@ -68,30 +72,33 @@ function portrait(d: EnemyDef, known: boolean) {
 export function crimePage(d: EnemyDef, known: boolean, defeats: number, index: number, open: (id: string) => void) {
   const intruders = dishesForIntruder(d.id);
   const homes = RECIPES.filter(r => r.id !== 'foodcourt' && (intruders.includes(r) || r.extras.includes(d.id) || ENCOUNTERS[r.id]?.[d.id]));
-  if (!homes.length) homes.push(RECIPES.find(r => r.id === 'foodcourt')!);
+  const cameo = CAMEOS.has(d.id);
+  if (!homes.length && ENCOUNTERS.foodcourt[d.id]) homes.push(RECIPES.find(r => r.id === 'foodcourt')!);
   const friends = FRIEND_OR_FOE.find(f => f.enemy === d.id)?.friendIn ?? [];
   const count = String(index + 1).padStart(2, '0');
   return h('div', { class: 'foe-page' },
     h('div', { class: 'foe-bio' },
       portrait(d, known),
       h('div', {},
-        h('div', { class: 'foe-number' }, d.boss ? 'Boss' : 'Intruso', ' · N° ', count),
+        h('div', { class: 'foe-number' }, cameo ? 'Backstage' : d.boss ? 'Boss' : 'Intruso', ' · N° ', count),
         h('h3', {}, known ? d.name : 'Chi è?'),
         h('div', { class: 'en' }, known ? d.en : 'Still at large'),
         known && h('div', { class: 'foe-facts' },
           h('span', { class: 'sev', 'aria-label': 'Severity ' + d.info.severity + ' of 5', title: 'Severity · ' + d.info.severity + '/5' },
             [1,2,3,4,5].map(i => h('i', { class: i <= d.info.severity ? '' : 'off' }))),
           h('span', {}, defeats.toLocaleString(), ' defeated')))),
-    h('div', { class: 'crime' }, known ? d.info.crime : 'Find this intruder in a full service.'),
+    h('div', { class: 'crime' }, known ? d.info.crime : homes.some(r => r.course === 'Piccoli dolci') ? 'Meet this intruder at the dessert counter.' : 'Find this intruder in a full service.'),
     known && h('p', { class: 'why' }, d.info.why),
-    known && h('div', { class: 'foe-tactic' }, glyph('heart'), h('div', {}, h('b', {}, 'How to dodge'), dodgeTip(d))),
-    h('div', { class: 'not-in' },
+    cameo ? h('div', { class: 'foe-tactic' }, glyph('cup'), h('div', {},
+      h('b', {}, 'Food Court alumni'), 'Retired after the first tournament. Their old scores are still on the books.'))
+      : known && h('div', { class: 'foe-tactic' }, glyph('heart'), h('div', {}, h('b', {}, 'How to dodge'), dodgeTip(d))),
+    !cameo && h('div', { class: 'not-in' },
       h('span', { class: 'lbl' }, known ? 'Found in' : 'Where to look'),
       homes.map(r => {
         const intr = known && friends.includes(r.id) ? intruderIn(r, d.id) : undefined;
         const name = shortDishName(r) + (intr ? ' · ' + shortIntruderName(intr, r) : '');
         return h('button', { type:'button', class: 'dish-chip', 'data-nav': '', title: 'Open ' + r.it, onclick: () => open(r.id) },
-          img(spriteURL(r.sprite)), name);
+          miniature(r.sprite), name);
       })),
   );
 }

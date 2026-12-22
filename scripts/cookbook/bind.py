@@ -28,7 +28,7 @@ tmp = Path(sys.argv[1])
 output = tmp / "Kitchen-Fight-Ricettario.pdf"
 data = json.loads((tmp / "index.json").read_text(encoding="utf-8"))
 cards = PdfReader(tmp / "A4.pdf")
-assert len(data) == len(cards.pages) == len(PdfReader(tmp / "Letter.pdf").pages) == 14, (
+assert len(data) == len(cards.pages) == len(PdfReader(tmp / "Letter.pdf").pages) == 24, (
     "Each dish must fit one page on both paper sizes."
 )
 w, h = float(cards.pages[0].mediabox.width), float(cards.pages[0].mediabox.height)
@@ -51,7 +51,8 @@ for name, family, style in [
 def artwork(name):
     """JPEG encoding for PDF. WebP isn't a native PDF stream type."""
     bio = BytesIO()
-    with Image.open(f"src/artwork/{name}.webp") as im:
+    folder = Path(__file__).parent if name == "copertina" else Path("src/artwork")
+    with Image.open(folder / f"{name}.webp") as im:
         im.save(bio, "JPEG", quality=90, subsampling=1, optimize=True)
     bio.seek(0)
     return ImageReader(bio)
@@ -111,7 +112,7 @@ def number(x, y, n):
     label(x, y - 4.1, f"{n:02}", "Menu", 12, cream, "center")
 
 
-def wrap(x, y, text, width, sz=11.4):
+def wrap(x, y, text, width, sz=11.4, rows=2):
     words = text.split(" ")
     row = ""
     count = 0
@@ -124,22 +125,57 @@ def wrap(x, y, text, width, sz=11.4):
             count += 1
             y -= sz * 1.35
             row = word
-    assert count <= 2, (text, count)
+    assert count <= rows, (text, count)
 
 
-# Cover. The original poster reserves the upper left for the game's lettering.
-rect(0, 0, w, h, paper)
-poster_h = w * 941 / 1672
-c.drawImage(artwork("trattoria"), 0, h - poster_h, w, poster_h)
+# Page indices are zero-based. The twenty-four recipe numbers follow
+# the game, so future menu reordering cannot silently break the glossary.
+menu = 1
+first = menu + 1
+guide = first + len(data)
+glossary = guide + 4
+back = glossary + 1
+recipe_no = {d["id"]: i + 1 for i, d in enumerate(data)}
+links = []
+external = []
+names = ["Il Ricettario", "Il menù"]
+game_url = "https://bonegor.github.io/kitchenfight/"
+repo_url = "https://github.com/bonegor/kitchenfight"
+
+
+def point(source, box, dest):
+    links.append((source, box, dest))
+
+
+def source_link(source, box, url):
+    assert url.startswith("https://"), url
+    external.append((source, box, url))
+
+
+def plate(art, x, y, width, height):
+    """Fill a rectangle, preserving the original illustration's proportions."""
+    aw, ah = art.getSize()
+    scale = max(width / aw, height / ah)
+    c.saveState()
+    bound = c.beginPath()
+    bound.rect(x, y, width, height)
+    c.clipPath(bound, stroke=0)
+    c.drawImage(art, x + (width - aw * scale) / 2, y + (height - ah * scale) / 2,
+                aw * scale, ah * scale, mask="auto")
+    c.restoreState()
+
+
+# Illustrated front cover. Keep the title as sharp, selectable type.
+plate(artwork("copertina"), 0, 0, w, h)
 c.saveState()
-c.translate(103, h - 102)
-c.rotate(7.5)
+c.translate(w / 2, h - 81)
+c.rotate(3)
 c.setLineJoin(1)
 
 
 def title(text, x, y, size, face):
     pos = x - pdfmetrics.stringWidth(text, "Script", size) / 2
-    for off, width, color in [(-5, 7, "#261315"), (0, 6.6, ink), (0, 4.2, gold), (0, 2.4, ink), (0, 0, face)]:
+    for off, width, color in [(-5, 6, "#261315"), (0, 6.4, ink), (0, 4.1, gold), (0, 2.2, ink), (0, 0, face)]:
         c.setStrokeColor(HexColor(color))
         c.setLineWidth(width)
         fill(face if width == 0 else color)
@@ -150,93 +186,157 @@ def title(text, x, y, size, face):
         c.drawText(t)
 
 
-title("Kitchen", 0, 1, 55, cream)
-title("Fight!", 6, -46, 61, hot)
+sep = (pdfmetrics.stringWidth("Kitchen", "Script", 52) - pdfmetrics.stringWidth("Fight!", "Script", 55)) / 2
+title("Kitchen", sep - pdfmetrics.stringWidth("Kitchen", "Script", 52) / 2 - 7, 0, 52, cream)
+title("Fight!", sep + pdfmetrics.stringWidth("Fight!", "Script", 55) / 2 + 7, 0, 55, hot)
 c.restoreState()
-for j, col in enumerate((green, cream, "#df3029")):
-    rect(66 + j * 24, h - 181, 24, 3.8, col)
-label(102, h - 207, "QUATTORDICI RICETTE", "Menu", 10.6, cream, "center")
-Y = h - poster_h
-band(Y - 11)
-label(w / 2, Y - 59, "Il Ricettario", "Script", 40, red, "center")
-label(w / 2, Y - 82, "Fourteen Italian dishes from the kitchen of Trattoria da Enzo", "Italic", 13, green, "center")
-line(34, Y - 100, w - 34, Y - 100, muted, 1)
-line(w / 2, Y - 111, w / 2, Y - 397)
-links = []
+label(w / 2, h - 140, "Il Ricettario", "Script", 35, cream, "center")
+for x in (w / 2 - 168, w / 2 + 96):
+    for j, col in enumerate((green, cream, "#df3029")):
+        rect(x + j * 24, h - 128, 24, 4, col)
+rect(0, 0, w, 53, green)
+band(51)
+label(w / 2, 22, "VENTIQUATTRO RICETTE      /      TRATTORIA DA ENZO", "Menu", 12.2, cream, "center")
+point(0, (0, 0, w, h), menu)
+c.showPage()
+
+# Table of contents. Every number is a live link to the corresponding card.
+rect(0, 0, w, h, paper)
+band(h - 23)
+label(35, h - 80, "Il menù", "Script", 42, red)
+label(w - 35, h - 60, "24 ITALIAN RECIPES", "Menu", 14, green, "right")
+label(w - 35, h - 79, "Choose a dish to open its kitchen card", "Italic", 11.6, ink, "right")
+line(34, h - 101, w - 34, h - 101, muted, 1)
+line(w / 2, h - 114, w / 2, h - 651)
 for i, d in enumerate(data):
-    col, row = divmod(i, 7)
+    col, row = divmod(i, 12)
     x = 35 + col * (w / 2 - 18)
-    y = Y - 126 - row * 42.3
+    y = h - 131 - row * 45.3
     number(x + 13, y, i + 1)
     label(x + 35, y + 1, d["name"], "Menu", 15.3, ink, maxwidth=207)
     label(x + 35, y - 13, d["en"], "Italic", 10.9, muted, maxwidth=209)
-    if row < 6:
-        line(x, y - 21, x + 244, y - 21)
-    links.append(((x - 3, y - 20, x + 246, y + 20), i + 1))
-line(34, Y - 406, w - 34, Y - 406, muted, 1)
-label(
-    w / 2,
-    76,
-    "Choose a dish to open its recipe. Follow the links on each card for the original sources.",
-    "Roman",
-    10.5,
-    ink,
-    "center",
-)
-label(w / 2, 53, "La brigata   /   Meet the cooks and learn seven kitchen terms", "Menu", 12.4, green, "center")
-links.append(((68, 41, w - 68, 66), 15))
+    if row < 11:
+        line(x, y - 23, x + 244, y - 23)
+    point(menu, (x - 3, y - 22, x + 246, y + 21), first + i)
+line(34, h - 660, w - 34, h - 660, muted, 1)
+for j, (caption, subtitle, target) in enumerate([
+    ("Gli intrusi", "Meet the rivals and see what belongs on each plate", guide),
+    ("La brigata", "Seven kitchen terms from Enzo and the team", glossary),
+    ("A tavola!", "Serving notes, food safety and the game", back),
+]):
+    y = 148 - 43 * j
+    label(35, y - 4, caption, "Script", 21, red)
+    label(162, y - 3, subtitle, "Roman", 11.3, ink)
+    label(w - 37, y - 3, f"{target + 1:02}", "Menu", 14, green, "right")
+    point(menu, (32, y - 15, w - 32, y + 20), target)
 rect(0, 0, w, 25, green)
 c.showPage()
 
-# The back cover doubles as a pocket glossary, with links to the relevant cards.
+def footer(page):
+    rect(0, 0, w, 33, green)
+    label(37, 12, "IL RICETTARIO     /     RETURN TO THE MENU", "Menu", 10.1, cream)
+    point(page, (29, 2, 247, 31), menu)
+    label(w - 37, 12, f"{page + 1:02}", "Menu", 12, cream, "right")
+
+
+# Four facing pages of rival portraits, printed from the game sprites.
+for group in range(4):
+    pg = guide + group
+    start = 6 * group
+    rect(0, 0, w, h, paper)
+    band(h - 23)
+    label(37, h - 79, "Gli intrusi", "Script", 42, red)
+    label(w - 37, h - 59, f"RIVALS    /    {start + 1:02} — {start + 6:02}", "Menu", 14, green, "right")
+    label(w - 37, h - 81, "One order to remember. One move to watch.", "Italic", 11.6, ink, "right")
+    point(pg, (29, h - 96, w - 29, h - 28), menu)
+    line(37, h - 99, w - 37, h - 99, muted, 1)
+    for row in range(6):
+        i = start + row
+        d = data[i]
+        rival = d["rival"]
+        y = h - 154 - 109 * row
+        fill("#f7e8c6")
+        c.circle(80, y, 39, fill=1, stroke=0)
+        c.drawImage(str(tmp / (d["id"] + ".png")), 40, y - 40, 80, 80,
+                    mask="auto", preserveAspectRatio=True)
+        number(48, y + 29, i + 1)
+        label(134, y + 29, rival["en"], "Menu", 17.4, red, maxwidth=217)
+        label(w - 37, y + 30, d["name"], "Menu", 14, green, "right", maxwidth=201)
+        label(134, y + 8, rival["line"], "Italic", 12.5, ink, maxwidth=425)
+        label(134, y - 10, d["tip"], "Roman", 11.2, ink, maxwidth=425)
+        assert pdfmetrics.stringWidth(d["tip"], "Roman", 10.1) <= 425, d["tip"]
+        label(w - 37, y - 40, d["foe"], "Script", 13, red, "right", maxwidth=119)
+        point(pg, (32, y - 48, 123, y + 47), first + i)
+        point(pg, (129, y + 19, w - 29, y + 50), first + i)
+        label(134, y - 40, "Open recipe", "Menu", 10.7, green)
+        point(pg, (129, y - 51, 205, y - 27), first + i)
+        for j, (field, text) in enumerate([("source", "Read the source"), ("variation", "See a variation")]):
+            if field in rival:
+                x = 227 + 113 * j
+                label(x, y - 40, text, "Menu", 10.7, muted)
+                source_link(pg, (x - 5, y - 51, x + 96, y - 27), rival[field]["url"])
+        if row < 5:
+            line(37, y - 54, w - 37, y - 54)
+    line(37, 88, w - 37, 88, muted, 1)
+    label(w / 2, 63, "Check the order. The intruder on one plate can be the star of another.",
+          "Italic", 11.5, ink, "center")
+    footer(pg)
+    if group:
+        label(375, 12, "Previous", "Menu", 10.7, cream)
+        point(pg, (370, 2, 426, 31), pg - 1)
+    label(445, 12, "More rivals" if group < 3 else "Glossary", "Menu", 10.7, cream)
+    point(pg, (438, 2, 513, 31), pg + 1)
+    c.showPage()
+
+# A pocket glossary, with links to the relevant cards.
 cast = [
     (
         "Chef Enzo",
         "Al dente",
         "To the tooth",
-        1,
+        recipe_no["pomodoro"],
         "Bite into a strand of spaghetti. It should still resist a little at the centre when you lift it into the tomato sauce.",
     ),
     (
         "Nonna Pina",
         "Soffritto",
         "A gently cooked base",
-        9,
+        recipe_no["ragu"],
         "Take your time with the finely chopped onion, carrot and celery. Soften them in the pan before browning the beef for ragù.",
     ),
     (
         "Peppe",
         "Cornicione",
         "The raised rim",
-        6,
+        recipe_no["margherita"],
         "Open the pizza dough with your fingertips. Push air out from the middle and leave the outer edge puffy.",
     ),
     (
         "Sofia",
         "Fuori dal fuoco",
         "Off the heat",
-        2,
+        recipe_no["carbonara"],
         "Bring the pasta to the bowl of egg mixture away from the stove. Keep tossing the spaghetti until every strand wears a glossy coat.",
     ),
     (
         "Fra’ Tommaso",
         "Mantecare",
         "To bring together until creamy",
-        3,
+        recipe_no["alfredo"],
         "Toss the hot fettuccine with butter, finely grated Parmigiano and a little cooking water. Watch the sauce turn silky.",
     ),
     (
         "Zia Concetta",
         "Peperoncino",
         "Chilli pepper",
-        4,
+        recipe_no["amatriciana"],
         "Simmer the chilli with the tomatoes and the juices from the guanciale. Taste the sauce before adding more.",
     ),
     (
         "Micio",
         "Mortaio",
         "Mortar",
-        10,
+        recipe_no["pesto"],
         "Dry the basil leaves gently. Use a turning motion with the pestle to work them against the stone with a pinch of coarse salt.",
     ),
 ]
@@ -269,7 +369,7 @@ for i, (name, term, gloss, card, explain) in enumerate(cast):
     wrap(125, y - 2, explain, 434, 11.1)
     if i < 6:
         line(125, y - 44, w - 37, y - 44)
-    links.append(((38, y - 42, w - 37, y + 42), card))
+    point(glossary, (38, y - 42, w - 37, y + 42), first + card - 1)
 line(37, 71, w - 37, 71, muted, 1)
 label(
     w / 2,
@@ -280,18 +380,49 @@ label(
     ink,
     "center",
 )
-rect(0, 0, w, 29, green)
-label(
-    w / 2, 10, "KITCHEN FIGHT!       /       TRATTORIA DA ENZO       /       IL RICETTARIO", "Menu", 10, cream, "center"
-)
+footer(glossary)
+point(glossary, (29, h - 96, w - 29, h - 28), menu)
 c.showPage()
+
+# Colophon, illustrated with the supper the player earns in the game.
+rect(0, 0, w, h, paper)
+plate(artwork("tavola"), 0, h - 333, w, 333)
+band(h - 346)
+label(w / 2, 442, "A tavola!", "Script", 43, red, "center")
+label(w / 2, 415, "One table, seven cooks and room for one more.", "Italic", 14, green, "center")
+line(41, 394, w - 41, 394, muted, 1)
+for j, (topic, prose, ref, url) in enumerate([
+    ("At the table",
+     "Welcome to Trattoria da Enzo. Our kitchen cards adapt the sources on each page. Try one plate as the crew serves it, then use the space for notes to record your own family version.",
+     "Play Kitchen Fight!", game_url),
+    ("In the kitchen",
+     "Ask your guests about allergies and check each ingredient. Use pasteurised eggs or egg products wherever eggs will be served raw or lightly cooked, including the tiramisù.",
+     "Egg safety   /   FDA", "https://www.fda.gov/food/buy-store-serve-safe-food/what-you-need-know-about-egg-safety"),
+    ("Before serving",
+     "Treat cooking times as guides. Check meat with a food thermometer. Follow the temperature and resting time for the cut you are using. The chart below covers meat, eggs and seafood.",
+     "Temperature chart   /   FoodSafety.gov", "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures"),
+]):
+    y = 357 - 101 * j
+    label(42, y, topic, "Script", 21, red, maxwidth=117)
+    wrap(178, y + 4, prose, w - 220, 11.6, rows=4)
+    label(178, y - 50, ref, "Menu", 11.5, green)
+    source_link(back, (171, y - 60, 412, y - 37), url)
+    line(41, y - 69, w - 41, y - 69)
+label(w / 2, 57, "Kitchen Fight!     /     Sources, illustrations and credits", "Menu", 11.8, muted, "center")
+source_link(back, (132, 38, w - 132, 80), repo_url + "#credits")
+footer(back)
+c.showPage()
+
+# Transparent imposition over each game card.
 for i, d in enumerate(data):
     line(40, 65, w - 40, 65, rule)
     label(40, 43, "Il Ricettario", "Script", 14.6, red)
     label(116, 44, "Return to the menu", "Menu", 9.5, green)
-    for j, col in enumerate((green, cream, "#df3029")):
-        rect(w / 2 - 26 + j * 17.4, 47, 17.4, 3.8, col)
+    label(w / 2, 44, "Meet the rival", "Menu", 10, green, "center")
     label(w - 40, 44, d["course"].upper() + "    /    " + str(i + 1).zfill(2), "Menu", 10.8, muted, "right")
+    point(first + i, (36, h - 159, w - 36, h - 37), menu)
+    point(first + i, (34, 32, 214, 65), menu)
+    point(first + i, (228, 32, 365, 65), guide + i // 6)
     c.showPage()
 c.save()
 ends = PdfReader(endpapers)
@@ -303,18 +434,19 @@ writer.add_metadata(
     {
         "/Title": "Kitchen Fight!  Il Ricettario",
         "/Author": "Kitchen Fight",
-        "/Subject": "Fourteen Italian recipes, checklists and a kitchen glossary",
+        "/Subject": "Twenty-four Italian recipes, checklists, rival portraits and a kitchen glossary",
         "/Keywords": "Italian cooking, Kitchen Fight, ricette, pasta, pizza, dolci",
     }
 )
-writer.add_page(ends.pages[0])
-writer.add_outline_item("Il Ricettario", 0)
+for i, title_text in enumerate(names):
+    writer.add_page(ends.pages[i])
+    writer.add_outline_item(title_text, i)
 seen = set()
 for i, card in enumerate(cards.pages):
     page = writer.add_page(card)
-    page.merge_page(ends.pages[2 + i])
+    page.merge_page(ends.pages[8 + i])
     page.compress_content_streams()
-    writer.add_outline_item(f"{i + 1:02}   {data[i]['name']}", i + 1)
+    writer.add_outline_item(f"{i + 1:02}   {data[i]['name']}", first + i)
     # Chrome crops large background photographs at the CSS clip boundary.
     for ref in page["/Resources"]["/XObject"].values():
         obj = ref.get_object()
@@ -339,20 +471,15 @@ for i, card in enumerate(cards.pages):
         obj[NameObject("/Filter")] = NameObject("/DCTDecode")
         obj.pop("/DecodeParms", None)
         obj.decoded_self = None
-writer.add_page(ends.pages[1])
-writer.add_outline_item("La brigata", 15)
+for i, heading in enumerate([*(f"Gli intrusi    {j + 1:02} — {j + 6:02}" for j in range(0, 24, 6)),
+                             "La brigata", "A tavola!"]):
+    writer.add_page(ends.pages[2 + i])
+    writer.add_outline_item(heading, guide + i)
 
-
-def link(p, rect, t):
-    writer.add_annotation(page_number=p, annotation=Link(rect=rect, target_page_index=t))
-
-
-for i, (box, target) in enumerate(links):
-    link(0 if i < 15 else 15, box, target)
-for i in range(1, 15):
-    link(i, (36, h - 159, w - 36, h - 37), 0)
-    link(i, (34, 32, 214, 65), 0)
-link(15, (36, h - 99, w - 36, h - 29), 0)
+for source, box, dest in links:
+    writer.add_annotation(page_number=source, annotation=Link(rect=box, target_page_index=dest))
+for source, box, url in external:
+    writer.add_annotation(page_number=source, annotation=Link(rect=box, url=url))
 writer.compress_identical_objects(remove_duplicates=True, remove_unreferenced=True)
 writer.write(output)
 
@@ -364,7 +491,7 @@ def clean(t):
 
 
 final = PdfReader(output, strict=True)
-assert len(final.pages) == len(final.outline) == 16
+assert len(final.pages) == len(final.outline) == back + 1 == 32
 numbers = {p.indirect_reference.idnum: i for i, p in enumerate(final.pages)}
 for i, p in enumerate(final.pages):
     urls = []
@@ -375,17 +502,15 @@ for i, p in enumerate(final.pages):
             targets.append(numbers[item["/Dest"][0].idnum])
         if "/A" in item and "/URI" in item["/A"]:
             urls.append(str(item["/A"]["/URI"]))
-    if 1 <= i <= 14:
-        assert targets == [0, 0]
-        assert set(urls) == {s["url"] for s in data[i - 1]["batch"]["sources"]}, data[i - 1]["id"]
-    elif i == 0:
-        assert targets == list(range(1, 16)), targets
-    else:
-        assert targets == [row[3] for row in cast] + [0], targets
+    assert targets == [dest for pg, _, dest in links if pg == i], (i, targets)
+    expected = {url for pg, _, url in external if pg == i}
+    if first <= i < guide:
+        expected |= {s["url"] for s in data[i - first]["batch"]["sources"]}
+    assert set(urls) == expected, (i, urls, expected)
 
 with pdfplumber.open(str(output)) as pdf:
     for i, d in enumerate(data):
-        p = pdf.pages[i + 1]
+        p = pdf.pages[i + first]
         rect = (p.width * 0.422, 0, p.width, p.height - 100)
         t = clean(p.crop(rect).extract_text())
         for step in d["batch"]["steps"]:

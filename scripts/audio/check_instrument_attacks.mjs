@@ -701,8 +701,10 @@ const SLOW_SPEECH = new Set(['organ']);
 const chordFails = [];
 const songChordRows = [];
 const entryRows = [];
-if (!NO_NOTES && !ONLY) {
+if (!NO_NOTES) {
+  const sampled = new Set(A.SAMPLED_SPECS.filter(s => !ONLY || ONLY.split(',').includes(s.set)).map(s => s.id));
   for (const [songId, song] of Object.entries(A.SONGS)) {
+    if (!Object.values(song.channels).some(ch => sampled.has(ch.inst))) continue;
     const chInst = (ch) => (song.channels[ch] ? A.INSTRUMENTS[song.channels[ch].inst] : undefined);
     const comp = A.compileSong(song, { gate: (ch) => chInst(ch)?.gate ?? 0.9, plucked: (ch) => ['pluck', 'perc'].includes(chInst(ch)?.kind) });
     const rr = new Map();
@@ -715,7 +717,6 @@ if (!NO_NOTES && !ONLY) {
       rr.set(e.ch, c + 1);
     }
     const evs = [];
-    const sampled = new Set(A.SAMPLED_SPECS.map((x) => x.id));
     for (const e of comp.events) {
       const inst = chInst(e.ch);
       if (!inst || inst.kind !== 'sustain' || !sampled.has(inst.id)) continue;
@@ -769,6 +770,8 @@ if (!NO_NOTES && !ONLY) {
         const a = spread(t15.map((t) => t.t15));
         const b = spread(climb.map((t) => t.t10));
         const d = spread(body.map((t) => t.t6));
+        if (VERBOSE && d > LIM.songChord[6][0])
+          console.log('Late chord', songId, ch, c.map((ev,i) => ev.e.m + '@' + tones[i].t6).join(', '));
         if (a !== null) sp[15].push(a);
         if (b !== null) sp[10].push(b);
         if (d !== null) sp[6].push(d);

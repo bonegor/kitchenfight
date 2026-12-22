@@ -88,7 +88,7 @@ export const tavola: SongDef = {
   barSteps: 12,
   scale: 'F major',
   humanize: 0.005,
-  gainDb: -1.6,
+  gainDb: -1.4,
   tail: 3.85,
   reverb: { rt60: 1.55, size: 0.97, damp: 0.48, predelay: 0.023, er: 0.32, hp: 195, lp: 8100, wet: 1.36 },
   channels: {

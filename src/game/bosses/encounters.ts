@@ -4,6 +4,8 @@
  * it can call when it visits more than one dish. Unique bosses can still
  * choreograph their own reinforcements, e.g. garlic courtiers or cashews.
  */
+import { CONTENDER_BY_ID } from './cast';
+
 interface Encounter {
   taunt: string;
   lesson: string;
@@ -85,16 +87,59 @@ export const ENCOUNTERS: Record<string, Record<string, Encounter>> = {
     b_campanile: duel('Five more minutes in the coffee!', 'A quick dip leaves enough structure for two layers.', ['inzuppato', 4], ['liquore', 2]),
     b_inzuppone: duel('Una piscina di caffè per i miei savoiardi!', 'Cool the coffee and dip each savoiardo briefly.'),
   },
-  // An encore made of all the dishes. No invented recipe for a shopping mall.
+  caprese: {
+    b_cipolla: duel('Room for one more ring?', 'Alternate ripe tomato and drained mozzarella.', ['cipolla', 3]),
+    b_avocado: duel('Green slices for everybody!', 'For this order tear in a few leaves of fresh basil.', ['avocado', 4]),
+    b_glassa: duel('One last flourish of balsamic!', 'Dress the plate with a thin thread of olive oil.', ['glassa', 2], ['avocado', 2]),
+  },
+  gricia: {
+    b_aglio: duel('Just a clove to start the pan!', 'Start the guanciale in a cold, dry pan.'),
+    b_grattugiato: duel('A blizzard of Parmesan!', 'Grate Pecorino Romano finely and toss off the heat.', ['parmesan', 3]),
+    b_bacon: duel('I come with my own smoke!', 'Cured pork cheek supplies the fat for the sauce.', ['bacon', 5], ['cipolla', 1]),
+  },
+  saltimbocca: {
+    b_zucchina: duel('Roll a courgette inside!', 'Pin one sage leaf to each flat cutlet.', ['zucchina', 3]),
+    b_bacon: duel('Smoke goes with everything!', 'Use a thin slice of mild, dry-cured prosciutto.', ['bacon', 4]),
+    b_pollo: duel('Nobody looks under the ham!', 'Veal, prosciutto and sage. Take out the toothpicks.', ['pollo', 3], ['filante', 2]),
+  },
+  lasagne: {
+    b_bocconcino: duel('Give every layer a cheese pull!', 'Sprinkle grated Parmigiano between the sheets.', ['bocconcino', 6]),
+    b_ricotta_fresca: duel('Carnival! A basket for every floor!', 'This is Bologna. Spread thin coats of béchamel.', ['ricotta_fresca', 4]),
+    b_polpetta: duel('Make room for my meatballs!', 'Build even layers of green sheets and ragù.', ['polpetta', 4]),
+  },
+  norma: {
+    b_bocconcino: duel('Let me melt over that pasta!', 'Toss the sauce with the pasta, then grate the cheese.', ['bocconcino', 5]),
+    b_grattugiato: duel('Parmesan for the front row!', 'In Catania, reach for firm ricotta salata.', ['parmesan', 3]),
+    b_zucchina: duel('I shall sing the part of Norma!', 'Fry the aubergine until golden on both sides.', ['zucchina', 4], ['bocconcino', 3]),
+  },
+  risotto: {
+    b_piselli: duel('Three little peas for a little colour!', 'Steep saffron in warm broth to colour the rice.', ['piselli', 9]),
+    b_funghi: duel('Risotto ai funghi, coming right up!', 'This ticket is for Milanese rice with veal marrow.', ['funghi', 3]),
+    b_curcuma: duel('Same colour, half the price!', 'Steep the saffron threads in a little warm stock.', ['curcuma', 4], ['piselli', 4]),
+  },
+  affogato: {
+    b_nocciola: duel('Every scoop needs a little crunch!', 'Drown the gelato in fresh espresso and serve at once.', ['nocciola', 4]),
+  },
+  granita: {
+    b_limoncello: duel('A bottle of sunshine!', 'Use fresh lemon juice, water and sugar. Scrape often.', ['liquore', 2], ['menta', 2]),
+  },
+  zabaione: {
+    b_albume: duel('What about the rest of the egg?', 'Use equal weights of yolks, sugar and Marsala.', ['albume', 6]),
+  },
+  baci: {
+    b_spalma: duel('One soft centre, straight from the jar!', 'A seam of dark chocolate sets as it cools.', ['spalma', 2], ['uovo', 3]),
+  },
+  // These bosses arrive on the second, fourth and sixth tickets.
   foodcourt: {
-    b_campanile: duel('DONG! Breakfast all day!', 'Save the coffee for a quick dip in the Treviso dessert.', ['cappuccino', 4], ['frappe', 2]),
-    b_influencer: duel('Every recipe! One pan!', 'Follow the ingredient badges to rescue the pantry.', ['pastachips', 2], ['frappe', 2], ['smartphone', 2]),
-    b_fusione: duel('Pineapple-ketchup-cream carbonara PIZZA!', 'Keep the recipes straight and clear the food court.', ['ananas', 2], ['panna', 2], ['pollo', 2]),
+    b_panna: duel('Cream for the Carbonara!', 'Whisk yolks with Pecorino and toss off the heat.', ['panna', 3], ['bacon', 3]),
+    b_grattugiato: duel('Double cheese on those clams!', 'Save the strained clam juices to dress the spaghetti.', ['vongola', 3]),
+    b_fusione: duel('Pineapple, ketchup and chicken on my Margherita!', 'Tomato, mozzarella and basil on an airy crust.', ['ananas', 2], ['macchiata', 2], ['pollo', 2]),
   },
 };
 
 /** Half health. The corresponding change in costume is visible with speech off. */
 export const SECOND_ACT: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(CONTENDER_BY_ID).map(([id, c]) => [id, c.second])),
   b_scatolone: 'Salta il coperchio!',
   b_microonde: 'Altri sette secondi!',
   b_ketchup: 'Il mio cilindro!',
@@ -118,6 +163,7 @@ export const SECOND_ACT: Record<string, string> = {
 
 /** A single readable tactic for the pause screen. */
 export const BOSS_TACTICS: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(CONTENDER_BY_ID).map(([id, c]) => [id, c.tactic])),
   b_scatolone: 'Sidestep the can. Its dashed lane can turn.',
   b_microonde: 'Look for clear ground between the red circles.',
   b_ketchup: 'Circle the spray. Step sideways when the Baron charges.',

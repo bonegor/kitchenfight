@@ -12,7 +12,7 @@
  * Enrage (< 50 % HP): the torn corner rips wider: it snows cheese as it walks, denser snow,
  * more clouds.
  */
-import { brain, shoot, hazard, leap, lobShot, summon, steer, type Pattern } from '../ai';
+import { brain, shoot, hazard, leap, lobShot, summon, summonCrew, steer, type Pattern } from '../ai';
 import { beginFan, fanOffset } from './signals';
 import type { Run } from '../run';
 import type { Enemy } from '../entities';
@@ -135,7 +135,8 @@ export const grattugiato: Pattern = (run, e, dt) => {
     }
     // summon cheesy clams
     if (first) {
-      summon(run, e, 'vongola', e.bossPhase ? 5 : 3);
+      if (run.stage.id === 'gricia' || run.stage.id === 'norma') summonCrew(run, e);
+      else summon(run, e, 'vongola', e.bossPhase ? 5 : 3);
       e.attackPose = 0.6;
       run.fx.bubble(e, 'Più formaggio!', -e.r * 2.4, '#fff3d6', 1.1, true);
       run.sfx('boss_roar', { volume: 0.5 }, e.x);

@@ -350,7 +350,7 @@ export function mill(c: Ctx, t: number, to: Pt) {
   );
 }
 
-export function grate(c: Ctx, t: number, to: Pt, amount = 58) {
+export function grate(c: Ctx, t: number, to: Pt, amount = 58, tool = true) {
   const [x] = to;
   const row = abs(sin(t * tau * 2));
   rain(
@@ -376,6 +376,7 @@ export function grate(c: Ctx, t: number, to: Pt, amount = 58) {
     },
     47,
   );
+  if (!tool) return;
   group(c, x, 40, -0.28, () => {
     rect(c, 28, -5, 50, 12, 5, '#842d1b', 2.5);
     stroke(

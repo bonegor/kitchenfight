@@ -258,7 +258,7 @@ export const finalboss: SongDef = {
   stepsPerBeat: 8,
   barSteps: 32,
   scale: 'G harmonic minor',
-  gainDb: -7.8,
+  gainDb: -7.6,
   humanize: 0.003,
   reverb: { rt60: 2.2, size: 1.4, damp: 0.5, predelay: 0.028, er: 0.42, hp: 280, lp: 7000, wet: 1.35 },
   channels: {

@@ -19,14 +19,15 @@ const res = await page.evaluate(async () => {
   const { PASSIVES, POWERUPS, CHARACTERS } = await import('/src/game/passives.ts');
   const { MEDALS } = await import('/src/game/medals.ts');
   const { STAGE_ENVS } = await import('/src/gfx/stageenv.ts');
-  const { STAGES, DISHES, stageRuleProblems, tastingStage, TASTING_SECONDS } = await import('/src/game/stages.ts');
-  const { RECIPES, INGREDIENTS, intruderIn } = await import('/src/game/recipes.ts');
-  const { sightingToast, extraToast, extraReason } = await import('/src/game/sightings.ts');
+  const { STAGES, DISHES, ORDERS, SWEETS, SWEET_SECONDS, stageRuleProblems, tastingStage, TASTING_SECONDS } = await import('/src/game/stages.ts');
+  const { RECIPES, INGREDIENTS, intruderIn, RELAY, relayIndex } = await import('/src/game/recipes.ts');
+  const { sightingToast, extraToast, extraReason, allMethodCrimes } = await import('/src/game/sightings.ts');
   const { ENCOUNTERS, BOSS_TACTICS, SECOND_ACT } = await import('/src/game/bosses/encounters.ts');
   const { Run } = await import('/src/game/run.ts');
   const { updateEnemy, shoot, lobShot, hazard, danger } = await import('/src/game/ai.ts');
   const { dodgeTip } = await import('/src/game/tactics.ts');
   const { BATCHES } = await import('/src/game/batches.ts');
+  const { houseBatches } = await import('/src/game/specials.ts');
   const { FILMS } = await import('/src/gfx/cooking/index.ts');
   const { W, H } = await import('/src/gfx/cooking/studio.ts');
   const { prepSound } = await import('/src/game/cookingSounds.ts');
@@ -43,6 +44,52 @@ const res = await page.evaluate(async () => {
   const { PLACEHOLDER_IDS } = await import('/src/gfx/art/placeholders.ts');
   const need = new Set();
   const problems = [];
+  // A single lost network response can recover. Definite errors and a
+  // completely unavailable bank must still hand off to synthesis promptly.
+  {
+    const { readUrl } = await import('/src/audio/readurl.ts');
+    for (const [status, succeeds, attempts] of [[0, true, 2], [503, true, 2], [404, false, 1], [429, false, 1], [502, false, 2]]) {
+      let n = 0;
+      const bytes = await readUrl('sample.mp3', async (_, init) => {
+        if (!init.signal) throw Error('Missing audio request timeout');
+        if (++n > 1 && succeeds) return new Response(new Uint8Array([37]));
+        if (!status) throw new TypeError('Connection dropped');
+        return new Response('', { status });
+      }).catch(() => null);
+      if (n !== attempts || (succeeds ? new Uint8Array(bytes)[0] !== 37 : bytes !== null))
+        problems.push('Audio request recovery ' + status);
+    }
+  }
+  // Match the menu's cached miniatures to the live cast and dishes. Treat
+  // an empty cell or a shifted band as missing art even when the file loads.
+  {
+    const { default: sheet } = await import('/src/artwork/miniature.json');
+    const image = new Image();
+    image.src = '/src/artwork/miniature.webp';
+    await image.decode();
+    const { w, h, icons, dishes, top, unit } = sheet;
+    if (image.width !== w || image.height !== h) problems.push('Menu sheet has changed size');
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d');
+    g.drawImage(image, 0, 0);
+    const pixels = g.getImageData(0, 0, w, h).data;
+    const check = (entries, cells, row, dw, dh) => {
+      const expected = [...new Set(entries.map(o => o.sprite))].sort();
+      if (expected.join() !== cells.join()) problems.push('Menu icons out of date. Run npm run miniatures.');
+      for (const [j, id] of cells.entries()) {
+        const x = j * dw % w, y = row + Math.floor(j * dw / w) * dh;
+        let ink = 0;
+        for (let b = y; b < y + dh; b++) for (let a = x; a < x + dw; a++) {
+          if (pixels[4 * (b * w + a) + 3] > 30) ink++;
+        }
+        if (ink < dw * dh * .025) problems.push('Empty menu icon ' + id);
+      }
+    };
+    check([...Object.values(INGREDIENTS), ...Object.values(ENEMIES)], icons, 0, unit, unit);
+    check(RECIPES, dishes, top, unit * 2, unit * 4 / 3);
+  }
   const { inspectVoices } = await import('/scripts/audio/voice_check.mjs');
   const voices = await inspectVoices(problems);
   const responses = Object.values(ENEMIES).filter(e => e.boss).map(e => SECOND_ACT[e.id]);
@@ -80,7 +127,7 @@ const res = await page.evaluate(async () => {
     need.add(r.sprite);
     for (const i of r.ingredients) {
       need.add(i.sprite);
-      const cue = prepSound(r.id, i);
+      const cue = prepSound(i.fromDish ?? r.id, i);
       if (!KITCHEN_FOLEY[cue]) problems.push(r.id + ': missing kitchen sound for ' + i.id);
       unusedSounds.delete(cue);
     }
@@ -94,6 +141,7 @@ const res = await page.evaluate(async () => {
       for (const a of i.alias ?? []) if (!ENEMIES[a]) problems.push(`${r.id}: alias ${a} unknown`);
     }
     for (const x of r.extras) {
+      if (!allMethodCrimes([x])) problems.push(r.id + ': ingredient ' + x + ' must have its own recipe comparison');
       if (!ENEMIES[x] || !extraReason(x) || !extraToast(x).endsWith(extraReason(x)) || extraToast(x).length > 84)
         problems.push(r.id + ': missing or overlong instructions for ' + x);
     }
@@ -110,7 +158,7 @@ const res = await page.evaluate(async () => {
     c.translate(pad,pad);
     c.lineCap = c.lineJoin = 'round';
     const unused = new Set(Object.keys(FILMS));
-    for (const dish of DISHES) {
+    for (const dish of ORDERS) {
       const r = RECIPES.find(r => r.id === dish.recipe);
       unused.delete(r.id);
       if (Object.keys(FILMS[r.id] ?? {}).length !== r.ingredients.length) problems.push(r.id + ': step count mismatch');
@@ -180,7 +228,10 @@ const res = await page.evaluate(async () => {
           r.spawnIngredient(i);
           const ing = r.pickups.at(-1);
           const [name, pan] = heard[0] ?? [];
-          if (heard.length !== 1 || name !== prepSound(stage.recipe, items[i]) || ing?.kind !== 'ingredient' ||
+          const dish = stage.id === 'foodcourt' ? RELAY[i].dish : stage.recipe;
+          if (!FILMS[dish]?.[items[i].id] || (items[i].fromDish ?? stage.recipe) !== dish)
+            problems.push(stage.id + ': step missing from ' + dish + ' for ' + items[i].id);
+          if (heard.length !== 1 || name !== prepSound(dish, items[i]) || ing?.kind !== 'ingredient' ||
               Math.sign(pan) !== Math.sign(ing.x - (r.view.x0 + r.view.x1) / 2) || Math.abs(pan) > 0.6)
             problems.push(stage.id + ': missing or misdirected audio cue for ' + items[i].id);
         }
@@ -210,7 +261,7 @@ const res = await page.evaluate(async () => {
     if (!SONGS[p.id]) problems.push(`Missing track ${p.id}`);
     if (p.rival && (!ENEMIES[p.rival]?.boss || p.where !== ENEMIES[p.rival].name))
       problems.push('Wrong rival on the sleeve of ' + p.id);
-    if (p.dish && !DISHES.some(dish => dish.id === p.dish)) problems.push('Missing sleeve for ' + p.id);
+    if (p.dish && !ORDERS.some(dish => dish.id === p.dish)) problems.push('Missing sleeve for ' + p.id);
   }
   for (const foe of Object.values(ENEMIES).filter(e => e.boss)) {
     const pieces = MUSIC_PIECES.filter(p => p.rival === foe.id);
@@ -694,7 +745,15 @@ const res = await page.evaluate(async () => {
       for (const [type, count] of duel.crew) {
         if (count < 1 || spawned.filter(e => e.def.id === type).length < count) problems.push(label + ': missing help from ' + type);
       }
-      if (st.id !== 'foodcourt') {
+      if (st.id === 'foodcourt') {
+        const ticket = RELAY[relayIndex(slot.at)];
+        const home = RECIPES.find(d => d.id === ticket.dish);
+        for (const e of spawned) {
+          const wrong = intruderIn(home, e.def.id);
+          if (!wrong || !ticket.rivals.includes(wrong.enemy))
+            problems.push(label + ': assistant belongs to a different order ' + e.def.id);
+        }
+      } else {
         const ids = new Set([...spawned.map(e => e.def.id), ...st.waves.flatMap(w => w.pool.map(([id]) => id))]);
         for (const type of ids) {
           const into = ENEMIES[type]?.split?.into;
@@ -726,7 +785,7 @@ const res = await page.evaluate(async () => {
     save.records[last.id].wins++;
     if (finals(last)) problems.push(last.id + ': repeated the ending on a replay');
   }
-  for (const dish of DISHES) {
+  for (const dish of ORDERS) {
     const theme = MUSIC_PIECES.filter(p => p.dish === dish.id);
     if (theme.length !== 1 || theme[0].id !== dish.score[0] || !theme[0].piece?.trim())
       problems.push(dish.id + ': must open with its own credited theme');
@@ -742,11 +801,22 @@ const res = await page.evaluate(async () => {
     }
     const tasting = tastingStage(dish);
     const samples = tasting.events.filter(e => e.kind === 'ingredient');
-    if (!tasting.tasting || tasting.unlock || tasting === dish || tasting.waves.length !== dish.waves.length ||
+    if (dish.sweet) {
+      if (!SWEETS.includes(dish) || dish.unlock || dish.tasting || dish !== tasting || dish.bosses.length !== 1 ||
+          dish.bosses[0].at !== SWEET_SECONDS || dish.bosses[0].id !== dish.finalBoss || drops.at(-1)?.at >= SWEET_SECONDS - 3)
+        problems.push(dish.id + ': invalid dessert sequence');
+    } else if (!tasting.tasting || tasting.unlock || tasting === dish || tasting.waves.length !== dish.waves.length ||
         tasting.bosses.length !== 1 || tasting.bosses[0].at !== TASTING_SECONDS || tasting.bosses[0].id !== dish.finalBoss ||
         samples.length !== drops.length || samples.some((d, i) => d.index !== i || d.at >= TASTING_SECONDS || d.at <= (samples[i - 1]?.at || 0))) {
       problems.push(dish.id + ': invalid tasting sequence');
     }
+    for (const entry of r.intruders) {
+      if (!entry.variation?.url?.startsWith('https://') || !entry.source?.url?.startsWith('https://') ||
+          !entry.variation.name?.trim() || !entry.source.name?.trim() || entry.source.url === entry.variation.url || !entry.note?.trim())
+        problems.push(dish.id + ': missing reference for ' + entry.enemy);
+    }
+    if ((dish.sweet || houseBatches[dish.id]) && r.extras.length)
+      problems.push(dish.id + ': use only documented ingredient intruders');
     const amounts = Object.keys(batch.amount);
     if (amounts.length !== r.ingredients.length) problems.push(dish.id + ': wrong number of quantities');
     for (const ing of r.ingredients) {
@@ -933,7 +1003,7 @@ const res = await page.evaluate(async () => {
       else delete window.requestIdleCallback;
     }
   }
-  return { poses, costumes, portraits, effects, films, openings, weapons: Object.keys(WEAPONS).length, duels, helpers, signals, voices, recipes: DISHES.length, steps: DISHES.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
+  return { poses, costumes, portraits, effects, films, openings, weapons: Object.keys(WEAPONS).length, duels, helpers, signals, voices, recipes: ORDERS.length, steps: ORDERS.reduce((n, d) => n + RECIPES.find(r => r.id === d.recipe).ingredients.length, 0),
     enemies: Object.values(ENEMIES).filter(e => !e.boss).length, bosses: Object.values(ENEMIES).filter(e => e.boss).length,
     ingredients: Object.keys(INGREDIENTS).length, medals: MEDALS.length, checked: need.size, missing, problems, placeholders: PLACEHOLDER_IDS, envs: Object.keys(STAGE_ENVS), total: S.spriteIds('').length };
 });

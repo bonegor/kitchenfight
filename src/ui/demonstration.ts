@@ -48,7 +48,7 @@ function drawingSurface(scale: number) {
 /** Uses the HUD's game-time clock so pausing, opening a basket or levelling up
  * suspends the film. The completed recipe dissolves to the plated dish. */
 export function pickupScene(r: RecipeDef, item: RecipeIngredient, done: boolean, clock: () => number, high: boolean) {
-  const draw = FILMS[r.id]?.[item.id];
+  const draw = FILMS[item.fromDish ?? r.id]?.[item.id];
   const poster = done ? dishPainting(r.id, r.it) : null;
   if (!draw) return poster ?? img(spriteURL(item.sprite), 'ingr-icon', item.it);
   const fixed = reduced();

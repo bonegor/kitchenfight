@@ -291,13 +291,19 @@ export async function prerenderAll(prefixes: string[] | null, onProgress?: (p: n
   let i = 0;
   let last = performance.now();
   for (const id of ids) {
+    // A single walking cycle can itself exceed a frame on mobile. Reuse
+    // the same partial frames as the idle warmer and let the bar paint.
+    const count = specs.get(id)?.frames ?? 1;
+    for (let frame = 0; frame < count; frame++) {
+      frameCanvas(id, frame);
+      if (performance.now() - last > 12) {
+        onProgress?.((i + (frame + 1) / count) / ids.length);
+        await new Promise(r => setTimeout(r, 0));
+        last = performance.now();
+      }
+    }
     getSprite(id);
     i++;
-    if (performance.now() - last > 12) {
-      onProgress?.(i / ids.length);
-      await new Promise((r) => setTimeout(r, 0));
-      last = performance.now();
-    }
   }
   onProgress?.(1);
 }

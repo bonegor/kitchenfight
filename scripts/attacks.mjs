@@ -11,7 +11,11 @@ export async function inspectSignals(problems) {
   canvas.height = 600;
   const c = canvas.getContext('2d');
   c.translate(440, 300);
+  const { CONTENDERS, CONTENDER_BY_ID } = await import('/src/game/bosses/cast.ts');
+  const shapes = { rings: 'salvo', curtain: 'salvo', fan: 'fan', sweep: 'sweep',
+    rush: 'dash', trail: 'dash', double: 'dash', strips: 'lash', cross: 'lash' };
   const cases = [
+    ...CONTENDERS.flatMap(({ ingredient, figures }) => figures.filter(f => shapes[f]).map(f => [ingredient, f, shapes[f]])),
     ['ketchup', 'charge', 'dash'],
     ['scatolone', 'roll', 'dash'],
     ['campanile', 'dash', 'dash'],
@@ -27,6 +31,7 @@ export async function inspectSignals(problems) {
   for (const [id, attack, kind] of cases)
     for (const phase of [0, 1])
       for (const hz of [24, 30, 60, 144]) {
+        const guest = CONTENDER_BY_ID['b_' + id];
         const dt = 1 / hz;
         const label = id + '.' + attack + ' phase ' + (phase + 1) + ' @' + hz;
         const check = (ok, why) => {
@@ -79,7 +84,7 @@ export async function inspectSignals(problems) {
         check(e.signal === first && e.telegraph === time && e.bossT === start, 'lost warning during freeze');
         e.freeze = 0;
         // A volley that enrages partway through must honour the original gaps.
-        if (!phase && (kind === 'fan' || kind === 'sweep')) e.hp = e.maxHp * 0.4;
+        if (!phase && (kind === 'fan' || kind === 'sweep' || kind === 'salvo')) e.hp = e.maxHp * 0.4;
         let seen = null,
           plans = 0,
           expected = 0,
@@ -95,15 +100,21 @@ export async function inspectSignals(problems) {
             plans++;
             if (kind === 'dash') expected += signal.remaining;
             if (kind === 'lash') {
-              const aim = signal.lanes.map((l) => l.angle - e.ax);
-              const target = plans === 1 ? [-0.5, 0, 0.5] : [-0.75, -0.25, 0.25, 0.75];
-              check(target.length === aim.length && target.every((n, i) => near(aim[i], n)), 'lash missed a gap');
+              if (!guest) {
+                const aim = signal.lanes.map((l) => l.angle - e.ax);
+                const target = plans === 1 ? [-0.5, 0, 0.5] : [-0.75, -0.25, 0.25, 0.75];
+                check(target.length === aim.length && target.every((n, i) => near(aim[i], n)), 'lash missed a gap');
+              } else {
+                check(signal.lanes.length === (attack === 'cross' || !phase ? 2 : 3), 'wrong stripe count');
+                if (attack === 'cross') check(near(signal.lanes[1].angle - signal.lanes[0].angle, Math.PI/2), 'bad cross');
+              }
               // Aim just inside or just outside the long edge of a lane.
               const l = signal.lanes[1],
                 dist = l.radius + (flip ? 0.1 : -0.1);
               r.player.iframes = 0;
-              r.player.x = l.x + Math.cos(l.angle) * 240 - Math.sin(l.angle) * dist;
-              r.player.y = l.y + Math.sin(l.angle) * 240 + Math.cos(l.angle) * dist;
+              const along = guest ? 316 : 240;
+              r.player.x = l.x + Math.cos(l.angle) * along - Math.sin(l.angle) * dist;
+              r.player.y = l.y + Math.sin(l.angle) * along + Math.cos(l.angle) * dist;
             }
           }
           const hp = r.player.hp;
@@ -123,14 +134,43 @@ export async function inspectSignals(problems) {
         check(!e.bossAttack && e.signal === null, 'warning lingered after attack');
         check(!r.areas.some((a) => a.kind === 'warning'), 'orphaned ground circles');
         if (kind === 'dash' || kind === 'lash') {
-          const double = phase && ['burro', 'pepperoni', 'bolognese'].includes(id);
+          const double = phase && (attack === 'double' || ['burro', 'pepperoni', 'bolognese'].includes(id));
           check(plans === (double ? 2 : 1), 'wrong number of warnings');
           check(near(expected, traveled), 'charge missed its destination');
         }
+        if (kind === 'salvo') {
+          const lines = first.rows.flat();
+          const n = attack === 'curtain' ? phase ? 12 : 10 : phase ? 14 : 11;
+          check(first.rows.length === 2 && first.rows.every(row => row.length === n), 'unreadable salvo count');
+          check(r.shots.length === lines.length, 'lost or added shots');
+          r.shots.forEach((s, i) => {
+            const l = lines[i];
+            check(near(l.x,s.x) && near(l.y,s.y) && near(l.speed*Math.cos(l.angle),s.vx)
+                && near(l.speed*Math.sin(l.angle),s.vy), 'a shot did not follow its arrow');
+          });
+          if (attack === 'curtain') {
+            for (const row of first.rows) {
+              const gaps = row.slice(1).map((p,i) => Math.hypot(p.x - row[i].x,p.y - row[i].y));
+              check(gaps.filter(d => d > 65).length === 1 && row.every(p => p.angle === e.ax), 'missed safe opening');
+            }
+          }
+        }
         if (kind === 'fan' || kind === 'sweep') {
           const expectedAngles = [];
-          const speed = kind === 'fan' ? 185 : 230;
-          if (kind === 'fan') {
+          const speed = guest ? (phase ? 183 : 159) : kind === 'fan' ? 185 : 230;
+          if (guest && kind === 'fan') {
+            const n = phase ? 7 : 5;
+            for (let k=0;k<(phase ? 3 : 2); k++) {
+              const m = n+k%2;
+              for (let i=0;i<m;i++) expectedAngles.push(e.ax + (i-(m-1)/2)*1.12/(n-1));
+            }
+          } else if (guest) {
+            for (let i=0; i*.123 <= 1.53; i++) {
+              const offset = first.side * .83 * Math.cos(i*.123/1.53*Math.PI);
+              expectedAngles.push(e.ax+offset);
+              if (phase) expectedAngles.push(e.ax-offset);
+            }
+          } else if (kind === 'fan') {
             const n = phase ? 9 : 7;
             for (let k = 0; k < (phase ? 4 : 3); k++) {
               const m = n + (k % 2);
@@ -147,7 +187,7 @@ export async function inspectSignals(problems) {
           r.shots.forEach((s, i) => {
             const u = Math.cos(expectedAngles[i]),
               v = Math.sin(expectedAngles[i]);
-            const rim = id === 'grattugiato' ? e.r * 1.15 : 0;
+            const rim = guest ? e.r * .6 : id === 'grattugiato' ? e.r * 1.15 : 0;
             check(near(s.vx, speed * u) && near(s.vy, speed * v), 'fired outside indicated path');
             check(near(s.x, e.x + first.ox + u * rim) && near(s.y, e.y + first.oy + v * rim), 'missed the spout');
           });
@@ -164,6 +204,7 @@ export async function inspectSignals(problems) {
   // A slam uses a world-space ellipse. The moment of contact and area
   // must be independent of frame rate, outside pushes and vertical scale.
   const leaps = [
+    ...CONTENDERS.flatMap(({ingredient, figures}) => figures.filter(f => ['hop','bounce'].includes(f)).map(f => [ingredient,f])),
     ['panettone', 'flip'],
     ['deepdish', 'slam'],
     ['cannolo', 'flop'],

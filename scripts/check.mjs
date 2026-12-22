@@ -15,6 +15,7 @@ const engine = process.argv.find(arg => arg.startsWith('--browser='))?.split('='
 const driver = { chromium, firefox, webkit }[engine];
 if (!driver) throw new Error('Use --browser=chromium, --browser=firefox or --browser=webkit');
 const errors = [];
+const startingOrders = ['pomodoro', 'caprese', 'affogato', 'granita', 'zabaione', 'baci'];
 let server, browser, url;
 
 async function session(options = {}) {
@@ -102,26 +103,26 @@ async function playCampaign() {
     await screen(stage);
   }
   assert.equal(await page.locator('.char-card').count(), 0);
-  assert.equal(await page.locator('.dish-card').count(), 15);
+  assert.equal(await page.locator('.dish-card').count(), 21);
   for (const [key, focus] of [
-    ['ArrowRight', '[data-dish=carbonara]'],
+    ['ArrowRight', '[data-dish=caprese]'],
     ['ArrowUp', '[data-service=full]'],
     ['ArrowRight', '[data-service=tasting]'],
-    ['Enter', '[data-dish=carbonara]'],
+    ['Enter', '[data-dish=caprese]'],
   ]) {
     await page.keyboard.press(key);
     await page.locator(focus + '.focus').waitFor();
   }
-  assert.equal(await page.locator('.dish-card').count(), 14);
+  assert.equal(await page.locator('.dish-card').count(), 20);
   assert.equal(await page.locator('.dish-card.locked, [data-dish=foodcourt]').count(), 0);
   await page.keyboard.press('ArrowUp');
   await page.locator('[data-service=tasting].focus').waitFor();
   await page.keyboard.press('ArrowDown');
-  await page.locator('[data-dish=carbonara].focus').waitFor();
+  await page.locator('[data-dish=caprese].focus').waitFor();
   await page.locator('[data-service=full]').click();
-  await page.locator('[data-dish=carbonara].focus.locked').waitFor();
+  await page.locator('[data-dish=caprese].focus').waitFor();
   // A locked card is a preview, with Back returning to the same dish.
-  await page.locator('.dish-card').nth(1).click();
+  await page.locator('[data-dish=carbonara].locked').click();
   await screen('collection');
   assert.match(await page.locator('.rc-head').innerText(), /Carbonara/i);
   await page.keyboard.press('Escape');
@@ -270,13 +271,25 @@ async function playCampaign() {
   await page.waitForFunction(() => document.querySelector('.report-body').scrollTop <= 1);
   assert.ok(await receipt.evaluate(el => el.scrollHeight > el.clientHeight));
   await page.keyboard.press('ArrowUp');
+  await page.locator('.dessert-offer.focus').waitFor();
+  assert.match(await page.locator('.dessert-offer').innerText(), /Affogato/);
+  await page.keyboard.press('ArrowUp');
   await page.locator('.report-cover.focus').waitFor();
   await page.keyboard.press('ArrowRight');
   await page.locator('[data-report="stats"].focus').waitFor();
   await page.keyboard.press('Enter');
   await page.locator('.report-table').waitFor();
   assert.match(await page.locator('.report-table').innerText(), /Servizio!/);
-  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowRight');
+  await page.locator('[data-report="rewards"].focus').waitFor();
+  await page.keyboard.press('Enter');
+  const rewards = page.locator('.report-rewards');
+  await rewards.waitFor();
+  assert.match(await rewards.innerText(), /Spaghetti alla Carbonara/);
+  const count = Number(await page.locator('.reward-count').innerText());
+  assert.ok(count > 2);
+  assert.equal(await rewards.getByRole('listitem').count(), count);
+  await page.keyboard.press('ArrowRight');
   await page.locator('[data-report="summary"].focus').waitFor();
   await page.keyboard.press('Enter');
   await page.setViewportSize({ width: 844, height: 390 });
@@ -338,23 +351,236 @@ async function playCampaign() {
   console.log('Campaign · gamepad, keyboard, mouse, frame timing, pause, upgrades, evolution, rewards and pantry passed');
 }
 
+async function playDesserts() {
+  const { page, screen, playing, close } = await session({ viewport: { width: 390, height: 844 } });
+  // A full win offers one optional order. Returning home after dessert must
+  // remember the unlocked campaign dish, even after reloading the save.
+  await page.evaluate(() => window.__kf.startRun('enzo', 'pomodoro'));
+  await playing();
+  const original = await page.evaluate(() => {
+    const k = window.__kf;
+    k.run.time = 920;
+    k.finishRun(true);
+    return k.save;
+  });
+  assert.equal(original.lastStage, 'carbonara');
+  await screen('results');
+  await page.locator('.dessert-offer').click();
+  const menu = [
+    ['affogato', 'b_nocciola'], ['granita', 'b_limoncello'], ['zabaione', 'b_albume'], ['baci', 'b_spalma'], ['affogato', 'b_nocciola'],
+  ];
+  let coins = original.coins;
+  for (const [j, [dish, rival]] of menu.entries()) {
+    if (j) {
+      await page.locator('.res-actions button').filter({ hasText: 'Dishes' }).click();
+      await screen('stageselect');
+      assert.equal(await page.locator('.dish-card').count(), 4);
+      assert.equal(await page.locator('.dish-card.locked').count(), 0);
+      assert.match(await page.locator('.sweet-note').innerText(), new RegExp(j + ' / 4 stamps'));
+      if (j < 4) await page.locator('[data-dish=' + dish + '].focus').waitFor();
+      assert.equal(await page.locator('.stamp-card .stamped').count(), j);
+      await page.locator('[data-dish=' + dish + ']').click();
+    }
+    await playing();
+    const outcome = await page.evaluate(replay => {
+      const k = window.__kf, r = k.run, d = r.director;
+      if (!r.stage.sweet || r.stage.tasting || r.tourFinale) throw Error('Wrong service mode');
+      // Keep the first ingredient uncollected beyond closing. The clock
+      // waits and every pickup must still appear one at a time, in order.
+      r.time = replay ? 165 : 105;
+      d.update(1/60);
+      if (r.bosses.length || !d.waiting || Math.abs(d.clock - 87) > .01) throw Error('Missing badge did not hold the bell');
+      for (let i=0; i<r.recipeGot.length; i++) {
+        r.time += .02;
+        d.update(1/60);
+        const items = r.pickups.filter(q => q.kind === 'ingredient' && q.alive);
+        if (items.length !== 1 || items[0].value !== i) throw Error('Dessert ingredient order');
+        items[0].alive = false;
+        r.collectIngredient(i);
+      }
+      r.time += .05;
+      d.update(1/60);
+      if (d.waiting || r.bosses.length) throw Error('Missing boss warning window');
+      r.time += 3;
+      d.update(1/60);
+      const b = r.bosses[0];
+      if (!b?.isFinal || r.bosses.length !== 1) throw Error('Missing dessert rival');
+      const live = !!(window.AudioContext || window.webkitAudioContext);
+      if (live && window.__kfSampler.status().requested !== b.def.id) throw Error('Wrong dessert music');
+      b.spawnT = b.invuln = 0;
+      r.hitEnemy(b, b.maxHp * 10, null, 0, 0);
+      if (!r.finalBossDefeated) throw Error('Dessert boss survived');
+      r.victoryT = .01;
+      r.update(1/30);
+      return [r.stage.id, b.def.id, r.tips, r.firstWinBonus, r.coins];
+    }, j === 4);
+    await screen('results');
+    assert.deepEqual(outcome.slice(0,4), [dish, rival, 25, j === 4 ? 0 : 90]);
+    coins += outcome[4];
+    const s = await page.evaluate(() => window.__kf.save);
+    assert.equal(s.coins, coins);
+    for (const key of ['wins','totalCoins','totalKills','kills','runs','bestTime','lastStage','unlockedStages','unlockedChars'])
+      assert.deepEqual(s[key], original[key], 'Side order changed ' + key);
+    assert.equal(s.dessertKills[rival], j === 4 ? 2 : 1);
+    assert.equal(Math.floor(s.records[dish].bestTime), 108);
+    assert.equal(s.records[dish].wins, j === 4 ? 2 : 1);
+    assert.equal(await page.locator('.report-stamps .stamped').count(), Math.min(4, 1 + j));
+    assert.equal(await page.locator('.fresh-stamp').count(), +(j < 4 && s.settings.shake));
+    if (j < 3) await page.locator('.res-actions button.focus').filter({ hasText: 'Dishes' }).waitFor();
+    assert.equal(s.achievements.filter(id => id === 'pasticciere').length, j < 3 ? 0 : 1);
+    assert.equal(await page.locator('.dessert-offer').count(), 0);
+  }
+  await page.reload();
+  await screen('title');
+  await page.evaluate(() => window.__kf.ui.showStageSelect());
+  await page.locator('[data-service=full][aria-pressed=true]').waitFor();
+  await page.locator('[data-dish=carbonara].focus').waitFor();
+  await page.locator('[data-service=sweets]').click();
+  assert.match(await page.locator('.sweet-note').innerText(), /4 \/ 4 stamps/);
+  await page.evaluate(() => window.__kf.ui.showCollection('crimes', 'b_nocciola'));
+  assert.match(await page.locator('.foe-facts').innerText(), /2 defeated/);
+  await page.locator('[data-tab=records]').click();
+  assert.equal(await page.locator('.dessert-records .stamped').count(), 4);
+  assert.match(await page.locator('[data-record=affogato]').innerText(), /01:48/);
+  assert.match(await page.locator('.catalogue-totals').innerText(), /\/ 93 · Backstage 5/);
+  await close();
+  console.log('Desserts · four stamps, late orders, first wins, score, replays and saved campaign selection passed');
+}
+
+async function playRelay() {
+  const { page, screen, playing, close } = await session();
+  await page.evaluate(() => window.__kf.startRun('nonna','foodcourt'));
+  await playing();
+  const result = await page.evaluate(() => {
+    const k = window.__kf, r = k.run, d = r.director;
+    const stops = [], score = [], items = [], bosses = [], targets = [], served = [];
+    const maps = new Set();
+    k.renderer.quality = 'high';
+    const sprite = r.fx.sprite.bind(r.fx);
+    const garnish = new Set();
+    r.fx.sprite = (x, y, id, ...opts) => {
+      if (/^(ingr|dish)\./.test(id)) garnish.add(id);
+      return sprite(x, y, id, ...opts);
+    };
+    const hud = () => {
+      k.ui.updateHud(r, 60);
+      return document.querySelector('.recipe-target').textContent;
+    };
+    const live = !!(window.AudioContext || window.webkitAudioContext);
+    const listen = () => { if (live) score.push(window.__kfSampler.status().requested); };
+    const advance = (to) => {
+      r.time += to - d.clock + .01;
+      d.update(1/60);
+    };
+    listen();
+    for (const [j, end] of [120,360,480,660,780,897].entries()) {
+      if (j !== d.ticket) throw Error('Order missing at ' + d.clock);
+      stops.push(d.order.id);
+      if (j) listen();
+      advance(d.clock + 10);
+      const item = r.pickups.find(q => q.kind === 'ingredient' && q.alive);
+      if (!item || item.value !== j) throw Error('Relay badge missing on ticket ' + j);
+      const ingredient = r.recipe.ingredients[item.value];
+      items.push(ingredient.id);
+      if (!hud().includes(ingredient.it)) throw Error('Missing current ingredient on ' + d.order.id);
+      k.renderer.render(r, 0, null, k.ui.hudCover);
+      const light = k.renderer.daylight;
+      maps.add(String(light.getContext('2d').getImageData(1, 1, 1, 1).data));
+      if (j === 1) {
+        // The olive oil from Caprese is no longer on the menu.
+        garnish.clear();
+        r.service.serve(r);
+        if (!garnish.has('dish.carbonara') || garnish.size !== 1) throw Error('Wrong plating on a fresh order');
+      }
+      if (j === 0 || j === 5) {
+        advance(end + 1);
+        if (!d.waiting || j !== d.ticket || d.clock >= end) throw Error('Relay ignored an unfinished ticket');
+      }
+      garnish.clear();
+      r.collectIngredient(item.value);
+      item.alive = false;
+      const correct = d.order.ingredients.map(i => i.sprite);
+      if (!garnish.has(ingredient.sprite) || [...garnish].some(id => !correct.includes(id)))
+        throw Error('Wrong ingredients served on ' + d.order.id + ' ' + [...garnish]);
+      served.push([...garnish]);
+      targets.push(hud());
+      if (j === 1 || j === 3 || j === 5) {
+        advance([0,300,0,600,0,900][j]);
+        const b = r.bosses[0];
+        bosses.push(b.def.id);
+        listen();
+        if (j < 5) {
+          advance(end + 8);
+          if (!d.waiting || d.ticket !== j || d.clock >= end) throw Error('Relay changed order during a duel');
+        }
+        b.spawnT = b.invuln = 0;
+        r.hitEnemy(b, b.maxHp * 10, null, 0, 0);
+        // A late boss hands off directly to the next dish.
+      }
+      if (j < 5) {
+        // Process all remaining scripted events on their own order, then
+        // change kitchens. Clearing a table must never earn points.
+        advance(end - .03);
+        const prior = r.enemies.filter(e => e.alive), kills = r.kills;
+        advance(end);
+        if (prior.some(e => e.alive) || r.kills !== kills || d.waiting) throw Error('Previous order leaked into ' + d.order.id);
+      }
+    }
+    if (!r.recipeComplete || !r.finalBossDefeated) throw Error('Unfinished relay');
+    r.victoryT = .01;
+    r.update(1/30);
+    return { stops, score, items, bosses, live, targets, served, lights: maps.size };
+  });
+  assert.deepEqual(result.stops, ['caprese', 'carbonara', 'alfredo', 'vongole', 'pesto', 'margherita']);
+  assert.deepEqual(result.items, ['olio', 'guanciale', 'parmigiano', 'vongole', 'basilico', 'pomodoro']);
+  assert.deepEqual(result.targets, ['1/6 Caprese → Carbonara', '2/6 Carbonara → Alfredo', '3/6 Alfredo → Vongole',
+    '4/6 Vongole → Pesto', '5/6 Pesto → Margherita', '6/6 Margherita · Finale']);
+  assert.deepEqual(result.served[3], ['ingr.olio', 'ingr.vongole']);
+  assert.equal(result.lights, 6);
+  assert.deepEqual(result.bosses, ['b_panna', 'b_grattugiato', 'b_fusione']);
+  if (result.live) assert.deepEqual(result.score, ['foodcourt', 'romano', 'b_panna', 'alfredo', 'mare', 'b_grattugiato', 'pesto', 'margherita', 'finalboss']);
+  await screen('results');
+  assert.ok(await page.evaluate(() => window.__kf.save.achievements.includes('dispensa')));
+  await close();
+  console.log('Relay · six kitchens, lights, HUD, serving, late pickups, boss gates, cues and medal passed');
+}
+
 async function finishTour() {
   const { page, screen, playing, close } = await session({ viewport: { width: 568, height: 320 } });
-  // A v2 save with every former dish and the old Giro medal. Both the
-  // medal and bonus win survive the upgrade, but neither counts as dessert.
+  // A returning player can replay the supper earned in the original game.
   await page.evaluate(() => {
     const s = window.__kf.save;
-    for (const id of 'pomodoro carbonara alfredo amatriciana cacioepepe margherita marinara diavola ragu pesto vongole cannoli panettone foodcourt'.split(' ')) {
-      s.records[id] = { wins:1, bestTime:925, bestLevel:36, bestKills:1340, perfect:true };
-    }
-    Object.assign(s, { wins:14, runs:20, achievements:['giro'], totalKills:21789 });
+    for (const id of 'pomodoro carbonara alfredo amatriciana cacioepepe margherita marinara diavola ragu pesto vongole cannoli panettone tiramisu'.split(' '))
+      s.records[id] = { wins:1, bestTime:960, bestLevel:33, bestKills:2300, perfect:true };
+    Object.assign(s, { wins:14, runs:26, achievements:['giro'] });
     localStorage.setItem('kitchenfight.save.v2', JSON.stringify(s));
   });
   await page.reload();
   await screen('title');
   await page.locator('.cookbook').click();
   await page.locator('[data-tab="records"]').click();
-  assert.equal(await page.locator('.tour-marks .won').count(), 13);
+  assert.equal(await page.locator('.tour-marks .won').count(), 14);
+  await page.locator('.replay-ending', { hasText: 'Original supper' }).click();
+  await screen('finale');
+  assert.match(await page.locator('.end-kicker').innerText(), /14 dishes won/i);
+  await page.locator('.end-tour').click();
+  await screen('collection');
+  // A v2 save with one main course still to win. A legacy medal and
+  // a relay win must not count towards the required dishes.
+  await page.evaluate(() => {
+    const s = window.__kf.save;
+    delete s.records.tiramisu;
+    for (const id of 'caprese gricia saltimbocca lasagne norma risotto foodcourt'.split(' ')) {
+      s.records[id] = { wins:1, bestTime:925, bestLevel:36, bestKills:1340, perfect:true };
+    }
+    Object.assign(s, { wins:20, runs:29, achievements:['giro'], totalKills:21789 });
+    localStorage.setItem('kitchenfight.save.v2', JSON.stringify(s));
+  });
+  await page.reload();
+  await screen('title');
+  await page.locator('.cookbook').click();
+  await page.locator('[data-tab="records"]').click();
+  assert.equal(await page.locator('.tour-marks .won').count(), 19);
   assert.equal(await page.locator('.replay-ending').count(), 0);
   await page.evaluate(() => window.__kf.startRun('enzo', 'tiramisu'));
   await playing();
@@ -368,7 +594,7 @@ async function finishTour() {
   if (await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext)))
     assert.equal(await page.evaluate(() => window.__kfSampler.status().requested), 'tavola');
   const winner = await page.evaluate(() => window.__kf.save);
-  assert.equal(winner.wins, 15);
+  assert.equal(winner.wins, 21);
   assert.equal(winner.achievements.filter(id => id === 'giro').length, 1);
   assert.equal(winner.records.tiramisu.wins, 1);
   const [photo] = await Promise.all([page.waitForEvent('download'), page.locator('.save-postcard').click()]);
@@ -384,8 +610,8 @@ async function finishTour() {
   await page.setViewportSize({ width:390, height:844 });
   await page.locator('.cookbook').click();
   await page.locator('[data-tab="records"]').click();
-  assert.equal(await page.locator('.tour-marks .won').count(), 14);
-  assert.match(await page.locator('.tour-counter').innerText(), /13 \/ 14 recipes complete/);
+  assert.equal(await page.locator('.tour-marks .won').count(), 20);
+  assert.match(await page.locator('.tour-counter').innerText(), /19 \/ 20 recipes complete/);
   await page.keyboard.press('ArrowDown');
   await page.locator('.replay-ending.focus').waitFor();
   await page.keyboard.press('Enter');
@@ -568,7 +794,7 @@ async function touchTasting() {
   assert.equal(save.runs, 0);
   assert.equal(save.totalCoins, 999, 'a tasting counted towards a campaign unlock');
   assert.deepEqual(save.records, {});
-  assert.deepEqual(save.unlockedStages, ['pomodoro']);
+  assert.deepEqual(save.unlockedStages, startingOrders);
   await page.locator('.res-actions button').filter({ hasText: 'Cookbook' }).tap();
   await screen('collection');
   assert.match(await page.locator('.rc-head h3').innerText(), /Treviso/);
@@ -583,7 +809,7 @@ async function touchTasting() {
   assert.deepEqual(await page.evaluate(() => {
     const { run, save } = window.__kf;
     return [run.stage.id, run.stage.tasting, save.lastStage, save.unlockedStages];
-  }), ['carbonara', true, 'pomodoro', ['pomodoro']]);
+  }), ['carbonara', true, 'pomodoro', startingOrders]);
   await close();
   console.log('Mobile · touch controls, illustrated steps, cooking checklist, print, tasting, final boss and save isolation passed');
 }
@@ -597,10 +823,10 @@ async function creditsAndMusic() {
   await page.getByRole('button', { name: 'Credits' }).click();
   await page.getByRole('button', { name: 'Audio sources' }).click();
   const sources = await page.locator('.credit-sources').innerText();
-  assert.match(sources, /Sonatina Symphonic Orchestra/);
+  assert.match(sources, /Versilian Studios Chamber Orchestra/);
   assert.match(sources, /Oculus Audio Pack/);
   await page.getByRole('button', { name: 'Music' }).click();
-  assert.equal(await page.locator('[data-piece]').count(), 42);
+  assert.equal(await page.locator('[data-piece]').count(), 68);
   await page.locator('[data-piece=mare]').click();
   await screen('music');
   const live = await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
@@ -637,7 +863,7 @@ async function creditsAndMusic() {
   const rate = wav.readUInt32LE(24);
   const bytes = wav.readUInt32LE(40);
   assert.ok(Math.abs(bytes / (4 * rate) - 111.72414) < 0.001, 'loop overlap in recording');
-  assert.match(wav.toString('utf8', 44 + bytes), /Vento di mare[\s\S]+Sonatina Symphonic Orchestra/);
+  assert.match(wav.toString('utf8', 44 + bytes), /Vento di mare[\s\S]+Versilian Studios Chamber Orchestra/);
   let peak = 0, stereo = 0;
   for (let i = 44; i < 44 + bytes; i += 4 * 19) {
     peak = Math.max(peak, Math.abs(wav.readInt16LE(i)));
@@ -678,8 +904,8 @@ async function creditsAndMusic() {
   await page.locator('.track[data-id=b_ketchup][aria-pressed=true]').waitFor();
   if (live) await page.waitForFunction(() => window.__kfSampler.status().playing === 'b_ketchup');
   const visible = page.locator('.track:visible');
-  assert.equal(await visible.count(), 19);
-  for (const [shelf, count] of [['All', 42], ['Classics', 10], ['Recipes', 14]]) {
+  assert.equal(await visible.count(), 35);
+  for (const [shelf, count] of [['All', 68], ['Classics', 10], ['Recipes', 24]]) {
     await page.locator('[data-shelf=' + shelf + ']').click();
     assert.equal(await visible.count(), count);
   }
@@ -687,7 +913,7 @@ async function creditsAndMusic() {
   await page.locator('[aria-label="Next track"]').click();
   await page.locator('.track[data-id=pomodoro][aria-pressed=true]').waitFor();
   await page.locator('[aria-label="Previous track"]').click();
-  await page.locator('.track[data-id=dolci][aria-pressed=true]').waitFor();
+  await page.locator('.track[data-id=baci][aria-pressed=true]').waitFor();
   await page.locator('[data-shelf=Rivals]').click();
   if (live) await page.locator('.autoplay').click();
   else await page.locator('[aria-label="Next track"]').click();
@@ -798,6 +1024,8 @@ try {
   browser = await driver.launch();
   console.log(`Testing ${engine} ${browser.version()} with ${offline ? 'file' : built ? 'Pages preview' : 'HTTP'} loading`);
   await playCampaign();
+  await playDesserts();
+  await playRelay();
   await finishTour();
   await touchTasting();
   await tryEquipment();

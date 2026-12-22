@@ -43,7 +43,9 @@ const SHORT_DISH: Record<string, string> = {
   cannoli: 'Cannoli',
   panettone: 'Panettone',
   tiramisu: 'Tiramisù',
-  foodcourt: 'Menù degli Orrori',
+  caprese: 'Caprese', gricia: 'Gricia', saltimbocca: 'Saltimbocca', lasagne: 'Lasagne', norma: 'Norma',
+  risotto: 'Risotto', affogato: 'Affogato', granita: 'Granita', zabaione: 'Zabaione', baci: 'Baci di dama',
+  foodcourt: 'Staffetta',
 };
 
 export function shortDishName(r: RecipeDef): string {
@@ -58,6 +60,8 @@ export const COURSE_EN: Record<Course, string> = {
   'Dal Sud e dal Mare': 'From the South and the sea',
   'I Dolci': 'The desserts',
   'Il Gran Finale': 'The grand finale',
+  'Secondi': 'Main courses',
+  'Piccoli dolci': 'Sweet side orders',
   'Fuori menù': 'Bonus challenge',
 };
 

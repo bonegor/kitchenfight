@@ -4,16 +4,18 @@
 
 ## Current game
 
-The campaign has **14 recipes** and a separate Food Court challenge. Each full service
+The campaign has **20 recipes**, four quick desserts and a separate Food Court relay. Each full service
 has three encounters. A win at the last boss and a complete dish are tracked separately.
-The Giro d’Italia ending requires a win on all 14 full dishes. The new postcard uses the
-player’s own statistics. A previously earned medal survives a save migration, while
-access to the supper follows the actual dish records.
+The Giro d’Italia ending requires a win on all 20 full dishes. The postcard uses the
+player’s own statistics. Anyone with the original 14 wins and the Giro medal can
+still revisit the supper.
 
 | Mode | Encounters | Progress |
 | --- | --- | --- |
 | Full service | Bosses at 5, 10 and 15 minutes | Campaign records, stars, discoveries, unlocks and coins |
 | Assaggio | All recipe steps from 0:06 through 2:35 and one boss at 3:00 | Spendable coins only |
+| Piccoli dolci | All steps from 0:05 through 1:10 and one boss at 1:30 | A stamp for each different win, 25 coins in tips across the steps and 90 extra coins for a first win |
+| La Staffetta | Six successive tickets, with a boss on orders two, four and six | A separate record and medal, outside the Giro |
 | Practice | Harmless targets for a single weapon at three ranks | Disposable save, no rewards |
 
 The first full-service ingredient arrives at nine seconds. A directional kitchen sound
@@ -21,6 +23,13 @@ and an arrow lead to it. Each pickup demonstrates a step from the recipe and ser
 a clearing wave. After that, defeating the recipe’s intruders refills the plate.
 The final step adds a full heal, extra Might and coins. The pause menu keeps the
 method, dodge advice and equipment pairings available throughout the fight.
+
+Each rival in the [research notes](ORDERS.md) changes the recipe on the current order.
+The new dishes and the relay draw every wave and every summoned helper from that
+order. A handover removes the old enemies, shots, hazards and queued advice before
+the new order starts. In the relay the next ticket waits for its predecessor. In a
+dessert the boss warning waits for a complete recipe. The clock measuring survival
+continues throughout, so a late pickup still counts towards the player's time.
 
 The original design and tuning notes below document earlier revisions. Current
 implementations live in [the director](../src/game/director.ts), [the menu](../src/game/stages.ts),

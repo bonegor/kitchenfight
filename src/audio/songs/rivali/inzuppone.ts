@@ -71,7 +71,7 @@ export const inzuppone: SongDef = {
   stepsPerBeat: 4,
   barSteps: 12,
   scale: 'D minor',
-  gainDb: -1.95,
+  gainDb: -1.55,
   humanize: 0.0037,
   reverb: { ...theatre, rt60: 1.93, wet: 1.27 },
   channels: ensemble({

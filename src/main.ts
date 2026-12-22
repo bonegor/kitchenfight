@@ -24,10 +24,11 @@ import './gfx/art/index';
 import.meta.glob('./audio/index.ts', { eager: true });
 import { audio } from './audio/audio';
 import { battleScore } from './audio/musiccredits';
-import { keepStageSprites, prerenderAll, warmSprites } from './gfx/sprites';
+import { keepStageSprites, prerenderAll, spriteIds, warmSprites } from './gfx/sprites';
 import { floorPrefix, variantSprites } from './gfx/envvariants';
 import { Input } from './core/input';
-import { loadSave, writeSave, defaultSave, SaveData } from './core/save';
+import { allowedInPlayer } from './core/platform';
+import { loadSave, writeSave, defaultSave, storageWritable, SaveData } from './core/save';
 import { Run, RunHooks } from './game/run';
 import { Renderer } from './game/render';
 import { UI } from './ui/ui';
@@ -36,12 +37,14 @@ import { stageById, STAGES, isDishUnlocked, refreshUnlocks, tastingStage, type S
 import { charById, refreshChefs, POWERUPS, CHARACTERS } from './game/passives';
 import type { Enemy } from './game/entities';
 import { awardMedals, awardSaveMedals } from './game/medals';
-import { RECIPES, recipeById } from './game/recipes';
+import { RELAY, recipeById } from './game/recipes';
 import { ENEMIES } from './game/enemies';
 import { ENCOUNTERS } from './game/bosses/encounters';
+import { CONTENDER_BY_ID } from './game/bosses/cast';
+import type { CharacterDef } from './game/types';
 
 /** A run needs its own actors and scenery, regardless of which menu the player came from. */
-function stageArt(st: StageDef, chef: string): string[] {
+function stageArt(st: StageDef, chef: CharacterDef): string[] {
   const actors = new Set(st.waves.flatMap(w => w.pool.map(([id]) => id)));
   for (const e of st.events) if (e.enemy) actors.add(e.enemy);
   for (const b of st.bosses) {
@@ -49,8 +52,13 @@ function stageArt(st: StageDef, chef: string): string[] {
   }
   const recipe = recipeById(st.recipe);
   if (recipe?.featured) actors.add(recipe.featured);
+  // The starting weapon and common hit effects must be ready on frame one.
+  // Save the other loadouts and evolved attacks for the first quiet moments.
+  const weapon = chef.weapon === 'forchette' ? 'forchetta' : chef.weapon;
   return [
-    chef, floorPrefix(st), 'prop.' + st.env, 'prop.common', 'proj.', 'pickup.', 'fx.', 'ui.chest',
+    chef.sprite, floorPrefix(st), 'prop.' + st.env, 'prop.common', 'pickup.', 'ui.chest',
+    'proj.' + weapon, 'proj.e_', 'fx.wake.', 'fx.puff', 'fx.spark', 'fx.steam',
+    'fx.star', 'fx.splat.', 'fx.chunk.', 'fx.servizio', 'fx.hot_rim', 'fx.slip_rim',
     ...variantSprites(st),
     ...[...actors].map(id => ENEMIES[id].sprite),
     ...(recipe ? [recipe.sprite, ...recipe.ingredients.map(i => i.sprite)] : []),
@@ -75,6 +83,7 @@ function prepareSave(s: SaveData): SaveData {
 
 class App {
   save: SaveData = prepareSave(loadSave());
+  canSave = storageWritable();
   canvas = document.getElementById('game') as HTMLCanvasElement;
   input = new Input(this.canvas);
   renderer = new Renderer(this.canvas);
@@ -125,6 +134,7 @@ class App {
 
   async boot() {
     const loading = this.ui.showLoading();
+    document.getElementById('arrival')?.remove();
     // Keep the poster interactive without waiting for hundreds of unrelated battle frames.
     const icons = prerenderAll(['icon.p.profumo', 'icon.p.ricettario', 'icon.coin']);
     loading.set(0.35);
@@ -151,14 +161,11 @@ class App {
     const st = STAGES.find((x) => x.id === this.save.lastStage && isDishUnlocked(this.save, x.id)) ?? STAGES[0];
     audio.preload([st.score[0]]).catch(() => undefined);
     const chef = charById(this.save.lastChar);
-    const cards = RECIPES.flatMap(r => [
-      ...r.ingredients.map(i => i.sprite), ...r.intruders.map(i => ENEMIES[i.enemy].sprite),
-    ]);
-    this.stopWarmup = warmSprites([chef.portrait, 'icon.star', ...cards], stageArt(st, chef.sprite));
+    this.stopWarmup = warmSprites([chef.portrait, 'icon.star'], stageArt(st, chef));
   }
 
   persist() {
-    writeSave(this.save);
+    this.canSave = writeSave(this.save);
   }
 
   applySettings() {
@@ -184,7 +191,7 @@ class App {
   private keepAwake() {
     if (this.wakeLock || !this.run || document.hidden) return;
     const wl = (navigator as any).wakeLock;
-    if (!wl?.request) return;
+    if (!wl?.request || !allowedInPlayer('screen-wake-lock')) return;
     Promise.resolve()
       .then(() => wl.request('screen'))
       .then((lock: any) => {
@@ -237,8 +244,14 @@ class App {
 
   toggleFullscreen() {
     const d = document as any;
-    if (!document.fullscreenElement) (document.documentElement.requestFullscreen?.() ?? d.webkitRequestFullscreen?.call(document.documentElement))?.catch?.(() => undefined);
-    else document.exitFullscreen?.().catch(() => undefined);
+    const root = document.documentElement as any;
+    const exit = !!(d.fullscreenElement || d.webkitFullscreenElement);
+    const change = exit ? d.exitFullscreen ?? d.webkitExitFullscreen : root.requestFullscreen ?? root.webkitRequestFullscreen;
+    try {
+      change?.call(exit ? d : root)?.catch?.(() => undefined);
+    } catch {
+      // Some embeds reserve fullscreen control for the enclosing page.
+    }
   }
 
   replaceSave(progress: SaveData = defaultSave()) {
@@ -267,11 +280,16 @@ class App {
     // away and can be painted in small pieces during quiet frames.
     this.stopWarmup?.();
     this.stopWarmup = undefined;
-    const art = stageArt(st, ch.sprite);
+    const art = stageArt(st, ch);
     keepStageSprites([...art, ...st.bosses.map(b => ENEMIES[b.id].sprite)]);
     prerenderAll(art, loading.set).then(() => {
       let movement = 0;
+      // The relay opens with its own overture and follows each subsequent
+      // kitchen's theme. Only the current ticket may hand off to a battle.
+      const relay = st.id === 'foodcourt';
+      const orderScore = (i: number) => i === 0 ? st.score[0] : stageById(RELAY[i].dish).score[0];
       const hooks: RunHooks = {
+        onOrder: i => audio.playMusic(orderScore(i), { fade: 1.15 }),
         onLevelUp: () => this.ui.showLevelUp(run),
         onChest: (rewards, gold) => this.ui.showChest(run, rewards, gold),
         onBoss: (e: Enemy, final: boolean) => {
@@ -285,7 +303,13 @@ class App {
             movement = Math.min(movement + 1, st.score.length - 1);
             const lead = run.leadBoss;
             if (lead) audio.playMusic(battleScore(lead.def.id), { fade: 0.6 });
-            else if (!run.finalBossDefeated) audio.playMusic(st.score[movement], { fade: 1.2 });
+            else if (!run.finalBossDefeated) {
+              // If the bell was already waiting for this boss, changeOrder
+              // starts the next theme on the next tick.
+              const ticket = run.director.ticket;
+              if (!relay || !run.director.waiting || !run.recipeGot[ticket])
+                audio.playMusic(relay ? orderScore(ticket) : st.score[movement], { fade: 1.2 });
+            }
           } else {
             this.ui.victoryBanner(run);
           }
@@ -310,21 +334,38 @@ class App {
       this.ui.buildHud(run);
       this.renderer.needsFrame = true;
       this.renderer.updateCamera(run, 0, true);
+      // Draw at most one spare pose at a time. A fast pickup can always
+      // request its sprite immediately. Boss shots follow their own cues.
+      const equipment = spriteIds('proj.').filter(id => !id.startsWith('proj.ticket.'));
+      this.stopWarmup = warmSprites([], ['fx.', ...equipment], 20);
       audio.playMusic(st.score[0], { fade: 0.8 });
       void audio.preload(['gameover']);
+      // A missed pickup or long duel pauses the kitchen clock. Keep
+      // preloading close to the upcoming cue, even after an extended wait.
+      const before = (at: number, prepare: () => void) => {
+        const check = () => {
+          if (this.run !== run) return;
+          const left = at - run.director.clock;
+          if (left > 0) run.schedule(left, check);
+          else prepare();
+        };
+        check();
+      };
+      if (relay) RELAY.forEach(({ at }, i) => {
+        if (i) before(at - 30, () => { void audio.preload([orderScore(i)]); });
+      });
       // Even at one frame every 120 ms we can prepare a rival before
       // the next music cue, including a left-facing carton and its label.
-      st.bosses.forEach(({ at, id }) => run.schedule(at - 75, () => {
-        if (this.run !== run) return;
+      st.bosses.forEach(({ at, id }) => before(at - 75, () => {
         this.stopWarmup?.();
-        this.stopWarmup = warmSprites([], [ENEMIES[id].sprite], 120);
+        const shot = CONTENDER_BY_ID[id]?.shot;
+        this.stopWarmup = warmSprites([], [ENEMIES[id].sprite, ...(shot ? [shot] : [])], 120);
       }));
       // Stage the next pair of cues close to the encounter. Loading the whole
       // suite at the start would evict tracks from the audio cache before use.
-      st.bosses.forEach(({ at, id }, i) => run.schedule(at - 45, () => {
-        if (this.run !== run) return;
+      st.bosses.forEach(({ at, id }, i) => before(at - 45, () => {
         const final = i === st.bosses.length - 1;
-        const after = final ? (run.tourFinale ? 'tavola' : 'victory') : st.score[i + 1];
+        const after = final ? (run.tourFinale ? 'tavola' : 'victory') : relay ? orderScore(run.director.ticket) : st.score[i + 1];
         void audio.preload(['gameover', battleScore(id), after]);
       }));
       // Use game time so a paused kitchen never starts talking in a menu.
@@ -346,7 +387,7 @@ class App {
           [15, 'Collect basil leaves and other food drops to level up.'],
           [27, 'Defeat recipe intruders to refill the dish. A full dish releases a wave of ingredients!'],
           [34, 'Smash crates and flour sacks — they hide food and coins.'],
-          [st.tasting ? 46 : 140, 'Max a weapon + own its passive, then open a picnic basket to EVOLVE it.'],
+          [st.tasting || st.sweet ? 46 : 140, 'Max a weapon + own its passive, then open a picnic basket to EVOLVE it.'],
         ];
         // on the run's own clock: a tip does not come up behind a level-up or the pause screen
         tips.forEach(([t, msg], i) => {
@@ -384,12 +425,14 @@ class App {
     run.state = victory ? 'victory' : 'dead';
     if (retired) run.lastDamageSource = '';
     const prev = this.save.records[run.stage.id];
-    const newRecord = !run.stage.tasting && (!prev || run.time > prev.bestTime + 0.5);
+    const newRecord = !run.stage.tasting && !run.stage.sweet && (!prev || run.time > prev.bestTime + 0.5);
     const wasPerfect = !!prev?.perfect; // commitResults sets perfect on this same record
     run.commitResults(victory);
     const unlocks: { icon: string; text: string }[] = [];
-    const fresh = run.stage.tasting ? [] : refreshUnlocks(this.save);
-    if (!run.stage.tasting) {
+    const fresh = run.stage.tasting || run.stage.sweet ? [] : refreshUnlocks(this.save);
+    if (run.stage.sweet) {
+      for (const m of awardMedals(this.save, run, victory)) unlocks.push({ icon: m.icon, text: m.name + ' · ' + m.desc });
+    } else if (!run.stage.tasting) {
       // Only a full service can put a star or a new dish on the menu.
       if (run.recipeComplete && !wasPerfect) unlocks.push({ icon: run.recipe?.sprite ?? 'icon.star', text: `First star · ${run.stage.name}` });
       for (const s of fresh) unlocks.push({ icon: recipeById(s.recipe)?.sprite ?? 'icon.star', text: `New dish · ${s.name}` });

@@ -79,7 +79,7 @@
 .rs-dish { display: block; position: relative; width: 42px; height: 32px; object-fit: contain; }
 .rs-body { display: grid; justify-items: center; gap: 3px; }
 .rs-row { display: flex; align-items: center; gap: 5px; }
-.recipe-target { font-size: 13px; letter-spacing: .16px; line-height: 1; color: #ffe4ab; white-space: nowrap; }
+.recipe-target { position: relative; font-size: 13px; letter-spacing: .16px; line-height: 1; color: #ffe4ab; white-space: nowrap; }
 .recipe-target.ready { color: #a4ffad; }
 .recipe-strip .ri { position: relative; width: 27px; height: 27px; flex: none; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffaf0, #dcc497); border: 2px solid #7a6040; display: grid; place-items: center; }
 .recipe-strip .ri img { width: 22px; height: 22px; object-fit: contain; filter: grayscale(1) brightness(0.9) opacity(0.55); transition: filter 0.3s; }
@@ -87,13 +87,19 @@
 .recipe-strip .ri.got { border-color: var(--gold); background: radial-gradient(circle at 40% 35%, #fffef4, #ffe28a); }
 .recipe-strip .ri.got img { filter: none; }
 .recipe-strip .ri.got .ck { transform: scale(1); }
-.recipe-strip .ri.pop { animation: riPop 0.7s cubic-bezier(0.2, 1.8, 0.5, 1); }
+.recipe-strip .ri.pop { animation: riPop .62s cubic-bezier(.22, .78, .35, 1); }
 .recipe-strip .ri.onmap:not(.got) { border-color: #7cff8a; animation: riPulse 1.1s ease-in-out infinite; }
 .recipe-strip .ri.onmap:not(.got) img { filter: grayscale(0.3) opacity(0.85); }
 .recipe-strip .rs-star { display: none; color: var(--gold); font-size: 17px; }
 .recipe-strip.complete { border-color: var(--gold); }
 .recipe-strip.complete .rs-star { display: block; }
-@keyframes riPop { 0% { transform: scale(0.4); } 45% { transform: scale(1.6) rotate(-8deg); box-shadow: 0 0 0 6px rgba(124, 255, 138, 0.6); } 100% { transform: none; } }
+/* Grow toward the timer and keep the new instruction legible below the badge. */
+@keyframes riPop {
+  0% { transform: scale(.64); }
+  33% { transform: translateY(-4px) scale(1.24) rotate(-9deg); box-shadow: 0 0 0 2px #86ff99ba, 0 1px 9px #aaf97899; }
+  70% { transform: translateY(0) scale(.96) rotate(3deg); }
+  100% { transform: none; }
+}
 @keyframes riPulse { 50% { box-shadow: 0 0 0 3px rgba(124, 255, 138, 0.55), 0 0 12px rgba(124, 255, 138, 0.8); } }
 .boss-bar {
   padding: 4px 10px 6px 6px; border-radius: 24px 12px 12px 24px; background: #360f19f2;

@@ -1,5 +1,8 @@
 # `gameover` — "Ridi, Pagliaccio" (sad accordion, sad trombone)
 
+> These session notes describe the first recording. The [release instrument list](../credits/music-samples.md)
+> documents the current players, recordings and licences.
+
 The defeat sting. A lone street accordion sobs Leoncavallo's "Ridi, Pagliaccio, sul tuo amore
 infranto!" over soft strings and pizzicato; then a sad trombone deflates it ("wah – wah – wah –
 waaah", with a flexatone wobble) and a timpani + slapstick "BONK" ends it. One-shot, 13.8 s.

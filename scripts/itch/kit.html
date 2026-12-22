@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title · itch.io launch kit</title>
+<link rel="icon" href="page/Cover-630x500.jpg">
+<style>
+  :root{ --ink:#2e231d; --wine:#972e1e; --green:#07534a; --sand:#e2c89f; --paper:#fffbef; --cream:#f6ebd6; }
+  * { box-sizing:border-box }
+  body { margin:0; color:var(--ink); background:#093333 url("page/Background-tile.png"); font:16px/1.53 "Segoe UI",system-ui,sans-serif }
+  main { width:min(1020px,100%); margin:auto; background:var(--paper); box-shadow:0 0 52px #001919b0 }
+  header,.label,nav,footer,.row { display:flex; align-items:center; justify-content:space-between; gap:1em }
+  header,footer { color:var(--paper); background:#082e2d; padding:14px 5% }
+  header, .eyebrow, nav,small { font:700 .8rem/1.4 "Segoe UI",system-ui,sans-serif; text-transform:uppercase; letter-spacing:.075em }
+  header b { color:#ffda8b }
+  img, video { display:block; width:100%; height:auto }
+  nav { position:sticky; top:0; z-index:2; justify-content:space-around; gap:0; background:#fff6e3; border-bottom:1px solid var(--sand); box-shadow:0 3px 12px #44200013 }
+  a{ color:var(--green); text-underline-offset:.2em }
+  a:hover, nav a:hover { color:var(--wine) }
+  nav a { flex:1; padding:18px 0; text-align:center; text-decoration:none }
+  nav a:hover,nav a:focus-visible { background:var(--cream) }
+  section { padding:clamp(28px,5vw,54px) 5.5%; scroll-margin-top:52px }
+  section+section { border-top:1px solid var(--sand) }
+  h1,h2,h3 { font:700 clamp(1.95rem,4.2vw,2.7rem)/1.08 Georgia,serif; letter-spacing:-.03em; margin:.12em 0 .4em; color:var(--wine) }
+  h3,.article h2 { font-size:1.55rem; margin-top:1.25em; color:var(--green) }
+  .article h3 { font-size:1.23rem; color:var(--ink) }
+  p { margin:.6em 0 1.15em }
+  .eyebrow,small { color:var(--green) }
+  .row { border-top:1px solid var(--sand); padding:15px 0; text-decoration:none }
+  .row b { display:block; font-size:1.08em }
+  .row span { color:var(--ink); font-size:.94rem }
+  .row i { min-width:max-content; font:600 .94rem/1.3 "Segoe UI",sans-serif; font-variant-numeric:tabular-nums }
+  .row.hot { margin:23px 0 10px; padding:19px; border:none; border-radius:12px; background:var(--green); color:white; box-shadow:0 4px #083a35 }
+  .row.hot:hover,button:hover { background:#90351a }
+  .row.hot:active,button:active { transform:translateY(2px); box-shadow:none }
+  .hot span { color:var(--paper) }
+  .row i::after { content:' ↓' }
+  aside { margin-top:18px; border-left:4px solid #e6a439; background:var(--cream); padding:15px 22px }
+  .label { padding:20px 0 8px; border-top:1px solid var(--sand); font-weight:700; color:var(--green) }
+  button { color:white; font:inherit; font-size:.9rem; cursor:pointer; padding:7px 14px; border:none; border-radius:8px; background:var(--green) }
+  @media screen and (max-width:420px) { .label button { flex:none } .label { flex-wrap:wrap } }
+  .copy { white-space:pre-line; margin:0 0 22px; user-select:all }
+  .article { padding:5px 5% 7px; background:white; border:1px solid var(--sand); border-radius:12px; margin:5px 0 24px }
+  small { font-size:.9rem; text-transform:none; letter-spacing:0; font-weight:400 }
+  li { margin:.45em 0 }
+  .gallery,.art { display:grid; gap:18px; grid-template-columns:repeat(2,minmax(0,1fr)); margin:24px 0; align-items:start }
+  .art { grid-template-columns:1fr 1.4fr }
+  video::cue { font-family:system-ui,sans-serif; background-color:rgba(20,12,8,.88) }
+  .art a,.gallery a { font-size:.92em; font-weight:600; text-decoration:none }
+  .gallery a:hover img, .art a:hover img { outline:3px solid var(--green) }
+  .art img,.gallery img,video { margin:0 0 .4em; border-radius:9px; box-shadow:0 2px 6px #38130b30 }
+  .gallery a:first-child { grid-column:1/-1 }
+  .pill { font-size:.94rem; font-weight:700; color:var(--green); background:#e2f1e4; border-radius:2em; padding:6px 14px; white-space:nowrap }
+  label { display:flex; gap:12px; padding:12px 0; border-top:1px solid var(--sand); cursor:pointer }
+  input { accent-color:var(--green); width:21px; height:21px; flex:none }
+  label:has(input:checked) { color:var(--green) }
+  :focus-visible { outline:3px solid #db751b; outline-offset:3px }
+  footer { font-size:.88rem }
+  footer a { color:#ffda8b }
+  footer a:hover { color:white }
+  @media(max-width:620px){
+    body{ font-size:15px }
+    nav,header{font-size:.68rem;letter-spacing:.03em}
+    .row{align-items:flex-start;gap:.55rem}
+    .row span{font-size:.87rem}
+    .row i{font-size:.8rem;margin-top:.32rem}
+    .art,.gallery,.split{grid-template-columns:1fr}
+    .row.hot {padding:14px}
+    .article{padding:0 4%}
+    ul{padding-left:1.4em}
+    .pill{font-size:.8rem}
+  }
+  @media print {body, main {background:white;box-shadow:none} nav,button,video{display:none} section{page-break-before:always} #uploads {page-break-before:auto} label,.row,.art,.gallery a{break-inside:avoid} }
+</style>
+<main>
+<header><span>itch.io launch kit · v$version</span><b>Local files</b></header>
+<img src="page/Banner-1920x636.jpg" width="1920" height="636" alt="Kitchen Fight! · Difendi la tradizione!">
+<nav aria-label="Launch kit">
+  <a href="#uploads">Uploads</a><a href="#copy">Page copy</a><a href="#art">Artwork</a><a href="#film">Trailer</a><a href="#checks">Checks</a>
+</nav>
+<section id="uploads">
+  <div class="eyebrow">01 &nbsp; / &nbsp; Project settings</div>
+  <h1>Set up your game</h1>
+  <p>Start a <strong>Game</strong> project on itch.io. Choose <strong>HTML</strong> for the kind of project, <strong>Released</strong> for the development status and <strong>Draft</strong> for visibility while you preview. Upload the files individually. This guide works offline and never publishes anything.</p>
+  <a class="row hot" href="uploads/Kitchen-Fight-HTML5.zip" download>
+    <div><b>HTML5 game</b><span>Mark this ZIP as playable in the browser. Keep its $count files zipped.</span></div><i>$game</i>
+  </a>
+  <a class="row" href="uploads/Kitchen-Fight-Offline.zip" download>
+    <div><b>Offline edition</b><span>Downloadable HTML game with the cookbook, instructions and credits.</span></div><i>$offline</i>
+  </a>
+  <a class="row" href="pdf/Kitchen-Fight-Ricettario.pdf" target="_blank">
+    <div><b>Illustrated cookbook</b><span>Optional separate download for readers. 32 pages.</span></div><i>$book</i>
+  </a>
+  <a class="row" href="uploads/Kitchen-Fight-Soundtrack.zip" download>
+    <div><b>Original soundtrack</b><span>Soundtrack download. Five volumes, 68 MP3s, artwork and playlists.</span></div><i>$music</i>
+  </a>
+  <aside><strong>Recommended embed</strong> &nbsp; 960 × 540 in the page. Turn on Click to play, mobile support and the fullscreen button. Leave scrollbars off. The offline download opens in a desktop browser, so leave native platform flags empty. Choose your own donation and comment settings.</aside>
+</section>
+<section id="copy">
+  <div class="eyebrow">02 &nbsp; / &nbsp; Store listing</div>
+  <h2>Copy for the page</h2>
+  <p>Copy each field, or open the <a href="page/Store-copy.txt">plain text</a> and <a href="page/Description.html">formatted description</a>. Suggested category <strong>Action</strong>. Language <strong>English</strong>.</p>
+  <div class="label">Title<button type="button" data-id="name">Copy</button></div><p class="copy" id="name">$title</p>
+  <div class="label">Short description<button type="button" data-id="short">Copy</button></div><p class="copy" id="short">$short</p>
+  <div class="label">Suggested tags<button type="button" data-id="tags">Copy</button></div><p class="copy" id="tags">$tags</p>
+  <div class="label">Description<button type="button" data-id="body">Copy formatted</button></div>
+  <div id="body" class="article">$body</div>
+  <div class="label">How to play<button type="button" data-id="how">Copy</button></div><p class="copy" id="how">$controls</p>
+  <div class="label">Download instructions<button type="button" data-id="instructions">Copy</button></div><p class="copy" id="instructions">$install</p>
+  <aside><strong>Generative AI disclosure</strong> &nbsp; Select Yes. Include graphics, sound, text and dialogue, and code. OpenAI ImageGen produced the paintings. AI-assisted work also includes the writing, code, musical scores and synthesised sound design.</aside>
+  <h3>Launch announcement</h3>
+  <p>Optional <a href="page/Launch-post.txt">devlog draft</a> for release day. It assumes the game is public with all three downloads.</p>
+  <div class="label">Headline<button type="button" data-id="headline">Copy</button></div><p class="copy" id="headline">$headline</p>
+  <div class="label">Post<button type="button" data-id="announcement">Copy</button></div><p class="copy" id="announcement">$announcement</p>
+</section>
+<section id="art">
+  <div class="eyebrow">03 &nbsp; / &nbsp; Page design</div>
+  <h2>Dress the table</h2>
+  <p>Open any image at full size. The cover and screenshots go in the project editor. Add the banner and player image in the theme editor.</p>
+  <div class="art">
+    <a href="page/Cover-1260x1000.jpg"><img width="1260" height="1000" src="page/Cover-1260x1000.jpg" alt="Chef Enzo takes on a ketchup bottle and pineapple with a rolling pin.">Listing cover · 1260 × 1000</a>
+    <a href="page/Player-1920x1080.jpg"><img width="1920" height="1080" src="page/Player-1920x1080.jpg" alt="An Italian table set for a feast.">Click to play background · 1920 × 1080</a>
+  </div>
+  <p><a href="page/Banner-1920x636.jpg">Wide banner</a> · <a href="page/Social-1200x630.jpg">Social card</a> · <a href="page/Background-tile.png">Repeating background</a> · <a href="page/Logo.png">Transparent logo</a> · <a href="page/Cover-630x500.jpg">Smaller cover</a></p>
+  <p>Try deep green <strong>#093333</strong> around a cream panel <strong>#FFFBEF</strong>. Use brown <strong>#2E231D</strong> text and tomato red <strong>#972E1E</strong> for links and buttons.</p>
+  <h3>Five gameplay screenshots</h3>
+  <div class="gallery">$screenshots</div>
+</section>
+<section id="film">
+  <div class="eyebrow">04 &nbsp; / &nbsp; Gameplay video</div>
+  <h2>Launch trailer</h2>
+  <p>41.5 seconds of gameplay and menu footage with a new arrangement of <em>Un salto e via</em>. The video is local. Add a hosted video link to the project page if you decide to share it.</p>
+  <video controls playsinline preload="none" poster="page/Player-1920x1080.jpg" src="page/Kitchen-Fight-Trailer.mp4" width="1920" height="1080" aria-label="Launch trailer">
+    <track kind="captions" label="English" srclang="en" src="data:text/vtt;base64,$captions">
+  </video>
+  <a href="page/Kitchen-Fight-Trailer.mp4" download>1080p60 MP4 · $trailer</a> · <a href="page/Kitchen-Fight-Trailer.en.srt" download>English captions</a> · <a href="page/Trailer-transcript.txt">Descriptive transcript</a>
+</section>
+<section id="checks">
+  <div class="eyebrow">05 &nbsp; / &nbsp; Private preview</div>
+  <div class="row" style="border:0;padding:0"><h2>Before going public</h2><output class="pill" aria-live="polite"></output></div>
+  <p>These checks are for your hosted draft. They reset when you close this guide.</p>
+  <label><input type="checkbox">Confirm only the HTML5 build has the browser-play flag. Check the other three downloads and the AI disclosure.</label>
+  <label><input type="checkbox">Check your URL, title, thumbnail and screenshot order. Confirm that pricing and comments reflect your choices.</label>
+  <label><input type="checkbox">Launch from the page. Check music after the first click, movement, pause, fullscreen and a dessert boss.</label>
+  <label><input type="checkbox">Try the page on a phone. Rotate it, tap pause and resume. Check that the game gets the whole play area.</label>
+  <label><input type="checkbox">Reopen the draft to check progress. If storage is blocked, try exporting from Settings and importing the backup.</label>
+  <label><input type="checkbox">Open the downloads from the draft. Check the cookbook, an offline run and a soundtrack playlist before changing visibility.</label>
+  <p><a href="https://itch.io/docs/creators/html5">HTML5 guide</a> · <a href="https://itch.io/docs/creators/getting-started">Project editor</a> · <a href="https://itch.io/docs/creators/quality-guidelines">Listing guidelines</a> · <a href="https://itch.io/t/4309690/generative-ai-disclosure-tagging">AI disclosure</a></p>
+</section>
+<footer><span>$title · $version</span><a href="SHA256SUMS">File checksums</a><a href="#uploads">Back to uploads ↑</a></footer>
+</main>
+<script>
+  const boxes = Array.from(document.querySelectorAll('input'));
+  const update = () => document.querySelector('output').textContent = boxes.filter(b=>b.checked).length+' / '+boxes.length+' done';
+  for (const box of boxes) box.onchange = update;
+  update();
+  for (const b of document.querySelectorAll('button[data-id]')) {
+    const caption = b.textContent;
+    b.setAttribute('aria-label',caption+' · '+b.parentNode.firstChild.textContent);
+    let timer;
+    b.onclick = async () => {
+      const field = document.getElementById(b.dataset.id);
+      const rich = field.id === 'body';
+      const text = field.innerText;
+      const html = field.innerHTML;
+      clearTimeout(timer);
+      let ok = false;
+      try {
+        if (rich) await navigator.clipboard.write([new ClipboardItem({
+          'text/html': new Blob([html], {type:'text/html'}),
+          'text/plain': new Blob([text], {type:'text/plain'})
+        })]);
+        else await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(field);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        try { ok = document.execCommand('copy'); } catch {}
+        if (ok) selection.removeAllRanges();
+      }
+      b.textContent = ok ? 'Copied ✓' : 'Use Ctrl/Cmd+C';
+      timer = setTimeout(()=>b.textContent=caption, 2100);
+    };
+  }
+</script>
+</html>

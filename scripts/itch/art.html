@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Kitchen Fight! · Store artwork</title>
+  <link rel="stylesheet" href="../../src/styles/poster.css">
+  <style>
+    @font-face { font-family: Lobster; src:url('../../node_modules/@fontsource/lobster/files/lobster-latin-400-normal.woff2'); }
+    @font-face { font-family: Lilita; src:url('../../node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2'); }
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      font: 400 48px/1 Lilita;
+      --font-title: Lobster;
+      --flag: linear-gradient(90deg, #39b76d 33%, #fff8df 33% 66%, #f34832 66%);
+    }
+    article { position: relative; overflow: hidden; background: #0c3034; }
+    .title-wrap { position: absolute; z-index: 1; }
+    .logo { font-family: Lobster; }
+    .tagline { white-space: nowrap; text-shadow: 0 .075em #431912; }
+    #cover { width: 1260px; height: 1000px; background: url('./capsule.webp') center / cover; }
+    #cover .title-wrap { top: 92px; left: 35px; font-size: 50px; width: 530px; }
+    #cover .tagline { display: none; }
+    #banner {
+      width: 1920px; height: 636px;
+      background: radial-gradient(ellipse at 22% 35%,#11524b,#04282f);
+    }
+    #banner::before {
+      content:''; position:absolute; inset:0;
+      background: url('../../src/artwork/trattoria.webp') right 52% / 70% auto no-repeat;
+      mask-image: linear-gradient(to right,transparent 30%,black 44%);
+    }
+    #banner .title-wrap { font-size: 61px; left: 104px; top: 59px; width: 672px; }
+    #banner .tagline { margin-top:.38em }
+    #banner::after {
+      content:''; position:absolute; inset:auto 0 0; height:10px; background: var(--flag);
+    }
+    #social {
+      width: 1200px; height: 630px;
+      background: linear-gradient(90deg, #061f22b0, #08252373 25%, transparent 39%),
+                  url('../../src/artwork/trattoria.webp') center / cover;
+    }
+    #social .title-wrap { font-size: 32.5px; width: 355px; top: 152px; left: 33px; }
+    #social .tagline { margin-top: .48em; }
+    #play { width: 1920px; height: 1080px; background: url('../../src/artwork/tavolo.webp') center/cover; }
+    #play::before {
+      content:''; position:absolute; inset:0; background:
+        radial-gradient(ellipse at 50% 52%,#32140a87,transparent 62%), linear-gradient(#1b100922, transparent 20%, transparent 83%,#1b100922);
+    }
+    .plate {
+      width: 516px; height: 516px;
+      position: absolute; top: 285px; border-radius: 50%;
+      background: #fff3cc;
+      box-shadow: inset 0 0 0 3px #d5ab71,inset 0 5px 11px #fff,inset 0 -12px 25px #bb7b35c4, 0 9px 0 #976237,0 23px 15px #381306aa,0 31px 38px #37150699;
+    }
+    .plate::before {
+      content:''; position:absolute; inset: 14px; border-radius:50%;
+      border: solid 6px var(--ink);
+      box-shadow: inset 0 0 0 8px #f4c555, inset 0 0 0 12px #fff2ca, inset 0 0 0 15px var(--ink);
+    }
+    .plate i {
+      display:block; position:absolute; inset:46px; border-radius:50%;
+      border: 6px solid var(--ink);
+      box-shadow: 0 3px 4px #fff8d5,0 -4px 11px #c28945,inset 0 14px 20px #29212044;
+    }
+    .chef { left: 125px; --ink:#146359; transform:rotate(-9deg); }
+    .intruder { right: 125px; --ink:#932923; transform:rotate(9deg); }
+    .chef i { background: url('../../src/artwork/brigata.webp') 0 0 / 404% 202%; }
+    .intruder i { background: url('../../src/artwork/brigata.webp') 100% 100% / 404% 202%; }
+    #play .title-wrap { top:56px; left:674px; width:572px; font-size:44px; }
+    #play .tagline, #logo .tagline { display:none; }
+    .motto { position:absolute; top:786px; width:100%; text-align:center; font: 400 68px/1 Lobster; color:#fff1cf;
+      -webkit-text-stroke:9px #511e15; paint-order:stroke fill; text-shadow:0 6px #4e1b14,0 10px 6px #341f1770; transform:rotate(-3deg) }
+    #logo { width: 1080px; height: 896px; background:transparent; }
+    #logo .title-wrap { top:124px; left:30px; width:1020px; font-size:94px; }
+    #tile { width:128px; height:128px; background-color:#093333; background-image:
+      radial-gradient(ellipse 4% 4% at 50% 50%, #125048 95%, transparent),
+      radial-gradient(ellipse 4% 4% at 0% 0%, #125048 95%, transparent),
+      radial-gradient(ellipse 4% 4% at 100% 100%, #125048 95%, transparent),
+      radial-gradient(ellipse 4% 4% at 0% 100%, #125048 95%, transparent),
+      radial-gradient(ellipse 4% 4% at 100% 0%, #125048 95%, transparent),
+      linear-gradient(45deg, transparent 49%, #ffffff08 49% 51%,transparent 51%),
+      linear-gradient(-45deg,transparent 49%,#ffffff08 49% 51%,transparent 51%); }
+  </style>
+</head>
+<body>
+  <template>
+    <div class="title-wrap">
+      <h1 class="logo"><span class="k" data-print="Kitchen">Kitchen</span><span class="f" data-print="Fight!">Fight!</span></h1>
+      <div class="tagline">Difendi la tradizione!</div>
+    </div>
+  </template>
+  <article id="cover"></article>
+  <article id="banner"></article>
+  <article id="social"></article>
+  <article id="play">
+    <div class="chef plate"><i></i></div>
+    <div class="intruder plate"><i></i></div>
+    <span class="motto">Difendi la tradizione!</span>
+  </article>
+  <article id="logo"></article>
+  <article id="tile"></article>
+  <script>
+    for (const article of document.querySelectorAll('article:not(#tile)')) {
+      article.append(document.querySelector('template').content.cloneNode(true));
+    }
+  </script>
+</body>
+</html>

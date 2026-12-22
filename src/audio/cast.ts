@@ -47,4 +47,28 @@ export const CAST: Readonly<Record<string, Part>> = {
   b_panettone: { f0: 86, tract: 0.89, syl: 0.143, contour: [-2, 1, 1, 0], drive: 1.14, effect: 'chorus' },
   b_inzuppone: { f0: 122, tract: 0.905, syl: 0.13, contour: [0, 1.5, 4, -2], jitter: 0.018, vib: 0.7, vibRate: 5.7, effect: 'china' },
   b_fusione: { f0: 93, tract: 0.83, syl: 0.119, contour: [4, -3, 2, -2, 0], effect: 'chorus' },
+
+  // The market. A wobbling soprano, a pitcher's clipped calls, a languid
+  // marchioness, a smoker, a rooster and his answering soubrette.
+  b_cipolla: { f0: 326, tract: 1.15, syl: 0.154, contour: [0, 3, 5, 2, -2], vib: 1.65, vibRate: 6.7, breath: 0.056 },
+  b_avocado: { f0: 193, tract: 0.93, syl: 0.092, contour: [3, -1, 2, -5], gap: 0.019, drive: 0.73 },
+  b_glassa: { f0: 211, tract: 0.974, syl: 0.166, contour: [0, -3, 3, 1, -3], vib: 0.56, vibRate: 4, breath: 0.148 },
+  b_bacon: { f0: 84, tract: 0.8, syl: 0.112, contour: [1, 4, 0, -1], drive: 1.88, breath: 0.174, jitter: 0.052 },
+  b_pollo: { f0: 281, tract: 1.248, syl: 0.119, contour: [-4, 1, 5, 5, 0], vib: 1.14, vibRate: 13.5, drive: 0.81 },
+  b_zucchina: { f0: 313, tract: 1.11, syl: 0.096, contour: [4, 0, 2, -3, 4, -1], gap: 0.012, vib: 0.8, vibRate: 5.2 },
+
+  // Three very different weights of pasta filling. The pod sings in
+  // harmony and the little cap has a cavernous woodland echo.
+  b_bocconcino: { f0: 224, tract: 1.21, syl: 0.128, contour: [-2, 4, 1, 5], jitter: 0.02, effect: 'china' },
+  b_ricotta_fresca: { f0: 259, tract: 1.04, syl: 0.151, contour: [-4, 0, 3, 1, -2], breath: 0.113, vib: 1.45, vibRate: 5 },
+  b_polpetta: { f0: 106, tract: 0.84, syl: 0.082, contour: [3, 2, 0, -2, -4], drive: 1.18, vib: 0.94, vibRate: 19 },
+  b_piselli: { f0: 246, tract: 1.196, syl: 0.09, contour: [0, 4, 7, 4], jitter: 0.006, effect: 'chorus' },
+  b_funghi: { f0: 89, tract: 0.865, syl: 0.158, contour: [-1, 1, 0, 4, -3], effect: 'ghost', breath: 0.067 },
+  b_curcuma: { f0: 171, tract: 1.083, syl: 0.101, contour: [-3, 0, 3, 1], drive: 0.8, jitter: 0.023, gap: 0.015 },
+
+  // A springy acrobat, a raspy pirate, a frosty whisper and a velvet bass.
+  b_nocciola: { f0: 295, tract: 1.235, syl: 0.085, contour: [0, 5, 7, -4, 2], gap: 0.018, jitter: 0.022, drive: 0.7 },
+  b_limoncello: { f0: 149, tract: 1.03, syl: 0.13, contour: [1, 0, 4, 1, -3], jitter: 0.048, drive: 1.55, effect: 'china' },
+  b_albume: { f0: 336, tract: 1.147, syl: 0.145, contour: [4, 1, -3, 2], breath: 0.2, effect: 'ghost', vib: 0.58, vibRate: 9.5 },
+  b_spalma: { f0: 96, tract: 0.787, syl: 0.16, contour: [-2, 3, 0, -3, 1], vib: 0.88, vibRate: 4.65, drive: 0.25, breath: 0.044 },
 };

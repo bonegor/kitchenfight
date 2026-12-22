@@ -68,7 +68,7 @@ export const cacioepepe: SongDef = {
   stepsPerBeat: 2,
   barSteps: 5,
   scale: 'E minor',
-  gainDb: 0.94,
+  gainDb: 0.24,
   humanize: 0.004,
   reverb: { rt60: 1.05, size: 0.81, damp: 0.5, predelay: 0.013, er: 0.36, hp: 275, lp: 8000, wet: 1.14 },
   channels: {

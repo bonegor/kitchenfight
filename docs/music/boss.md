@@ -1,5 +1,8 @@
 # boss — "Galoppo finale" (mini-boss fights)
 
+> These session notes describe the first recording. The [release instrument list](../credits/music-samples.md)
+> documents the current players, recordings and licences.
+
 Fight music for the mini-bosses at 5:00 and 10:00: the galop from the finale of Rossini's
 *William Tell* Overture as a cartoon cavalry chase. A symphony orchestra (trumpets, horns, staccato
 strings, timpani, cymbals, orchestra hits) has an Italian street band inside it (accordion,

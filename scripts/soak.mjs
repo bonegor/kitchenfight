@@ -55,7 +55,8 @@ try {
         let steps = 0, rendered = 0, maxEnemies = 0, maxShots = 0;
         const t0 = performance.now();
         const view = kf.renderer;
-        while (r.time < end && r.state !== 'victory' && steps < 40000) {
+        // A missing badge or active relay rival can hold the kitchen bell.
+        while (r.director.clock < end && r.state !== 'victory' && steps < 40000) {
           const p = r.player;
           p.hp = r.stats.maxHp;
           p.iframes = 0.1;
@@ -64,7 +65,7 @@ try {
           r.input = { moveX: Math.cos(angle), moveY: Math.sin(angle) };
           view.updateCamera(r, dt, !steps);
           r.update(dt);
-          if (paint || steps % every === 0 || r.time >= end || r.state === 'victory') {
+          if (paint || steps % every === 0 || r.director.clock >= end || r.state === 'victory') {
             view.render(r, dt, null);
             rendered++;
             paint = false;
@@ -79,7 +80,8 @@ try {
           maxShots = Math.max(maxShots, r.projectiles.length + r.shots.length);
           if (++steps % 3000 === 0) await new Promise(resolve => setTimeout(resolve, 0));
         }
-        if (steps === 40000) throw new Error(id + ' stalled at ' + r.time);
+        if (steps === 40000) throw new Error(id + ' stalled at ' + r.director.clock + ' after ' + r.time + ' s');
+        if ((stage.sweet || id === 'foodcourt') && !r.recipeComplete) throw new Error(id + ' served with badges missing');
         if (bosses.join() !== stage.bosses.map(b => b.id).join()) throw new Error(id + ' missed a boss: ' + bosses.join());
         return { id, time: Math.round(r.time), level: r.level, kills: r.kills, steps, rendered, maxEnemies, maxShots,
           ingredients: r.ingredientsGot() + '/' + r.recipeGot.length, bosses, ms: Math.round(performance.now() - t0) };

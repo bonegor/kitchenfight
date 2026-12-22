@@ -9,11 +9,15 @@ import { spriteURL, spriteIconURL } from '../gfx/sprites';
 import { dishPainting, glyph, portrait } from './art';
 import { h, img } from './dom';
 import { audio } from '../audio/audio';
+import { stampCard } from './stamps';
+import { SWEETS } from '../game/stages';
 
 type Unlock = { icon: string; text: string };
 
 function ending(run: Run, victory: boolean, retired: boolean) {
   if (run.stage.tasting) return 'Assaggio · Coins saved. Play the full service for stars and unlocks.';
+  if (run.stage.sweet && victory)
+    return run.firstWinBonus ? 'New stamp! First win bonus earned.' : 'Dessert served again. Coins saved.';
   if (retired) return 'You left the kitchen. Your coins are safe.';
   if (victory) return run.recipeComplete ? 'A complete dish and the final boss defeated!' : 'Final boss defeated! Find every ingredient for a star.';
   const damage = run.lastDamageSource;
@@ -32,7 +36,7 @@ function recipeRecap(run: Run, cook?: () => void) {
     cook ? h('button', { type: 'button', 'data-nav': '', class: 'report-cover', onclick: cook, 'aria-label': 'Recipe card · ' + recipe.it },
       dishPainting(recipe.id, recipe.it), h('span', { class: 'report-open' }, glyph('book'), 'Recipe')) : dishPainting(recipe.id, recipe.it),
     h('div', { class: 'report-recipe' },
-      h('div', { class: 'report-kicker' }, run.recipeComplete ? glyph(run.stage.tasting ? 'check' : 'star') : glyph('book'),
+      h('div', { class: 'report-kicker' }, run.recipeComplete ? glyph(run.stage.tasting || run.stage.sweet ? 'check' : 'star') : glyph('book'),
         run.recipeComplete ? 'Ricetta completa!' : run.ingredientsGot() + '/' + recipe.ingredients.length + ' ingredients'),
       h('h3', {}, recipe.it),
       h('div', { class: 'report-ings' }, recipe.ingredients.map((ing,i) => {
@@ -61,21 +65,34 @@ function coinLine(r: Run) {
     r.firstWinBonus > 0 && part('First win', r.firstWinBonus));
 }
 
-function recap(run: Run, unlocks: Unlock[], high: boolean, cook?: () => void) {
+function recap(run: Run, unlocks: Unlock[], high: boolean, cook?: () => void, offer?: HTMLElement) {
   const id = run.lastAttacker || run.lastDamageSource.split(':').pop()!;
   const attacker = ENEMIES[id];
-  const advice = ENCOUNTERS[run.stage.recipe]?.[id]?.lesson ?? intruderIn(run.recipe, id)?.line ?? extraReason(id);
+  const advice = ENCOUNTERS[run.stage.recipe]?.[id]?.lesson ?? intruderIn(run.director.order, id)?.line ?? extraReason(id);
   return [
     recipeRecap(run, cook),
+    run.stage.sweet && run.state === 'victory' ? h('div', { class: 'report-stamps' },
+      h('span', {}, 'Piccoli dolci', h('small', {}, SWEETS.filter(s => run.save.records[s.id]?.wins).length + ' / ' + SWEETS.length + ' stamps')),
+      stampCard(run.save, run.firstWinBonus ? run.stage.id : undefined)) : offer ?? null,
     totals(run, high),
     coinLine(run),
     run.state === 'dead' && run.lastDamageSource && attacker
       ? h('div', { class: 'report-lesson' }, img(spriteIconURL(attacker.sprite)),
         h('div', {}, h('b', {}, attacker.name), h('span', {}, advice),
           h('div', { class: 'duel-tip' }, dodgeTip(attacker)))) : null,
-    unlocks.length ? h('div', { class: 'report-unlocks' }, unlocks.map(u =>
+    unlocks.length ? h('div', { class: 'report-unlocks' }, unlocks.slice(0, 2).map(u =>
       h('div', { class: 'report-unlock' }, img(spriteIconURL(u.icon)), h('span', {}, u.text)))) : null,
   ];
+}
+
+/** A long first service can earn a dozen medals and orders. Keep the two
+ * main announcements on the receipt and pin the full list to its header. */
+function rewards(unlocks: Unlock[]) {
+  return h('div', { class: 'report-unlocks report-rewards', role: 'list' }, unlocks.map(u => {
+    const [label, ...lines] = u.text.split(' · ');
+    return h('div', { class: 'report-unlock', role: 'listitem' }, img(spriteIconURL(u.icon)),
+      h('div', {}, h('b', {}, label), lines.join(' · ')));
+  }));
 }
 
 function analysis(run: Run) {
@@ -125,30 +142,32 @@ function confetti() {
 
 /** Results use the frozen combat numbers, so visiting the pantry from here
  * never commits a second time or changes what the player earned. */
-export function reportSheet(run: Run, victory: boolean, retired: boolean, unlocks: Unlock[], high: boolean, actions: HTMLElement, cook?: () => void) {
+export function reportSheet(run: Run, victory: boolean, retired: boolean, unlocks: Unlock[], high: boolean, actions: HTMLElement, cook?: () => void, offer?: HTMLElement, canSave = true) {
   const body = h('div', { class: 'report-body scroll', 'data-nav-scroll': '', 'data-nav': '', role:'region', tabindex: '0' });
   const button = (id: string, text: string) => h('button', { type:'button', 'data-nav':'', 'data-report':id }, text);
   const summary = button('summary','Summary');
   const stats = button('stats','Damage');
-  const select = (detail: boolean) => {
-    summary.setAttribute('aria-pressed',String(!detail));
-    stats.setAttribute('aria-pressed',String(detail));
-    body.setAttribute('aria-label',detail ? 'Weapon statistics' : 'Service summary');
-    body.replaceChildren(...(detail ? analysis(run) : recap(run, unlocks, high, cook)).filter(e => e != null));
+  const earned = button('rewards', 'Rewards');
+  earned.append(h('span', { class: 'reward-count' }, unlocks.length));
+  const tabs = unlocks.length ? [summary, stats, earned] : [summary, stats];
+  const select = (tab: HTMLButtonElement) => {
+    for (const t of tabs) t.setAttribute('aria-pressed', String(t === tab));
+    body.setAttribute('aria-label', tab === stats ? 'Weapon statistics' : tab === earned ? 'New rewards' : 'Service summary');
+    const children = tab === stats ? analysis(run) : tab === earned ? [rewards(unlocks)] : recap(run, unlocks, high, cook, offer);
+    body.replaceChildren(...children.filter(e => e != null));
     body.scrollTop = 0;
   };
-  summary.addEventListener('click', () => { audio.sfx('ui_click'); select(false); });
-  stats.addEventListener('click', () => { audio.sfx('ui_click'); select(true); });
-  select(false);
+  for (const t of tabs) t.addEventListener('click', () => { audio.sfx('ui_click'); select(t); });
+  select(summary);
   return h('div', { class: 'screen dim results' + (victory ? ' victory' : '') },
     victory && run.save.settings.shake && run.save.settings.flashes && confetti(),
     h('div', { class: 'paper report-sheet' },
       h('div', { class: 'report-head' },
         h('div', { class: 'chef-seal' }, portrait(run.char.id, run.char.name),
           victory && h('span', { class: 'seal-ribbon' }, glyph('cup'))),
-        h('h2', { class:'res-title' }, victory ? 'Vittoria!' : retired ? 'Fine servizio' : 'Mamma mia!'),
-        h('div', { class: 'report-status' }, ending(run,victory,retired)),
-        h('div', { class: 'report-tabs' }, summary,stats)),
+        h('h2', { class:'res-title' }, victory ? run.stage.sweet ? 'Servito!' : 'Vittoria!' : retired ? 'Fine servizio' : 'Mamma mia!'),
+        h('div', { class: 'report-status' }, canSave ? ending(run,victory,retired) : 'Session only. Export your progress from the title before leaving.'),
+        h('div', { class: 'report-tabs' }, tabs)),
       body, actions),
   );
 }

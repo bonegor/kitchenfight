@@ -12,7 +12,7 @@ const gold = '#f5b844',
   red = '#d53225',
   wood = '#964725';
 
-function station(id: string, paint: (c: Ctx) => void) {
+export function station(id: string, paint: (c: Ctx) => void) {
   defineSprite({
     id: 'prop.dish.' + id,
     w: 142,
@@ -26,7 +26,7 @@ function station(id: string, paint: (c: Ctx) => void) {
   });
 }
 
-function bench(c: Ctx, color: string, cart = false) {
+export function bench(c: Ctx, color: string, cart = false) {
   for (const s of [-1, 1]) {
     const x = s * 40;
     box(c, x - 4, -35, 8, 35, 2, wood, 1.8);
@@ -178,7 +178,7 @@ function pot(c: Ctx, x: number, y: number, k: number, sauce: string) {
     );
   });
 }
-function jar(c: Ctx, x: number, y: number, k: number) {
+export function jar(c: Ctx, x: number, y: number, k: number) {
   transform(c, x, y, 0, k, () => {
     box(c, -9, -28, 18, 31, 5, '#981d24', 1.6);
     box(c, -7, -24, 9, 24, 3, '#d83a28', 0);
@@ -260,7 +260,7 @@ station('ragu', (c) => {
     herbs(c, 0, -10, 0.46);
   });
 });
-function bowl(c: Ctx, x: number, y: number, k: number, color: string, inside: string) {
+export function bowl(c: Ctx, x: number, y: number, k: number, color: string, inside: string) {
   transform(c, x, y, 0, k, () => {
     box(c, -11, 0, 22, 6, 2, color, 1.6);
     curve(
@@ -386,7 +386,7 @@ station('alfredo', (c) => {
     );
 });
 
-function rack(c: Ctx, tone: string) {
+export function rack(c: Ctx, tone: string) {
   for (const s of [-1, 1]) {
     const x = 42 * s;
     box(c, x - 4, -105, 8, 105, 3, wood, 1.9);

@@ -17,6 +17,7 @@ export interface Settings {
 }
 
 export interface StageRecord {
+  /** Longest survival for a service, fastest completed order for a small dessert. */
   bestTime: number;
   wins: number;
   bestKills: number;
@@ -38,6 +39,8 @@ export interface SaveData {
   wins: number;
   bestTime: number;
   kills: Record<string, number>;
+  /** The field guide shows these too. Campaign totals and boss medals stay separate. */
+  dessertKills: Record<string, number>;
   seen: string[];
   unlockedChars: string[];
   unlockedStages: string[];
@@ -92,6 +95,7 @@ export function defaultSave(): SaveData {
     wins: 0,
     bestTime: 0,
     kills: {},
+    dessertKills: {},
     seen: [],
     unlockedChars: ['enzo'],
     unlockedStages: ['pomodoro'],
@@ -140,7 +144,7 @@ function readProgress(raw: unknown): SaveData {
     out[key] = Math.floor(amount(d[key]));
   }
   out.bestTime = amount(d.bestTime);
-  for (const key of ['kills', 'powerups'] as const) {
+  for (const key of ['kills', 'dessertKills', 'powerups'] as const) {
     for (const [k,v] of Object.entries(fields(d[key]))) {
       if (id(k)) out[key][k] = Math.floor(amount(v));
     }

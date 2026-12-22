@@ -64,7 +64,7 @@ export const marinara: SongDef = {
   barSteps: 16,
   scale: 'E major',
   swing: 0.033,
-  gainDb: 0.77,
+  gainDb: 1.07,
   humanize: 0.0048,
   reverb: { rt60: 1.33, size: 0.98, damp: 0.47, predelay: 0.018, er: 0.31, hp: 260, lp: 7600, wet: 1.25 },
   channels: {

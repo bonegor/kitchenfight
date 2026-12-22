@@ -53,7 +53,7 @@ export const deepdish: SongDef = {
   stepsPerBeat: 3,
   barSteps: 12,
   scale: 'Bb major',
-  gainDb: -0.32,
+  gainDb: -0.52,
   humanize: 0.0048,
   reverb: chamber,
   channels: ensemble({

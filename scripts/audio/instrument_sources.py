@@ -1,10 +1,9 @@
 """
 Source access for the instrument build (scripts/audio/build_instruments.py).
 
-Reads sample files and SFZ maps straight from the local git clones listed in the Audio 2.0 brief.
-Most clones are *blobless* partial clones without a checkout, so files are materialised into a
-cache directory with a throw-away index (one batched promisor fetch per call) and the clones'
-own index / working tree are never touched.
+Read SFZ maps and samples from the local source clones under KF_SOURCES_HOME.
+A throwaway index also works with blobless clones without a checkout. The
+original index and working tree stay untouched.
 """
 from __future__ import annotations
 
@@ -21,14 +20,11 @@ REPOS = {
     'accordion': (f'{HOME}/freepats/button-accordion-hn', 'CC0 1.0',
                   'FreePats "Button Accordion HN" (Hohner accordion recorded by Jeff Stauffer; bank by michael02022)'),
     'mandolin': ('scripts/audio/mandolino.py', 'Original', 'Kitchen Fight double-course mandolin model'),
-    'meta': (f'{HOME}/facebookincubator/meta-open-sound', 'CC0 1.0', "Meta Open Sound (Meta Creative Audio team)"),
-    'sso': (f'{HOME}/peastman/sso', 'CC Sampling Plus 1.0',
-            'Sonatina Symphonic Orchestra by Mattias Westlund, maintained by Peter Eastman'),
-    'vcsl': (f'{HOME}/sgossner/vcsl', 'CC0 1.0', 'Versilian Community Sample Library (VCSL) by Versilian Studios / Sam Gossner'),
+    'meta': (f'{HOME}/facebookincubator/Meta-open-sound', 'CC0 1.0', "Meta Open Sound (Meta Creative Audio team)"),
+    'vsco': (f'{HOME}/sgossner/VSCO-2-CE', 'CC0 1.0', 'Versilian Studios Chamber Orchestra 2 Community Edition'),
+    'celeste': ('scripts/audio/celeste.py', 'Original', 'Kitchen Fight celesta, voices and orchestra hit'),
+    'vcsl': (f'{HOME}/sgossner/VCSL', 'CC0 1.0', 'Versilian Community Sample Library (VCSL) by Versilian Studios / Sam Gossner'),
     'worldperc': (f'{HOME}/freepats/world-percussion', 'CC0 1.0', 'FreePats World Percussion'),
-    # (both fonts' licenses: the credits label a set by the font its files come from, build_instruments.repo_license)
-    'gleitz': (f'{HOME}/gleitz/midi-js-soundfonts', 'CC BY-SA 3.0 (MusyngKite) / CC BY 3.0 (FluidR3_GM)',
-               'midi-js-soundfonts by Benjamin Gleitzman (MusyngKite soundfont by Ronald Gonzalez / FluidR3 GM by Frank Wen)'),
 }
 
 

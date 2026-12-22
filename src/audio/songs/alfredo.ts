@@ -55,7 +55,7 @@ export const alfredo: SongDef = {
   stepsPerBeat: 2,
   barSteps: 6,
   scale: 'Bb major',
-  gainDb: 0.46,
+  gainDb: 0.86,
   humanize: 0.006,
   reverb: { rt60: 1.63, size: 1, damp: 0.47, predelay: 0.021, er: 0.37, hp: 255, lp: 7000, wet: 1.45 },
   channels: {

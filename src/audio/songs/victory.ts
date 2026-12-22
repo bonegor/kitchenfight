@@ -199,7 +199,7 @@ export const victory: SongDef = {
   stepsPerBeat: 4,
   barSteps: 16,
   scale: 'Ab major',
-  gainDb: -1.2,
+  gainDb: -1,
   humanize: 0.003,
   reverb: { rt60: 1.9, size: 1.25, damp: 0.5, predelay: 0.022, er: 0.35, hp: 240, lp: 7500, wet: 1.45 },
   channels: {

@@ -34,7 +34,7 @@ try {
     Math.random = () => ((seed = Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296;
     Object.assign(window.__kf.save, {
       runs: 4, coins: 4321, unlockedChars: ['enzo','nonna','peppe','sofia','tommaso','concetta','micio'],
-      unlockedStages: ['pomodoro','carbonara','alfredo','amatriciana','margherita'],
+      unlockedStages: [...new Set([...window.__kf.save.unlockedStages, 'carbonara','alfredo','amatriciana','margherita'])],
       seen: ['e:spezzato','e:ketchup','e:panna','e:ananas','e:b_ketchup','w:mattarello','w:coltelli','p:olio'],
     });
     window.__kf.ui.showTitle();
@@ -44,6 +44,8 @@ try {
   await shot('s2-chars','charselect');
   await page.evaluate(() => window.__kf.ui.showStageSelect());
   await shot('s3-stages','stageselect');
+  await page.evaluate(() => window.__kf.ui.showStageSelect('affogato', false, true));
+  await shot('s3b-desserts','stageselect');
   await page.evaluate(() => window.__kf.ui.showShop());
   await shot('s4-shop','shop');
   await page.evaluate(() => window.__kf.ui.showCollection('crimes','b_ketchup'));

@@ -1,9 +1,11 @@
 /**
- * Measured kitchen versions of the fourteen campaign dishes. These are house
+ * Measured kitchen versions of the campaign dishes and sweet side orders. These are house
  * portions, with the key technique(s) and a direct reading link, not claims
  * that every cook in the region weighs out the same quantities. The keys
  * match the actual pickups. Salt, stock and similar staples are listed once.
  */
+import { houseBatches } from './specials';
+import { HOUSE } from './recipeSources';
 import type { RecipeSource } from './recipes';
 
 export interface Batch {
@@ -17,7 +19,7 @@ export interface Batch {
 const source = (name: string, url: string): RecipeSource => ({ name, url });
 const eggs = source('FDA · pasteurised eggs', 'https://www.fda.gov/food/buy-store-serve-safe-food/what-you-need-know-about-egg-safety');
 const fridge = source('FDA · cold storage', 'https://www.fda.gov/consumers/consumer-updates/are-you-storing-food-safely');
-const napoli = source('AVPN · Neapolitan pizza', 'https://www.pizzanapoletana.org/public/pdf/Disciplinare_AVPN_2022_en.pdf#page=11');
+const napoli = HOUSE.napoli;
 const forno = source('Ciro Salvo · pizza at home', 'https://www.cucchiaio.it/articolo/la-ricetta-della-pizza-fatta-in-casa-di-ciro-salvo/');
 const pizza = {
   makes: '1 pizza',
@@ -30,6 +32,7 @@ const pizzaPrep = 'For a home oven, preheat to 250°C. Stretch the risen dough o
 const pizzaFinish = 'Allow about 12–14 minutes in all. Check for a browned base and a cooked, springy rim before serving.';
 
 export const BATCHES: Partial<Record<string, Batch>> = {
+  ...houseBatches,
   pomodoro: {
     makes: 'Serves 2',
     amount: { olio: '2 tbsp', aglio: '1 clove', pomodoro: '400 g', spaghetti: '180 g', basilico: '6 leaves' },
@@ -40,7 +43,7 @@ export const BATCHES: Partial<Record<string, Batch>> = {
       'Cook the spaghetti in boiling salted water. Taste it early and lift it out while it still has a little bite. Save a cup of the water.',
       'Toss the strands in the sauce, adding a splash of the water if needed. Take the pan off the heat and tear the basil over the pasta.',
     ],
-    sources: [source('Il Cucchiaio d’Argento · spaghetti al pomodoro', 'https://www.cucchiaio.it/ricetta/spaghetti-al-pomodoro/')],
+    sources: [HOUSE.pomodoro],
   },
   carbonara: {
     makes: 'Serves 2',
@@ -53,7 +56,7 @@ export const BATCHES: Partial<Record<string, Batch>> = {
       'Toss the drained spaghetti with a little of the rendered fat. Transfer to the bowl away from the stove and toss briskly. Loosen with more water as needed.',
       'Divide between two plates. Scatter the crisp guanciale over the glossy strands and serve straight away.',
     ],
-    sources: [source('La Cucina Italiana · carbonara romana', 'https://www.lacucinaitaliana.it/storie/piatti-tipici/la-ricetta-della-carbonara-romana-originale/'), eggs],
+    sources: [HOUSE.carbonara, eggs],
   },
   alfredo: {
     makes: 'Serves 2',
@@ -65,7 +68,7 @@ export const BATCHES: Partial<Record<string, Batch>> = {
       'Lift the pasta straight onto the butter while it is still wet. Sprinkle over some Parmigiano and begin turning and lifting the ribbons with two forks.',
       'Work in the rest of the cheese in stages. Add cooking water a spoonful at a time until the sauce coats each ribbon. Take the platter straight to the table.',
     ],
-    sources: [source('Alfredo alla Scrofa · the tableside toss', 'https://alfredoallascrofa.com/fettuccine/')],
+    sources: [HOUSE.alfredo],
   },
   amatriciana: {
     makes: 'Serves 2',
@@ -90,7 +93,7 @@ export const BATCHES: Partial<Record<string, Batch>> = {
       'Lift the pasta into the pepper pan while still firm and finish cooking it there. Take the pan off the heat and let the bubbling subside.',
       'Fold in the cheese paste, tossing briskly. Add a spoonful of the reserved water if the sauce tightens. Serve immediately.',
     ],
-    sources: [source('Il Cucchiaio d’Argento · cacio e pepe', 'https://www.cucchiaio.it/ricetta/cacio-e-pepe/')],
+    sources: [HOUSE.cacioepepe],
   },
   margherita: {
     ...pizza,
@@ -124,7 +127,7 @@ export const BATCHES: Partial<Record<string, Batch>> = {
       'Add the mozzarella and salami. Move the tray to the middle shelf. Watch for the edges of the salami to curl and finish with the chilli flakes.',
       pizzaFinish,
     ],
-    sources: [source('Chefacademy · pizza alla diavola', 'https://chefacademy.it/ricette/pizza-napoletana-alla-diavola/'), forno],
+    sources: [HOUSE.diavola, forno],
   },
   ragu: {
     makes: 'Serves 6',
@@ -136,7 +139,7 @@ export const BATCHES: Partial<Record<string, Batch>> = {
       'Stir in the passata, tomato concentrate and a ladle of stock. Cover and simmer gently for 2–3 hours. Stir and top up with hot stock as needed. Cook the meat through to at least 71°C.',
       'Taste and season. The ragù should be thick enough to cling to a ribbon of pasta. Boil fresh egg tagliatelle in salted water until just tender. Drain and toss with the hot ragù.',
     ],
-    sources: [source('Accademia Italiana della Cucina · 2023 ragù', 'https://www.accademiaitalianadellacucina.it/sites/default/files/CS_Deposito%20della%20rinnovata%20ricetta%20del%20rag%C3%B9%20alla%20bolognese_20_04_23.pdf'),
+    sources: [HOUSE.ragu,
       source('FoodSafety.gov · cooking temperatures', 'https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures')],
   },
   pesto: {
@@ -149,7 +152,7 @@ export const BATCHES: Partial<Record<string, Batch>> = {
       'Work in the finely grated cheeses. Add extra-virgin olive oil in a thin stream, mixing until the paste is smooth and fragrant.',
       'Boil the trofie in salted water until al dente. Save a cup of the water, then drain. Toss with the pesto in a bowl off the heat. Loosen with a spoonful of the water if needed.',
     ],
-    sources: [source('Genoa · World Pesto Championship', 'https://www.pestochampionship.it/la-ricetta-del-pesto-genovese-al-mortaio/')],
+    sources: [HOUSE.pesto],
   },
   vongole: {
     makes: 'Serves 2',
@@ -161,7 +164,7 @@ export const BATCHES: Partial<Record<string, Batch>> = {
       'Remove the cooked clams and keep them warm. Strain the pan juices through a fine, lined sieve to catch any sand. Return the juices to the pan.',
       'Boil the spaghetti in lightly salted water. Lift it out while still firm and finish cooking in the clam juices. Toss until glossy, then return the clams and finish with chopped parsley.',
     ],
-    sources: [source('Il Cucchiaio d’Argento · spaghetti alle vongole', 'https://www.cucchiaio.it/ricetta/spaghetti-vongole/'), source('CDC · cooking shellfish', 'https://www.cdc.gov/vibrio/prevention/index.html')],
+    sources: [HOUSE.vongole, source('CDC · cooking shellfish', 'https://www.cdc.gov/vibrio/prevention/index.html')],
   },
   cannoli: {
     makes: '8 cannoli',
@@ -173,7 +176,7 @@ export const BATCHES: Partial<Record<string, Batch>> = {
       'Spoon the filling into a piping bag with an opening wide enough for the chips. Keep chilled at 4°C or below. Leave the shells dry and empty until serving.',
       'Pipe into each shell from both ends so the filling meets in the middle. Finish with strips of candied orange and chopped pistachios. Serve while the shells are crisp.',
     ],
-    sources: [source('Il Cucchiaio d’Argento · shells and filling', 'https://www.cucchiaio.it/ricetta/cannoli-siciliani/'), fridge],
+    sources: [HOUSE.cannoli, fridge],
   },
   panettone: {
     makes: '1 large loaf',
@@ -186,7 +189,7 @@ export const BATCHES: Partial<Record<string, Batch>> = {
       'Rest, round and place about 1.1 kg in the mould. Let it rise almost to the rim. Score the top and bake at 165°C for roughly 50–55 minutes, until the centre reaches 94°C.',
       'Skewer the base and suspend the loaf upside down to cool for 10 hours. See the full technique below for the mixing temperatures and proofing schedule.',
     ],
-    sources: [source('Lievito Naturale · Giorilli’s two-dough method', 'https://www.lievitonaturale.org/dolci_panettone_Giorilli.php')],
+    sources: [HOUSE.panettone],
   },
   tiramisu: {
     makes: 'Serves 6–8',
@@ -199,7 +202,7 @@ export const BATCHES: Partial<Record<string, Batch>> = {
       'Repeat with the other 15 biscuits and the remaining cream. Smooth the top. Cover and chill for at least 4 hours at 4°C or below.',
       'Sift a fine layer of unsweetened cocoa over the top just before serving. This makes half the original restaurant batch of cream and biscuits.',
     ],
-    sources: [source('Le Beccherie · original formula', 'https://www.lebeccherie.it/allegati/ricetta-storia-tiramisu-it.pdf'),
+    sources: [HOUSE.tiramisu,
       source('Le Beccherie · technique', 'https://www.lebeccherietiramisu.it/ricetta-tiramisu-originale'), eggs, fridge],
   },
 };

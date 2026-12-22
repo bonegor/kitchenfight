@@ -112,7 +112,7 @@ export const dolci: SongDef = {
   barSteps: 12,
   scale: 'D minor',
   humanize: 0.0055,
-  gainDb: 0,
+  gainDb: 0.8,
   reverb: { rt60: 1.55, size: 0.91, damp: 0.48, predelay: 0.018, er: 0.38, hp: 255, lp: 7500, wet: 1.26 },
   channels: {
     clar: { inst: 'clarinet', gain: -3.3, pan: 0.12, send: 0.23 },

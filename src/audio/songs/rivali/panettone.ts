@@ -58,7 +58,7 @@ export const panettone: SongDef = {
   stepsPerBeat: 2,
   barSteps: 6,
   scale: 'F major',
-  gainDb: 0.8,
+  gainDb: 0.5,
   humanize: 0.0033,
   reverb: chamber,
   channels: ensemble({

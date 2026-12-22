@@ -57,7 +57,7 @@ export const panna: SongDef = {
   stepsPerBeat: 2,
   barSteps: 6,
   scale: 'Eb major',
-  gainDb: 1.04,
+  gainDb: -0.06,
   humanize: 0.004,
   reverb: chamber,
   channels: ensemble({

@@ -26,6 +26,16 @@ import { boss } from './boss';
 import { finalboss } from './finalboss';
 import { victory } from './victory';
 import { gameover } from './gameover';
+import { caprese } from './specials/caprese';
+import { gricia } from './specials/gricia';
+import { saltimbocca } from './specials/saltimbocca';
+import { lasagne } from './specials/lasagne';
+import { norma } from './specials/norma';
+import { risotto } from './specials/risotto';
+import { affogato } from './specials/affogato';
+import { granita } from './specials/granita';
+import { zabaione } from './specials/zabaione';
+import { baci } from './specials/baci';
 import { tavola } from './tavola';
 
 export const SONGS: Record<MusicId, SongDef> = {
@@ -54,5 +64,15 @@ export const SONGS: Record<MusicId, SongDef> = {
   finalboss,
   victory,
   gameover,
+  caprese,
+  gricia,
+  saltimbocca,
+  lasagne,
+  norma,
+  risotto,
+  affogato,
+  granita,
+  zabaione,
+  baci,
   tavola,
 };

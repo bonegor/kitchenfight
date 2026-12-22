@@ -1,5 +1,8 @@
 # `title`: "Funiculì, Funiculà" (main theme)
 
+> These session notes describe the first recording. The [release instrument list](../credits/music-samples.md)
+> documents the current players, recordings and licences.
+
 | | |
 |---|---|
 | Piece | "Funiculì, Funiculà", Neapolitan song |

@@ -6,11 +6,52 @@ import type { Run } from './run';
 import { dmgFactor, HP_RAMP, speedFactor, type StageDef, type WaveMinute } from './stages';
 import { ENEMIES, SWARM_CLUMP } from './enemies';
 import { ENCOUNTERS } from './bosses/encounters';
+import { RELAY, recipeById } from './recipes';
 import { TAU } from '../core/math';
 
 export class Director {
   private acc = 0;
   private opened = false;
+  private overtime = 0;
+  private reminder = 0;
+  ticket = 0;
+  waiting = false;
+
+  /** Service time can pause between tickets without pausing animation,
+   * enemy patterns, the player's abilities or the record of elapsed time. */
+  get clock() { return this.run.time - this.overtime; }
+
+  get order() {
+    return this.stage.id === 'foodcourt' ? recipeById(RELAY[this.ticket].dish)! : this.run.recipe;
+  }
+
+  private advanceTicket() {
+    const { run, stage } = this;
+    const relay = stage.id === 'foodcourt';
+    if (!relay && !stage.sweet) return;
+    const next = relay ? RELAY[this.ticket + 1] : undefined;
+    // Leave the three-second boss warning intact even for a very late pickup.
+    const bell = next ? next.at : stage.bosses[stage.bosses.length - 1].at - 3;
+    if (this.clock < bell || this.finalSpawned) return;
+    const missing = relay ? !run.recipeGot[this.ticket] : !run.recipeComplete;
+    if (missing || (next && run.bosses.some(b => b.alive))) {
+      this.overtime = run.time - (bell - .001);
+      if (!this.waiting || run.time >= this.reminder) {
+        this.reminder = run.time + 9;
+        const item = run.recipe?.ingredients[run.recipeGot.indexOf(false)];
+        if (missing && item) run.hooks.onToast('Collect ' + item.it + ' to continue. Follow the green arrow.', 'good', item.sprite);
+        else run.hooks.onToast('Defeat the boss to start the next order.', 'warn');
+      }
+      this.waiting = true;
+      return;
+    }
+    this.waiting = false;
+    if (next) {
+      this.ticket++;
+      this.acc = 0;
+      run.changeOrder(this.ticket);
+    }
+  }
   private eventIdx = 0;
   private bossIdx = 0;
   private bossWarn = -1;
@@ -46,7 +87,7 @@ export class Director {
   }
 
   wave(): WaveMinute {
-    const m = Math.floor(this.run.time / (this.stage.tasting ? this.stage.bosses[0].at / (this.stage.waves.length - 1) : 60));
+    const m = Math.floor(this.clock / (this.stage.tasting || this.stage.sweet ? this.stage.bosses[0].at / (this.stage.waves.length - 1) : 60));
     return this.stage.waves[Math.min(m, this.stage.waves.length - 1)];
   }
 
@@ -139,7 +180,8 @@ export class Director {
 
   update(dt: number) {
     const run = this.run;
-    const t = run.time;
+    this.advanceTicket();
+    const t = this.clock;
     if (run.finalBossDefeated) {
       // the crimes flee: everything still alive panics and runs away
       for (const e of run.enemies) if (e.alive && !e.boss && e.state !== 99) {
@@ -164,18 +206,25 @@ export class Director {
     // to leave a full room blocking the attack tells on tougher dishes.
     const bossCalm = this.bossActive ? 0.48 : 1;
     const crowdLimit = this.bossActive ? Math.ceil(w.max * 0.65) : w.max;
-    const cappuccinoOk = t >= 660;
-    let rate = w.rate * run.stats.curse * bossCalm;
+    let rate = w.rate * run.stats.curse * bossCalm * (this.waiting ? .47 : 1);
     if (alive < crowdLimit * 0.3 && t > 20) rate *= 1.8; // keep the pressure up
     if (alive < crowdLimit) this.acc += rate * dt;
     let guard = 0;
     while (this.acc >= 1 && guard++ < 20) {
       this.acc -= 1;
-      const pool = w.pool.filter(([id]) => id !== 'cappuccino' || cappuccinoOk).map(([id, weight]) => ({ id, weight }));
+      const pool = w.pool.map(([id, weight]) => ({ id, weight }));
       const pick = run.rng.weighted(pool);
       if (!pick) break;
       const def = ENEMIES[pick.id];
       if (!def) continue;
+      // Avoid stacking a carpet of overlapping volleys or charges. Leave
+      // breathing space instead of replacing that enemy with a different one.
+      const limit = this.stage.limits?.[pick.id];
+      if (limit !== undefined) {
+        let n = 0;
+        for (const e of run.enemies) if (e.alive && e.def === def && ++n >= limit) break;
+        if (n >= limit) continue;
+      }
       // swarm types come in small clumps
       const clump = def.behavior === 'swarm' ? run.rng.int(SWARM_CLUMP[0], SWARM_CLUMP[1]) : 1;
       this.acc -= (clump - 1) * 0.5;

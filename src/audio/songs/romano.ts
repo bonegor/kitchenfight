@@ -91,7 +91,7 @@ export const romano: SongDef = {
   swing: 0.066,
   scale: 'G major',
   humanize: 0.0045,
-  gainDb: -0.63,
+  gainDb: -1.23,
   reverb: { rt60: 1.04, size: 0.83, damp: 0.48, predelay: 0.013, er: 0.33, hp: 245, lp: 8300, wet: 1.21 },
   channels: {
     clar: { inst: 'clarinet', gain: -3.3, pan: 0.09, send: 0.19 },

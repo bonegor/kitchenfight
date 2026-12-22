@@ -17,7 +17,7 @@ import { STAGE_ENVS } from '../gfx/stageenv';
 import { envForStage } from '../gfx/envvariants';
 import { Service } from './service';
 import { drawLash } from '../gfx/trails';
-import { recipeById, intruderIn, FRIEND_OR_FOE, foeLineFor, friendLineFor, RECIPE_COMPLETE, type RecipeDef } from './recipes';
+import { RELAY, recipeById, intruderIn, FRIEND_OR_FOE, foeLineFor, friendLineFor, RECIPE_COMPLETE, type RecipeDef } from './recipes';
 import { sightingToast, extraToast } from './sightings';
 import { RNG, TAU, clamp } from '../core/math';
 import { audio, SfxId, SfxOpts } from '../audio/audio';
@@ -45,6 +45,8 @@ export interface ChestReward {
 interface QueuedToast { text: string; kind: 'info' | 'warn' | 'good'; icon?: string }
 
 export interface RunHooks {
+  /** The Food Court clears the counter as a new recipe starts. */
+  onOrder?(index: number): void;
   onLevelUp(): void;
   onChest(rewards: ChestReward[], gold: boolean): void;
   onBoss(e: Enemy, final: boolean): void;
@@ -466,8 +468,8 @@ export class Run {
     const moving = Math.hypot(p.vx, p.vy) > 20;
     const angle = moving ? Math.atan2(p.vy, p.vx) : this.rng.next() * TAU;
     const base = angle + (index === 0 ? 0.54 : (this.rng.next() < 0.5 ? -1 : 1) * 1.9);
-    const near = index === 0 ? 138 : index === 1 ? 235 : 320;
-    const spread = index === 0 ? 58 : index === 1 ? 125 : 200;
+    const near = index === 0 ? 138 : this.stage.sweet ? 198 : index === 1 ? 235 : 320;
+    const spread = index === 0 ? 58 : this.stage.sweet ? 94 : index === 1 ? 125 : 200;
     let x = p.x + Math.cos(base) * near, y = p.y + Math.sin(base) * near;
     let hidden = false; // a free spot that a prop stands in front of: only if nothing better turns up
     for (let tries = 0; tries < 24; tries++) {
@@ -487,7 +489,7 @@ export class Run {
     // Never leave an ingredient embedded in a collider, even in a crowded market.
     if (!this.world.free(x, y, 20)) { x = p.x; y = p.y; }
     this.dropPickup('ingredient', x, y, index, false);
-    this.sfx(prepSound(this.stage.recipe, ing), {}, x);
+    this.sfx(prepSound(ing.fromDish ?? this.stage.recipe, ing), {}, x);
     // the green arrow is only drawn while the badge is off screen (render.ts drawIndicators, same margin):
     // a badge that appears in view is named as what there is to see
     const inView = this.onScreen(x, y, -10);
@@ -1942,7 +1944,7 @@ export class Run {
   tipAt(count: number) {
     const n = this.recipeGot.length;
     if (count < 2 || n < 2) return 0;
-    const pot = this.stage.tasting ? 40 : SERVICE_TIPS[this.stage.tier];
+    const pot = this.stage.tasting ? 40 : this.stage.sweet ? 25 : SERVICE_TIPS[this.stage.tier];
     return Math.floor(pot * (Math.min(count, n) - 1) / (n - 1));
   }
 
@@ -1971,10 +1973,11 @@ export class Run {
     this.hooks.onIngredient(index, complete);
     // friend or foe: the same ingredient is a crime in another dish
     // (it jumps the queue: it is about the pickup that just happened)
-    const f = FRIEND_OR_FOE.find((x) => x.ingredient === ing.id && x.friendIn.includes(r.id));
+    const dish = ing.fromDish ?? r.id;
+    const f = FRIEND_OR_FOE.find((x) => x.ingredient === ing.id && x.friendIn.includes(dish));
     if (f && !this.fofShown.has('i:' + f.ingredient)) {
       this.fofShown.add('i:' + f.ingredient);
-      this.toastQueue.unshift({ text: friendLineFor(f, r.id), kind: 'info' });
+      this.toastQueue.unshift({ text: friendLineFor(f, dish), kind: 'info' });
     }
   }
 
@@ -1990,6 +1993,27 @@ export class Run {
     this.fx.screenFlash(0.45, '#eaffd8');
     this.fx.burst(pl.x, pl.y - 30, 70, { sprite: 'fx.confetti', frames: 6, speed: 520, size: 1, life: 2.2, gravity: 300, up: 380, shrink: false, drag: 1.4, spin: 14 });
     this.say([this.char.lines.plated], true, '#fff3b0');
+  }
+
+  /** Clear the previous table without awarding kills or triggering splits.
+   * Keep the chef's build and earned drops, including unopened baskets. */
+  changeOrder(index: number) {
+    for (const e of this.enemies) {
+      if (!e.alive || e.boss) continue;
+      e.alive = false;
+      if (this.onScreen(e.x, e.y, 0)) this.fx.sprite(e.x, e.y, 'fx.spark', { life: .42, size: 1.4, size1: 0 });
+    }
+    for (const shot of this.shots) shot.alive = false;
+    for (const area of this.areas) if (area.enemy) area.alive = false;
+    this.sighted.clear();
+    this.toastQueue.length = this.extraToasts.length = 0;
+    this.toastT = 4;
+    this.service.wave = undefined;
+    this.sfx('servizio');
+    this.fx.ring(this.player.x, this.player.y, 25, 370, .65, '#fff5a2', 10);
+    const order = RELAY[index];
+    this.hooks.onOrder?.(index);
+    this.hooks.onToast('Order ' + (index + 1) + ' · ' + order.name + ' · ' + this.director.order!.mission, 'good', 'dish.' + order.dish);
   }
 
   /** Queue a toast (rate-limited so sightings and notes do not flood the screen). False = queue full, dropped. */
@@ -2008,7 +2032,7 @@ export class Run {
    * in a second queue that never takes a slot or a turn from the intruders.
    */
   private checkSightings() {
-    const r = this.recipe;
+    const r = this.director.order;
     if (!r) return;
     for (const e of this.enemies) {
       if (!e.alive || e.boss || !this.onScreen(e.x, e.y, -30)) continue;
@@ -2062,6 +2086,24 @@ export class Run {
     const s = this.save;
     if (this.stage.tasting) {
       // The wallet is shared. Only career earnings count toward chef unlocks.
+      s.coins += this.coins;
+      return this.coins;
+    }
+    if (this.stage.sweet) {
+      // A stamp and the best local score, but no full-service win, chef
+      // unlock counter or survival record. The field guide keeps sightings.
+      const id = this.stage.id;
+      const rec = (s.records[id] ??= { bestTime: 0, wins: 0, bestKills: 0, bestLevel: 0 });
+      rec.bestKills = Math.max(rec.bestKills, this.kills);
+      rec.bestLevel = Math.max(rec.bestLevel, this.level);
+      for (const [k, v] of Object.entries(this.killsBy)) s.dessertKills[k] = (s.dessertKills[k] ?? 0) + v;
+      if (victory && this.recipeComplete) {
+        // Waiting for the last ingredient cannot improve a personal best.
+        if (!rec.wins || !rec.bestTime || this.time < rec.bestTime) rec.bestTime = this.time;
+        if (!rec.wins) { this.firstWinBonus = 90; this.coins += this.firstWinBonus; }
+        rec.wins++;
+        rec.perfect = true;
+      }
       s.coins += this.coins;
       return this.coins;
     }

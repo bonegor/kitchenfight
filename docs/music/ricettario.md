@@ -72,13 +72,14 @@ Giro d’Italia · 6/8 · 1:33<br>
 Nonna calls everyone to the table. The melody of the Tiramisù waltz slips between the beats,
 then guitar brings back the Pomodoro tarantella. Listen for two glasses touching after the last chord.
 
-The closing piece plays when you win your fourteenth different dish in full service. You can
+The closing piece plays when you have won all 20 full dishes. Returning players with a completed
+fourteen-dish tour keep their invitation. You can
 replay the scene from **Ricettario → Record** and save a postcard with your own totals.
 
 ## Listening
 
-Select **Music** on the title screen. **Recipes** has the fourteen dish themes.
-**Rivals** has nineteen tracks. **Classics** includes all ten arrangements, two
+Select **Music** on the title screen. **Recipes** has all 24 dish themes.
+**Rivals** has 35 tracks. **Classics** includes all ten arrangements, two
 of which also accompany bosses. **All** includes the closing toast.
 Pick a record to hear its loop, or turn on **Play all** to play through the selected shelf.
 Browsing another shelf leaves the current record playing. The player prepares the next cue near the end of the current
@@ -105,11 +106,12 @@ and a credits file. An optional output directory can follow `npm run soundtrack 
 npm run soundtrack -- --all
 ```
 
-This writes the 42 pieces to `dist-album/complete/` with one master playlist and three
+This writes all 68 pieces to `dist-album/complete/` with one master playlist and five
 individual playlists. The first volume is the album above. [I rivali](rivali.md) adds
 nineteen battle tracks. *Cartoline d’Italia* collects the eight remaining arrangements.
-No piece appears on two volumes. Use `--rivals` or `--classics` instead of `--all` for one
-of the other records. Add `--sleeve-only` to print the jackets without rendering audio.
+[Al caffè con Nonna and Un altro bis!](bis.md) add ten more recipes and sixteen rivals.
+No piece appears on two volumes. Choose `--rivals`, `--classics`, `--caffe` or `--bis`
+instead of `--all` for one of the other records. Add `--sleeve-only` to print the jackets without rendering audio.
 
 The game and album use the same [recording code](../../src/audio/recording.ts), with triangular
 dither and a 2.5-second cosine fade into the repeat on looping pieces. Pressing **Save WAV** in the game keeps
@@ -120,10 +122,10 @@ the uncompressed audio at the game renderer’s sample rate.
 
 ## Listening and render checks
 
-The game has 32 original pieces and 10 arrangements. All 42 played in Chromium and compiled
-without timing or range warnings. The instrumental parts and the fallback mix were measured
-separately. The three volumes run for 52 minutes and 49 seconds. After decoding, the
-42 MP3s measured −17.0 to −15.9 LUFS integrated with a maximum true peak of −1.1 dBTP.
+The game has 58 original pieces and 10 arrangements. All 68 compiled and rendered
+without timing or range warnings. We measured the sampled and fallback mixes separately.
+The five volumes run for 81 minutes and 6 seconds. After decoding, the 68 MP3s
+measured −16.8 to −15.7 LUFS integrated with a maximum true peak of −1.3 dBTP.
 
 The numbers below come from the game renderer. Time is one pass to the nearest second.
 Levels describe the loop body, or the whole cue for a one-shot. The fourth and fifth
@@ -133,48 +135,74 @@ loop, measured in dBFS. The renderer compares matching tails before the repeat.
 
 | Track | Time | Note events | Sampled | Synth | Peak dBFS | Seam dBFS |
 |---|---:|---:|---:|---:|---:|---:|
-| `pomodoro` | 1:29 | 2,960 | -16.46 | -16.52 | -2.37 | -150.5 |
-| `romano` | 1:37 | 3,019 | -16.48 | -16.06 | -2.20 | -150.5 |
-| `alfredo` | 1:44 | 1,302 | -16.62 | -16.36 | -2.66 | -150.5 |
-| `amatriciana` | 1:27 | 2,481 | -16.63 | -15.31 | -3.94 | -150.5 |
-| `cacioepepe` | 1:34 | 1,972 | -16.48 | -16.46 | -4.53 | -150.5 |
-| `margherita` | 1:34 | 1,785 | -16.34 | -16.51 | -2.79 | -144.5 |
-| `marinara` | 1:39 | 1,855 | -16.67 | -16.70 | -1.81 | -144.5 |
-| `diavola` | 1:21 | 2,333 | -16.32 | -15.81 | -2.05 | -150.5 |
-| `ragu` | 1:33 | 2,039 | -16.15 | -16.21 | -2.66 | -144.5 |
-| `pesto` | 1:35 | 2,466 | -16.39 | -15.40 | -2.45 | -144.5 |
-| `mare` | 1:52 | 2,118 | -16.45 | -16.44 | -2.78 | -150.5 |
-| `cannoli` | 1:33 | 1,823 | -16.42 | -16.59 | -2.62 | -150.5 |
-| `panettone` | 1:35 | 1,748 | -16.46 | -16.55 | -3.71 | -144.5 |
-| `dolci` | 1:29 | 1,705 | -16.51 | -16.48 | -2.29 | -150.5 |
-| `tavola` | 1:33 | 1,779 | -16.48 | -16.34 | -4.07 | one-shot |
-| `title` | 1:09 | 3,264 | -16.35 | -16.19 | -2.04 | -150.5 |
-| `menu` | 1:02 | 706 | -16.90 | -17.22 | -2.60 | -144.5 |
-| `kitchen` | 1:32 | 1,684 | -16.28 | -16.22 | -2.46 | -150.5 |
-| `trattoria` | 1:31 | 2,580 | -16.46 | -16.55 | -2.70 | -150.5 |
-| `streets` | 1:30 | 4,852 | -16.46 | -16.47 | -2.68 | -150.5 |
-| `foodcourt` | 1:29 | 1,881 | -16.26 | -16.12 | -3.52 | -150.5 |
-| `boss` | 0:49 | 2,358 | -16.36 | -16.47 | -2.81 | -150.5 |
-| `b_microonde` | 1:03 | 1,460 | -16.68 | -16.72 | -3.28 | -150.5 |
-| `b_ketchup` | 0:58 | 1,839 | -16.47 | -16.58 | -3.48 | -150.5 |
-| `b_influencer` | 1:02 | 2,361 | -16.54 | -16.67 | -2.83 | -150.5 |
-| `b_alfredo` | 1:10 | 1,764 | -16.71 | -15.88 | -3.85 | -150.5 |
-| `b_panna` | 0:55 | 1,290 | -16.58 | -16.20 | -3.31 | -144.5 |
-| `b_aglio` | 1:00 | 2,302 | -16.61 | -15.86 | -3.88 | -150.5 |
-| `b_burro` | 0:59 | 1,917 | -16.32 | -16.93 | -3.73 | -150.5 |
-| `b_deepdish` | 1:08 | 1,666 | -16.46 | -16.54 | -1.21 | -150.5 |
-| `b_ananas` | 1:09 | 2,083 | -16.53 | -16.48 | -1.90 | -150.5 |
-| `b_campanile` | 1:06 | 1,269 | -16.62 | -15.63 | -1.85 | -150.5 |
-| `b_grattugiato` | 1:05 | 1,772 | -16.56 | -16.12 | -4.24 | -150.5 |
-| `b_pepperoni` | 1:00 | 2,461 | -16.38 | -16.63 | -2.68 | -150.5 |
-| `b_bolognese` | 1:04 | 1,453 | -16.51 | -16.72 | -2.70 | -150.5 |
-| `b_frullatore` | 1:04 | 2,440 | -16.44 | -16.76 | -2.67 | -144.5 |
-| `b_cannolo` | 1:04 | 2,602 | -16.40 | -16.26 | -2.78 | -150.5 |
-| `b_panettone` | 1:09 | 1,507 | -16.42 | -16.43 | -3.41 | -150.5 |
-| `b_inzuppone` | 1:14 | 2,473 | -16.63 | -16.07 | -4.09 | -144.5 |
-| `finalboss` | 1:06 | 2,523 | -16.29 | -16.11 | -1.63 | -131.4 |
-| `victory` | 0:41 | 903 | -16.59 | -16.92 | -2.29 | -150.5 |
-| `gameover` | 0:14 | 70 | -16.34 | -15.84 | -1.43 | one-shot |
+| `pomodoro` | 1:29 | 2,960 | -16.4 | -16.2 | -2.30 | -150.5 |
+| `romano` | 1:37 | 3,019 | -16.4 | -16.7 | -2.34 | -150.5 |
+| `alfredo` | 1:44 | 1,302 | -16.4 | -16.0 | -3.31 | -150.5 |
+| `amatriciana` | 1:27 | 2,481 | -16.4 | -15.5 | -4.01 | -150.5 |
+| `cacioepepe` | 1:34 | 1,972 | -16.4 | -17.2 | -3.97 | -150.5 |
+| `margherita` | 1:34 | 1,785 | -16.4 | -16.7 | -3.55 | -144.5 |
+| `marinara` | 1:39 | 1,855 | -16.4 | -16.4 | -1.80 | -144.5 |
+| `diavola` | 1:21 | 2,333 | -16.3 | -15.8 | -1.58 | -150.5 |
+| `ragu` | 1:33 | 2,039 | -16.4 | -16.4 | -1.98 | -144.5 |
+| `pesto` | 1:35 | 2,466 | -16.3 | -15.6 | -3.49 | -150.5 |
+| `mare` | 1:52 | 2,118 | -16.3 | -16.4 | -2.89 | -150.5 |
+| `cannoli` | 1:33 | 1,823 | -16.3 | -16.2 | -2.75 | -150.5 |
+| `panettone` | 1:35 | 1,748 | -16.4 | -16.6 | -4.68 | -125.9 |
+| `dolci` | 1:29 | 1,705 | -16.3 | -15.7 | -1.99 | -150.5 |
+| `tavola` | 1:33 | 1,779 | -16.3 | -16.1 | -2.79 | one-shot |
+| `boss` | 0:49 | 2,358 | -16.4 | -16.5 | -2.83 | -150.5 |
+| `b_microonde` | 1:03 | 1,460 | -16.4 | -16.7 | -3.62 | -150.5 |
+| `b_ketchup` | 0:58 | 1,839 | -16.4 | -17.2 | -2.32 | -150.5 |
+| `b_influencer` | 1:02 | 2,361 | -16.5 | -16.7 | -2.56 | -150.5 |
+| `b_alfredo` | 1:10 | 1,764 | -16.4 | -15.9 | -4.08 | -150.5 |
+| `b_panna` | 0:55 | 1,290 | -16.4 | -17.3 | -3.70 | -150.5 |
+| `b_aglio` | 1:00 | 2,302 | -16.5 | -15.9 | -4.02 | -150.5 |
+| `b_burro` | 0:59 | 1,917 | -16.4 | -16.9 | -3.75 | -150.5 |
+| `b_deepdish` | 1:08 | 1,666 | -16.4 | -16.7 | -1.26 | -144.5 |
+| `b_ananas` | 1:09 | 2,083 | -16.4 | -16.3 | -2.37 | -150.5 |
+| `b_campanile` | 1:06 | 1,269 | -16.3 | -15.6 | -2.22 | -144.5 |
+| `b_grattugiato` | 1:05 | 1,772 | -16.5 | -16.1 | -3.17 | -150.5 |
+| `b_pepperoni` | 1:00 | 2,461 | -16.4 | -16.4 | -2.26 | -150.5 |
+| `b_bolognese` | 1:04 | 1,453 | -16.5 | -16.7 | -2.80 | -150.5 |
+| `b_frullatore` | 1:04 | 2,440 | -16.4 | -16.8 | -2.13 | -150.5 |
+| `b_cannolo` | 1:04 | 2,602 | -16.5 | -17.2 | -2.40 | -150.5 |
+| `b_panettone` | 1:09 | 1,507 | -16.4 | -16.7 | -2.94 | -144.5 |
+| `b_inzuppone` | 1:14 | 2,473 | -16.3 | -15.7 | -4.62 | -150.5 |
+| `finalboss` | 1:06 | 2,523 | -16.4 | -15.9 | -1.67 | -130.1 |
+| `title` | 1:09 | 3,264 | -16.3 | -16.2 | -2.54 | -150.5 |
+| `menu` | 1:02 | 706 | -16.4 | -16.8 | -2.12 | -150.5 |
+| `kitchen` | 1:32 | 1,684 | -16.4 | -16.4 | -2.63 | -150.5 |
+| `trattoria` | 1:31 | 2,580 | -16.4 | -16.5 | -2.79 | -150.5 |
+| `streets` | 1:30 | 4,852 | -16.4 | -16.3 | -2.79 | -150.5 |
+| `foodcourt` | 1:29 | 1,881 | -16.4 | -16.4 | -4.03 | -150.5 |
+| `victory` | 0:41 | 903 | -16.4 | -16.7 | -2.67 | -150.5 |
+| `gameover` | 0:14 | 70 | -16.4 | -15.8 | -3.97 | one-shot |
+| `caprese` | 1:18 | 2,173 | -16.4 | -16.7 | -2.88 | -150.5 |
+| `gricia` | 1:43 | 2,651 | -16.3 | -16.3 | -2.01 | -150.5 |
+| `saltimbocca` | 1:10 | 3,230 | -16.4 | -16.5 | -2.65 | -150.5 |
+| `lasagne` | 1:21 | 1,953 | -16.3 | -16.4 | -2.42 | -150.5 |
+| `norma` | 2:02 | 2,582 | -16.4 | -15.9 | -2.57 | -150.5 |
+| `risotto` | 1:44 | 2,334 | -16.4 | -16.2 | -1.66 | -150.5 |
+| `affogato` | 1:21 | 2,068 | -16.5 | -16.8 | -2.50 | -150.5 |
+| `granita` | 1:05 | 2,031 | -16.5 | -16.4 | -3.23 | -150.5 |
+| `zabaione` | 1:13 | 2,073 | -16.3 | -16.3 | -3.48 | -150.5 |
+| `baci` | 1:22 | 1,807 | -16.4 | -16.4 | -2.05 | -150.5 |
+| `b_cipolla` | 0:41 | 1,544 | -16.4 | -15.8 | -4.23 | -150.5 |
+| `b_avocado` | 0:53 | 1,161 | -16.4 | -16.0 | -3.39 | -144.5 |
+| `b_glassa` | 0:55 | 1,192 | -16.3 | -15.8 | -2.98 | -150.5 |
+| `b_bacon` | 1:10 | 1,617 | -16.4 | -16.2 | -1.86 | -150.5 |
+| `b_pollo` | 1:09 | 1,206 | -16.4 | -17.9 | -2.74 | -150.5 |
+| `b_zucchina` | 0:53 | 1,168 | -16.4 | -17.4 | -3.23 | -150.5 |
+| `b_bocconcino` | 1:02 | 1,163 | -16.4 | -17.5 | -2.75 | -150.5 |
+| `b_ricotta_fresca` | 0:48 | 1,180 | -16.4 | -16.7 | -3.87 | -150.5 |
+| `b_polpetta` | 0:37 | 1,708 | -16.4 | -16.4 | -3.01 | -150.5 |
+| `b_piselli` | 0:41 | 1,256 | -16.4 | -17.0 | -3.69 | -150.5 |
+| `b_funghi` | 0:55 | 1,071 | -16.4 | -15.0 | -3.82 | -150.5 |
+| `b_curcuma` | 0:55 | 1,574 | -16.4 | -15.9 | -2.86 | -150.5 |
+| `b_nocciola` | 0:47 | 1,502 | -16.4 | -17.5 | -2.34 | -150.5 |
+| `b_limoncello` | 0:46 | 1,803 | -16.4 | -16.5 | -2.35 | -150.5 |
+| `b_albume` | 0:51 | 1,073 | -16.4 | -16.6 | -3.20 | -150.5 |
+| `b_spalma` | 0:56 | 1,068 | -16.4 | -16.1 | -2.42 | -150.5 |
 
 To repeat these checks, render the complete game score twice. The first command also
 renders channels individually to check the balance.

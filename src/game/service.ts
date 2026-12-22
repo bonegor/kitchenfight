@@ -23,7 +23,7 @@ export class Service {
   onKill(run: Run, e: Enemy) {
     const r = run.recipe;
     if (this.serving || !r || !this.servings || this.charge >= 1 || e.boss) return;
-    if (r.id !== 'foodcourt' && !intruderIn(r, e.def.id)) return;
+    if (!intruderIn(run.director.order, e.def.id)) return;
     const cost = Math.min(155, 12 + run.time * 0.16);
     this.charge = Math.min(1, this.charge + (e.elite ? 6 : 1) / cost);
   }
@@ -49,6 +49,10 @@ export class Service {
       this.serving = false;
       return;
     }
+    // The relay keeps the strength of every badge. Only throw food that
+    // belongs on the current plate, even when the previous plate is charged.
+    const order = run.director.order!;
+    const garnish = order === r ? collected : collected.filter(item => order.ingredients.some(i => i.id === item.id));
     const progress = this.servings / r.ingredients.length;
     const pickup = ingredient !== undefined;
     const radius = 175 + progress * 92 + (pickup ? 38 : 0);
@@ -57,7 +61,7 @@ export class Service {
     for (let i = run.enemies.length - 1; i >= 0; i--) {
       const e = run.enemies[i];
       if (!e.alive || e.spawnT > 0.25 || (e.x - x) ** 2 + ((e.y - y) / 0.85) ** 2 > (radius + e.r) ** 2) continue;
-      const target = e.boss || r.id === 'foodcourt' || !!intruderIn(r, e.def.id);
+      const target = e.boss || !!intruderIn(order, e.def.id);
       const hp = e.hp;
       if (run.hitEnemy(e, strength * (target ? 1 : 0.35), null, e.x - x, e.y - y, { knock: 1.8, silent: true })) this.kills++;
       this.damage += Math.max(0, hp - Math.max(0, e.hp));
@@ -79,7 +83,8 @@ export class Service {
     for (let i = 0; i < n; i++) {
       const a = i * TAU / n + this.count * 0.49;
       const vx = Math.cos(a), vy = Math.sin(a) * 0.8;
-      run.fx.sprite(x + vx * 35, y + vy * 35, collected[i % collected.length].sprite, {
+      const sprite = garnish.length ? garnish[i % garnish.length].sprite : order.sprite;
+      run.fx.sprite(x + vx * 35, y + vy * 35, sprite, {
         vx: vx * radius * 3, vy: vy * radius * 3, drag: 2.25, life: 0.63, layer: 0,
         size: 1.45, size1: 0.36, rot: a * 0.33, vr: i % 2 ? 3.8 : -3.8,
       });

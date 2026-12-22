@@ -8,11 +8,18 @@ import { h, img } from './dom';
 
 const stars = (s: SaveData) => DISHES.filter((d) => s.records[d.id]?.perfect).length;
 
+/** Players who finished the original fourteen can still open their supper. */
+function originalTour(s: SaveData) {
+  return ['pomodoro', 'carbonara', 'alfredo', 'amatriciana', 'cacioepepe', 'margherita', 'marinara',
+    'diavola', 'ragu', 'pesto', 'vongole', 'cannoli', 'panettone', 'tiramisu'].every(id => dishWon(s, id));
+}
+
 /** Progress is derived from real full-service records, not an old medal.
  * The bonus challenge and unranked tastings never fill a place setting. */
 export function tourProgress(s: SaveData, replay: () => void) {
   const wins = dishesWon(s);
   const complete = wins === DISHES.length;
+  const replayable = complete || (s.achievements.includes('giro') && originalTour(s));
   return h(
     'div',
     { class: 'tour-progress' + (complete ? ' complete' : '') },
@@ -33,12 +40,12 @@ export function tourProgress(s: SaveData, replay: () => void) {
       ),
       !complete && h('p', {}, 'Win every dish in full service to join Nonna for dinner.'),
     ),
-    complete &&
+    replayable &&
       h(
         'button',
         { type: 'button', 'data-nav': '', class: 'btn gold small replay-ending', onclick: replay },
         glyph('play'),
-        ' Replay ending',
+        complete ? ' Replay ending' : ' Original supper',
       ),
   );
 }
@@ -174,7 +181,7 @@ export function lastSupper(s: SaveData, exit: () => void, replay = false) {
         h(
           'div',
           { class: 'postcard-title' },
-          h('div', { class: 'end-kicker' }, 'Giro d’Italia · ' + DISHES.length + ' dishes won'),
+          h('div', { class: 'end-kicker' }, 'Giro d’Italia · ' + dishesWon(s) + ' dishes won'),
           h('h2', { lang: 'it', id: 'supper-title' }, 'A tavola!'),
         ),
         h('blockquote', {}, '“Put that rolling pin away, Enzo. Ketchup’s here for the fries.”', h('cite', {}, 'Nonna Pina')),

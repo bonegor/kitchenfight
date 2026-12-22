@@ -58,7 +58,7 @@ export const ketchup: SongDef = {
   barSteps: 8,
   scale: 'A minor',
   humanize: 0.0037,
-  gainDb: 0,
+  gainDb: -0.6,
   reverb: theatre,
   channels: ensemble({
     trumpet: -5.5,

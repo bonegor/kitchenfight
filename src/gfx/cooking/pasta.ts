@@ -157,9 +157,8 @@ function platter(c: Ctx) {
   }
 }
 
-export function boil(c: Ctx, t: number, cut: Cut) {
+export function boilingPot(c: Ctx, t: number, contents: () => void) {
   shadow(c, 130, 159, 85, 11);
-  const wide = cut === 'ribbon';
   for (let s = -1; s <= 1; s += 2) {
     group(
       c,
@@ -183,25 +182,7 @@ export function boil(c: Ctx, t: number, cut: Cut) {
   oval(c, 130, 72, 80, 30, '#f9fcff', 3.4);
   oval(c, 130, 72, 74, 25, '#4e8d9f', 2);
   oval(c, 130, 76, 71, 20, '#9ddce0');
-  const bend = ease(t, 0.06, 0.65);
-  group(c, 130, 76, 0, () => {
-    for (let i = 0; i < 8; i++) {
-      const x = -27 + i * 8;
-      const h = 57 - 43 * bend;
-      strand(
-        c,
-        [
-          [x - h * 0.28, -h - 2 * cos(i)],
-          [x - 11, -h * 0.48],
-          [x + cos(i + t * tau) * 3, 0],
-          [x + 22, 6],
-        ],
-        wide ? 8 : 5,
-        'gold',
-      );
-    }
-    fade(c, ease(t, 0.26, 0.69), () => nest(c, 0, 0, cut, 'gold', 0, 0.82));
-  });
+  contents();
   oval(c, 130, 82, 60, 14, '#b4edec5a');
   bubbles(c, t, 130, 74, 61, 14, 19);
   path(
@@ -214,6 +195,31 @@ export function boil(c: Ctx, t: number, cut: Cut) {
   path(c, 'M56 119C76 140 171 146 205 119', null, 6, '#963627');
   for (const x of [68, 190]) pin(c, x, 106, 4, '#9aaebe', 1.6);
   steam(c, t, 85, 61, 0.64);
+}
+
+export function boil(c: Ctx, t: number, cut: Cut) {
+  boilingPot(c, t, () => {
+    const wide = cut === 'ribbon';
+    const bend = ease(t, 0.06, 0.65);
+    group(c, 130, 76, 0, () => {
+      for (let i = 0; i < 8; i++) {
+        const x = -27 + i * 8;
+        const h = 57 - 43 * bend;
+        strand(
+          c,
+          [
+            [x - h * 0.28, -h - 2 * cos(i)],
+            [x - 11, -h * 0.48],
+            [x + cos(i + t * tau) * 3, 0],
+            [x + 22, 6],
+          ],
+          wide ? 8 : 5,
+          'gold',
+        );
+      }
+      fade(c, ease(t, 0.26, 0.69), () => nest(c, 0, 0, cut, 'gold', 0, 0.82));
+    });
+  });
 }
 
 /** Two forks for the tableside toss. */
@@ -239,7 +245,7 @@ function fork(c: Ctx, x: number, y: number, tilt: number) {
   });
 }
 
-export function ladle(c: Ctx, t: number, x: number, y: number) {
+export function ladle(c: Ctx, t: number, x: number, y: number, broth = false) {
   const q = ease(t, 0.05, 0.22) * ease(t, 0.86, 0.54);
   const a = arc(t, 0, 0.7);
   const tilt = 0.07 + 0.35 * a;
@@ -254,7 +260,7 @@ export function ladle(c: Ctx, t: number, x: number, y: number) {
         [x - 5, y],
       ],
       6 * q,
-      '#bce3ee',
+      broth ? '#da8d2b' : '#bce3ee',
       1.1,
       '#5d7a8b',
     );
@@ -284,7 +290,7 @@ export function ladle(c: Ctx, t: number, x: number, y: number) {
     );
     path(c, 'M-24 0C-17 30 16 28 24 0Z', glaze(c, -22, 22, ['#668599', '#fffcf0', '#819ab3']), 2.7);
     oval(c, 0, 0, 24, 8, '#4c6372', 2);
-    oval(c, 0, 2, 20, 5, '#cae9ec', 1.4, '#fffde0');
+    oval(c, 0, 2, 20, 5, broth ? '#f5ae47' : '#cae9ec', 1.4, '#fffde0');
   });
 }
 

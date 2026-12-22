@@ -267,7 +267,7 @@ interface Well { x: number; y: number; rx: number; ry: number }
 interface PlateOpts { band?: string; wide?: string; well?: number; th?: number; col?: string; ink?: number; double?: boolean }
 
 /** A white trattoria pasta plate (piatto fondo) in 3/4 view; returns the well ellipse. */
-function plate(ctx: Ctx, x: number, y: number, rx: number, ry: number, o: PlateOpts = {}): Well {
+export function plate(ctx: Ctx, x: number, y: number, rx: number, ry: number, o: PlateOpts = {}): Well {
   const th = o.th ?? 3;
   const col = o.col ?? '#fbf8f1';
   const ink = o.ink ?? OUT;

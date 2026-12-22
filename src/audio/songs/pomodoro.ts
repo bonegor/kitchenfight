@@ -117,7 +117,7 @@ export const pomodoro: SongDef = {
   barSteps: 12,
   scale: 'A harmonic minor',
   humanize: 0.0045,
-  gainDb: -0.5,
+  gainDb: -0.2,
   reverb: { rt60: 1.16, size: 0.87, damp: 0.54, predelay: 0.014, er: 0.33, hp: 245, lp: 8100, wet: 1.3 },
   channels: {
     acc: { inst: 'accordion', gain: -4.8, pan: -0.11, send: 0.17 },

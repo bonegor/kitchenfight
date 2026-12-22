@@ -10,9 +10,14 @@
  * references for the actual method are in batches.ts. A family variation
  * can be perfectly good cooking and still be the wrong order in this game.
  */
+import { houseRecipes } from './specials';
+import { EXAMPLES, HOUSE } from './recipeSources';
 import type { StatMod } from './types';
 
-export type Course = 'Le Basi' | 'Primi Romani' | 'Le Pizze' | 'Dal Nord' | 'Dal Sud e dal Mare' | 'I Dolci' | 'Il Gran Finale' | 'Fuori menù';
+export type Course = 'Le Basi' | 'Primi Romani' | 'Le Pizze' | 'Secondi' | 'Dal Nord' | 'Dal Sud e dal Mare' | 'I Dolci' | 'Il Gran Finale' | 'Piccoli dolci' | 'Fuori menù';
+
+/** The menu, book, printed page numbers and progress strip follow the same course order. */
+export const COURSES: Course[] = ['Le Basi', 'Primi Romani', 'Le Pizze', 'Secondi', 'Dal Nord', 'Dal Sud e dal Mare', 'I Dolci', 'Il Gran Finale', 'Piccoli dolci', 'Fuori menù'];
 
 /** A cited source (article, official text, chef's recipe). */
 export interface RecipeSource {
@@ -26,7 +31,7 @@ export interface RecipeSource {
   publisher?: string;
 }
 
-export type IngredientCategory = 'pasta' | 'tomato' | 'oil' | 'aroma' | 'herb' | 'meat' | 'egg' | 'cheese' | 'spice' | 'fat' | 'water' | 'wine' | 'veg' | 'nut' | 'sea' | 'dough' | 'sweet' | 'fruit' | 'leaven' | 'coffee';
+export type IngredientCategory = 'rice' | 'pasta' | 'tomato' | 'oil' | 'aroma' | 'herb' | 'meat' | 'egg' | 'cheese' | 'spice' | 'fat' | 'water' | 'wine' | 'veg' | 'nut' | 'sea' | 'dough' | 'sweet' | 'fruit' | 'leaven' | 'coffee';
 
 /** A real ingredient (collectible): registry entry. */
 export interface IngredientDef {
@@ -49,6 +54,8 @@ export interface IngredientDef {
 export interface RecipeIngredient extends IngredientDef {
   /** One short action the chef takes as this pickup goes into the dish. */
   step: string;
+  /** A relay badge takes its film, sound and ingredient advice from this order. */
+  fromDish?: string;
   note?: string;
 }
 
@@ -60,16 +67,18 @@ export interface RecipeIntruder {
   alias?: string[];
   it: string;
   en: string;
-  /** why Italians object (Ricettario detail) */
+  /** Why this ticket leaves it out. */
   why: string;
   /** one-liner (first-sighting toast, cards) */
   line: string;
-  /** 1..5: how loudly Italians complain (editorial estimate from the research) */
+  /** 1..5 on Nonna’s outrage scale. An editorial choice. */
   popularity: number;
-  /** Italians genuinely disagree, or the item has real historical roots */
+  /** A disputed inclusion or a recognised variation. */
   contested: boolean;
   /** the other side / nuance (always present when contested) */
-  note?: string;
+  note: string;
+  /** Actual published use of this ingredient in a different version. */
+  variation: RecipeSource;
   /** best source for the claim */
   source: RecipeSource;
   /** Italian chef credited by that source (credit only) */
@@ -79,7 +88,7 @@ export interface RecipeIntruder {
 }
 
 export interface RecipeQuote {
-  /** verbatim (verified against a search snippet) */
+  /** Short excerpt from the linked publication. */
   text: string;
   translation?: string;
   /** who said / wrote it (a chef, an official text, a newspaper) */
@@ -129,6 +138,7 @@ const ING = (id: string, it: string, en: string, category: IngredientCategory, c
 
 /** Buffs by category (small and readable; they stack for the rest of the run). */
 export const BUFFS: Record<IngredientCategory, { mods: StatMod[]; text: string }> = {
+  rice: { mods: [{ stat: 'duration', add: 0.08 }], text: '+8% Duration' },
   pasta: { mods: [{ stat: 'duration', add: 0.08 }], text: '+8% Duration' },
   dough: { mods: [{ stat: 'duration', add: 0.08 }], text: '+8% Duration' },
   tomato: { mods: [{ stat: 'maxHp', mul: 1.1 }], text: '+10% Max HP' },
@@ -200,6 +210,27 @@ for (const d of [
   ING('savoiardi', 'Savoiardi', 'Ladyfingers', 'dough', '#f1b347'),
   ING('cacao', 'Cacao amaro', 'Unsweetened cocoa', 'spice', '#964732'),
   ING('lievito_madre', 'Lievito madre', 'Sourdough starter', 'leaven', '#efdfba'),
+  ING('rigatoni', 'Rigatoni', 'Ridged pasta tubes', 'pasta', '#eeb75c'),
+  ING('vitello', 'Vitello', 'Thin veal cutlets', 'meat', '#c26d55'),
+  ING('crudo', 'Prosciutto crudo', 'Dry-cured ham', 'meat', '#d74d4c'),
+  ING('salvia', 'Salvia', 'Sage', 'herb', '#60985c'),
+  ING('sfoglia_verde', 'Sfoglia verde', 'Spinach pasta sheets', 'pasta', '#9db84c'),
+  ING('sugo', 'Ragù bolognese', 'Bolognese meat sauce', 'meat', '#bb4b2d'),
+  ING('besciamella', 'Besciamella', 'Béchamel', 'fat', '#ffefbe'),
+  ING('melanzana', 'Melanzana', 'Aubergine', 'veg', '#9747ae'),
+  ING('maccheroni', 'Maccheroni', 'Short pasta tubes', 'pasta', '#e8ac49'),
+  ING('ricotta_salata', 'Ricotta salata', 'Salted ricotta', 'cheese', '#fff9e1'),
+  ING('midollo', 'Midollo', 'Veal marrow', 'fat', '#ebac76'),
+  ING('cipolla', 'Cipolla', 'Onion', 'veg', '#e1b458'),
+  ING('riso', 'Riso Carnaroli', 'Carnaroli rice', 'rice', '#f8dea0'),
+  ING('brodo', 'Brodo di carne', 'Beef broth', 'water', '#de9121'),
+  ING('zafferano', 'Zafferano', 'Saffron threads', 'spice', '#ed6822'),
+  ING('gelato', 'Gelato alla vaniglia', 'Vanilla gelato', 'sweet', '#fff0c4'),
+  ING('acqua_fresca', 'Acqua', 'Fresh water', 'water', '#91d0ee'),
+  ING('limone', 'Limone', 'Lemon', 'fruit', '#fbd22c'),
+  ING('marsala', 'Marsala', 'Marsala wine', 'wine', '#ce701e'),
+  ING('mandorle', 'Mandorle', 'Almonds', 'nut', '#c98031'),
+  ING('fondente', 'Cioccolato fondente', 'Dark chocolate', 'sweet', '#743b28'),
 ]) INGREDIENTS[d.id] = d;
 
 function ingr(id: string, step: string, note?: string): RecipeIngredient {
@@ -212,32 +243,30 @@ function ingr(id: string, step: string, note?: string): RecipeIngredient {
 // The menu
 // ---------------------------------------------------------------------------
 
-const BECCHERIE: RecipeSource = {
-  name: "La ricetta originale del Tiramisù (Le Beccherie)",
-  url: "https://www.lebeccherietiramisu.it/ricetta-tiramisu-originale",
-  lang: "it",
-};
 const TREVISO_INTRUDERS: RecipeIntruder[] = [
   {
     enemy: "panna", it: "Panna montata", en: "Whipped cream",
     why: "The Treviso restaurant builds a dense, silky cream from yolks, sugar and mascarpone. Whipped cream changes the texture.",
     line: "Mascarpone gives it body.",
-    popularity: 4, contested: true, note: "Other cooks deliberately use whipped cream for a lighter filling.",
-    source: BECCHERIE,
+    popularity: 4, contested: true,
+    note: "Epicurious folds whipped cream into the mascarpone mixture for a lighter filling.",
+    source: HOUSE.tiramisu, variation: EXAMPLES.tiramisu,
   },
   {
     enemy: "albume", it: "Albumi a neve", en: "Whipped egg whites",
     why: "For this particular tiramisù the yolks are whipped with sugar. The whites stay out, so the filling holds a clean edge when sliced.",
     line: "Here only the yolks go in.",
-    popularity: 3, contested: true, note: "Folding in beaten whites is a familiar home variation.",
-    source: BECCHERIE,
+    popularity: 3, contested: true,
+    note: "Esplosione di gusto whips pasteurised whites separately and folds them into the cream.",
+    source: HOUSE.tiramisu, variation: EXAMPLES.whites,
   },
   {
     enemy: "liquore", it: "Liquore", en: "Liqueur",
     why: "The savoiardi at Le Beccherie are dipped in cooled coffee alone. That bitterness balances the sweet mascarpone.",
     line: "Dip in plain, cooled coffee.",
-    popularity: 2, contested: true, note: "A splash of Marsala or rum belongs to other versions of the dessert.",
-    source: BECCHERIE,
+    popularity: 2, contested: true,
+    note: "Tastes Better From Scratch offers coffee liqueur in the espresso dip.",
+    source: HOUSE.tiramisu, variation: EXAMPLES.coffeeLiqueur,
   },
 ];
 
@@ -253,12 +282,12 @@ const dishes: RecipeDef[] = [
     origin: "Southern Italy (Naples and Campania), now eaten everywhere in Italy",
     shape: "Spaghetti (any shape works)",
     inDish: "negli Spaghetti al Pomodoro",
-    blurb: "Italy's everyday classic: good tomatoes, olive oil, garlic or onion, and basil. So simple that every shortcut shows.",
+    blurb: "Tomatoes, olive oil, a clove of garlic and fresh basil. The ketchup bottle is already eyeing the pan.",
     method: "Warm garlic in olive oil, add crushed tomatoes and cook them down gently. Salt to taste. Finish al dente spaghetti in the pan with the sauce and a little pasta water. Add fresh basil off the heat.",
     ingredients: [
       ingr("olio", "Warm the olive oil in a wide pan."),
       ingr("aglio", "Soften the garlic gently in the oil.", "Or onion, spring onion or chili: a free choice"),
-      ingr("pomodoro", "Crush the tomatoes and simmer until thick.", "Fresh, peeled San Marzano or passata"),
+      ingr("pomodoro", "Crush the tomatoes and simmer until thick.", "Ripe peeled plum tomatoes"),
       ingr("spaghetti", "Finish the spaghetti in the sauce with pasta water.", "Any shape works"),
       ingr("basilico", "Take the pan off the heat and tear in the basil.", "Fresh, added off the heat"),
     ],
@@ -271,7 +300,8 @@ const dishes: RecipeDef[] = [
         line: "Simmer crushed tomatoes with olive oil.",
         popularity: 5,
         contested: false,
-        source: { name: "You're doing Italian food all wrong, say Italians (YouGov)", url: "https://business.yougov.com/content/40810-italian-food-crimes", lang: "en", year: "2022" },
+        note: "Japanese Napolitan gets its tang from ketchup. Here the tomatoes have time to simmer.",
+        source: HOUSE.pomodoro, variation: EXAMPLES.napolitan,
       },
       {
         enemy: "polpetta",
@@ -281,8 +311,8 @@ const dishes: RecipeDef[] = [
         line: "Just tomato, garlic and basil.",
         popularity: 2,
         contested: true,
-        note: "Italy does have pasta with tiny meatballs, such as Abruzzo's chitarra con le pallottine. The complaint is about big American-style meatballs piled on a plate of spaghetti.",
-        source: { name: "Why You Shouldn't Expect To Find Spaghetti And Meatballs In Italy (Tasting Table)", url: "https://www.tastingtable.com/1190751/why-you-shouldnt-expect-to-find-spaghetti-and-meatballs-in-italy", lang: "en" },
+        note: "Lidia Bastianich serves the meatballs with spaghetti. Try them as a separate course after this plate.",
+        source: HOUSE.pomodoro, variation: EXAMPLES.meatballs,
       },
       {
         enemy: "pollo",
@@ -292,18 +322,20 @@ const dishes: RecipeDef[] = [
         line: "Serve the chicken separately.",
         popularity: 2,
         contested: false,
-        source: { name: "Group protests at the Trevi Fountain against food crimes (Italianismo)", url: "https://italianismo.com.br/en/grupo-protesta-na-fontana-di-trevi-contra-crimes-alimentares/", lang: "en", year: "2023" },
+        note: "Marlene Koch mixes sliced chicken breast with a fresh pomodoro sauce.",
+        source: HOUSE.pomodoro, variation: EXAMPLES.pomodoroChicken,
       },
     ],
     extras: ["spezzato", "forbici", "scotta", "scotta_mini", "pentola"],
     sources: [
+      { name: "Gennarino Esposito on spaghetti al pomodoro", url: "https://www.lacucinaitaliana.it/article/spaghetti-pomodoro-regole-gennarino-esposito/", lang: "it", chef: "Gennarino Esposito", publisher: "La Cucina Italiana" },
       { name: "Sughi di pomodoro sciuè sciuè: 5 errori che facciamo spesso (Dissapore)", url: "https://www.dissapore.com/grande-notizia/sughi-al-pomodoro-veloci-5-errori/", lang: "it" },
       { name: "La ricetta perfetta dello chef: spaghetti alla Don Alfonso (Scatti di Gusto)", url: "https://www.scattidigusto.it/la-ricetta-perfetta-dello-chef-spaghetti-alla-don-alfonso", lang: "it", year: "2014" },
       { name: "Spaghetti al pomodoro (Giallo Zafferano blog, Amici in cucina)", url: "https://blog.giallozafferano.it/amicincucina/spaghetti-al-pomodoro/", lang: "it" },
       { name: "Angry chef reacts to the 11 worst crimes committed against Italian food (Euronews)", url: "https://www.euronews.com/culture/2022/02/18/angry-chef-reacts-to-the-11-worst-crimes-committed-against-italian-food", lang: "en", year: "2022", chef: "Vincenzo's Plate (Vincenzo Prosperi)" },
     ],
     quote: { text: "fate appassire nell'olio quel che preferite fra cipolla, cipollotto, aglio, peperoncino", translation: "Soften in the oil whichever you prefer: onion, spring onion, garlic or chili.", by: "Dissapore", source: { name: "Sughi di pomodoro sciuè sciuè: 5 errori che facciamo spesso (Dissapore)", url: "https://www.dissapore.com/grande-notizia/sughi-al-pomodoro-veloci-5-errori/", lang: "it" } },
-    funFact: "Garlic versus onion is a free choice in Italy, and grated Parmigiano on spaghetti al pomodoro is perfectly accepted (unlike on seafood pasta).",
+    funFact: "Chef Gennarino Esposito uses basil twice, once in the sauce and again to finish the spaghetti.",
     sprite: "dish.pomodoro",
   },
   {
@@ -317,12 +349,12 @@ const dishes: RecipeDef[] = [
     origin: "Rome, Lazio. The first recipes were printed in the 1950s, and where the dish began is still argued over",
     shape: "Spaghetti or spaghettoni. Rigatoni and mezze maniche are common and accepted in Roman trattorie.",
     inDish: "nella Carbonara",
-    blurb: "Rome's most argued-over pasta: guanciale, egg yolk, Pecorino Romano and black pepper. Its silky sauce comes from technique, not cream.",
+    blurb: "Guanciale, yolks, Pecorino Romano and pepper. Keep the bowl away from the stove to get that Roman silk.",
     method: "Render guanciale until crisp. Whisk pasteurised yolks with grated Pecorino and black pepper. Toss hot spaghetti with the rendered fat. Off the heat, stir in the egg mixture and a splash of pasta water until glossy. Top with the crisp guanciale.",
     ingredients: [
       ingr("guanciale", "Render the guanciale until crisp. Save the fat.", "Cured pork cheek, rendered until crisp"),
-      ingr("tuorli", "Whisk pasteurised yolks in a bowl.", "Yolks only, or yolks plus some whole eggs: both are accepted"),
-      ingr("pecorino", "Grate Pecorino into the yolks.", "Pecorino Romano DOP. A little Parmigiano blended in is fine; a full swap is not"),
+      ingr("tuorli", "Whisk pasteurised yolks in a bowl.", "Use pasteurised yolks for this off-heat sauce"),
+      ingr("pecorino", "Grate Pecorino into the yolks.", "Grate the Pecorino Romano very finely"),
       ingr("pepe", "Grind black pepper into the mixture.", "Freshly ground, and plenty of it"),
       ingr("spaghetti", "Toss the hot pasta with the fat. Stir in the eggs off the heat.", "Rigatoni and mezze maniche are accepted in Roman trattorie"),
     ],
@@ -335,9 +367,8 @@ const dishes: RecipeDef[] = [
         line: "Yolks, Pecorino and pasta water make it creamy.",
         popularity: 5,
         contested: false,
-        note: "Cream did appear in Italian cookbook carbonaras in past decades, but Italy has abandoned the habit: it is not a living regional variant.",
-        source: { name: "Vincenzo's Plate, spaghetti alla carbonara recipe page (author reply in the comments)", url: "https://www.vincenzosplate.com/spaghetti-alla-carbonara-recipe/comment-page-5/", lang: "en", year: "2025", publisher: "vincenzosplate.com (comments)" },
-        chef: "Vincenzo's Plate (Vincenzo Prosperi)",
+        note: "Chef Gabriele keeps the sauce to yolks, Pecorino and pepper with the guanciale. The Schwartz version uses double cream.",
+        source: HOUSE.carbonara, variation: EXAMPLES.garlicCream,
       },
       {
         enemy: "cipolla",
@@ -347,8 +378,8 @@ const dishes: RecipeDef[] = [
         line: "Start with strips of guanciale in a cold pan.",
         popularity: 4,
         contested: false,
-        note: "A few chefs' twists and old cookbooks used onion, but it is not part of the Roman classic.",
-        source: { name: "Pasta alla carbonara: 5 errori da non fare (Dissapore)", url: "https://www.dissapore.com/ricette/carbonara-5-errori-da-non-fare/", lang: "it" },
+        note: "The Schwartz recipe cooks a chopped onion with the other vegetables.",
+        source: HOUSE.carbonara, variation: EXAMPLES.garlicCream,
       },
       {
         enemy: "bacon",
@@ -358,7 +389,8 @@ const dishes: RecipeDef[] = [
         line: "Use guanciale, cured pork cheek.",
         popularity: 4,
         contested: false,
-        source: { name: "Carbonara Day: Coldiretti, ricette taroccate in 6 ristoranti stranieri su 10 (AGI)", url: "https://www.agi.it/economia/news/2024-04-06/carbonara-day-coldiretti-tarocc-ristoranti-stranieri-25934192/", lang: "it", year: "2024" },
+        note: "Gordon Ramsay offers streaky bacon or pancetta in his quick version.",
+        source: HOUSE.carbonara, variation: EXAMPLES.ramsay,
       },
       {
         enemy: "aglio",
@@ -368,8 +400,8 @@ const dishes: RecipeDef[] = [
         line: "Let the guanciale and pepper speak.",
         popularity: 3,
         contested: true,
-        note: "The first carbonara printed in Italy (La Cucina Italiana, 1954) used a clove of garlic, and some classic cookbooks kept it. Purists ban it today.",
-        source: { name: "Pasta alla carbonara: 5 errori da non fare (Dissapore)", url: "https://www.dissapore.com/ricette/carbonara-5-errori-da-non-fare/", lang: "it" },
+        note: "Ramsay slices garlic into the pan with the bacon.",
+        source: HOUSE.carbonara, variation: EXAMPLES.ramsay,
       },
       {
         enemy: "parmesan",
@@ -379,8 +411,8 @@ const dishes: RecipeDef[] = [
         line: "Keep Pecorino Romano in the mix.",
         popularity: 3,
         contested: true,
-        note: "Blending some Parmigiano or Grana Padano into the Pecorino is widely accepted, even by Rome's best-known carbonara chefs. Only a full swap draws complaints.",
-        source: { name: "Italy marks Carbonara Day (ANSA English)", url: "https://www.ansa.it/amp/english/news/lifestyle/food_wine/2017/04/06/italy-marks-carbonara-day_86fa411f-4b1c-49e8-b788-ed80d2f1d089.html", lang: "en", year: "2017" },
+        note: "Ramsay uses Grana Padano or Parmesan. Some Roman cooks blend cheeses. Our ticket asks for Pecorino alone.",
+        source: HOUSE.carbonara, variation: EXAMPLES.ramsay,
       },
       {
         enemy: "pollo",
@@ -390,7 +422,8 @@ const dishes: RecipeDef[] = [
         line: "The only meat here is crisp guanciale.",
         popularity: 3,
         contested: false,
-        source: { name: "La pasta che mangiano gli americani (Il Post)", url: "https://www.ilpost.it/2021/02/28/pasta-stati-uniti/", lang: "it", year: "2021" },
+        note: "Leggo’s makes a chicken and pea version using seasoned chicken sausages.",
+        source: HOUSE.carbonara, variation: EXAMPLES.chickenPea,
       },
       {
         enemy: "piselli",
@@ -400,8 +433,8 @@ const dishes: RecipeDef[] = [
         line: "Top it with crisp guanciale and pepper.",
         popularity: 2,
         contested: false,
-        note: "Peas are fine in other Italian pastas, such as pasta panna, prosciutto e piselli: the complaint is only about carbonara.",
-        source: { name: "La Carbonara? Con panna, piselli, burro e basilico (Il Nordest)", url: "https://www.ilnordest.it/economia/la-carbonara-con-panna-piselli-burro-e-basilico-tz2dlxce", lang: "it", year: "2024" },
+        note: "The frozen peas in Ramsay’s version go in near the end.",
+        source: HOUSE.carbonara, variation: EXAMPLES.ramsay,
       },
       {
         enemy: "funghi",
@@ -411,7 +444,8 @@ const dishes: RecipeDef[] = [
         line: "Keep the pan for the guanciale.",
         popularity: 2,
         contested: false,
-        source: { name: "Gordon's Carbonara in Under 10 Minutes (official recipe)", url: "https://gordonramsay.com/gr/recipes/gordons-carbonara-in-under-10-minutes/amp", lang: "en" },
+        note: "Ramsay slices two mushrooms for his quick carbonara.",
+        source: HOUSE.carbonara, variation: EXAMPLES.ramsay,
       },
       {
         enemy: "prosciutto",
@@ -421,8 +455,8 @@ const dishes: RecipeDef[] = [
         line: "Use guanciale for its fat and crunch.",
         popularity: 2,
         contested: false,
-        source: { name: "Food52: We can't stop laughing at this old British TV clip (Gino D'Acampo, This Morning)", url: "https://vercel.food52.com/story/20529-we-can-t-stop-laughing-at-this-old-british-tv-clip", lang: "en", year: "2010", publisher: "Food52" },
-        chef: "Gino D'Acampo",
+        note: "The Schwartz recipe uses slices of cooked ham.",
+        source: HOUSE.carbonara, variation: EXAMPLES.garlicCream,
       },
       {
         enemy: "burro",
@@ -432,27 +466,22 @@ const dishes: RecipeDef[] = [
         line: "The guanciale makes its own cooking fat.",
         popularity: 2,
         contested: false,
-        note: "Some top chefs brown the guanciale in a little butter; purists say the guanciale fat is enough.",
-        source: { name: "Carbonara Day: Coldiretti (AGI)", url: "https://www.agi.it/economia/news/2024-04-06/carbonara-day-coldiretti-tarocc-ristoranti-stranieri-25934192/", lang: "it", year: "2024" },
+        note: "The DVO version sautés the meat and onion in butter. Here we render the fat from the cheek.",
+        source: HOUSE.carbonara, variation: EXAMPLES.hamButter,
       },
     ],
     extras: ["scatoletta", "pentolaunica"],
     sources: [
-      { name: "La carbonara del 1954: the first printed Italian recipe, from La Cucina Italiana (Gambero Rosso)", url: "https://www.gamberorosso.it/notizie/la-carbonara-del-1954-la-prima-ricetta-del-piatto-icona-di-roma-che-viene-da-milano-ed-e-fatta-con-laglio", lang: "it", year: "2024" },
-      { name: "Carbonara Day, la ricetta perfetta (AGI)", url: "https://www.agi.it/cronaca/news/2023-04-06/carbonara_day_ricetta_perfetta-20835887/", lang: "it", year: "2023" },
-      { name: "Italy marks Carbonara Day (ANSA English)", url: "https://www.ansa.it/amp/english/news/lifestyle/food_wine/2017/04/06/italy-marks-carbonara-day_86fa411f-4b1c-49e8-b788-ed80d2f1d089.html", lang: "en", year: "2017" },
-      { name: "Pasta alla carbonara: 5 errori da non fare (Dissapore)", url: "https://www.dissapore.com/ricette/carbonara-5-errori-da-non-fare/", lang: "it" },
+      { ...HOUSE.carbonara, chef: "Chef Gabriele", publisher: "In Cucina con Chef Gabriele" },
       { name: "Carbonara, la vera ricetta originale (Sky TG24)", url: "https://tg24.sky.it/salute-e-benessere/approfondimenti/carbonara-ricetta-originale", lang: "it" },
       { name: "History of Carbonara (Vincenzo's Plate)", url: "https://www.vincenzosplate.com/history-of-carbonara/", lang: "en" },
-      { name: "Luciano Monosilio interview with his carbonara recipe (Il Fatto Quotidiano, 2016)", url: "https://www.ilfattoquotidiano.it/2016/03/31/luciano-monosilio-la-cucina-e-lavoro-la-parte-spettacolare-ce-ma-non-e-tutto/2597245/", lang: "it", year: "2016", chef: "Luciano Monosilio", publisher: "Il Fatto Quotidiano" },
       { name: "Pasta alla Carbonara di Luciano Monosilio (Italia Squisita video recipe)", url: "https://italiasquisita.net/it/video-ricette/pasta-alla-carbonara-di-luciano-monosilio", lang: "it", chef: "Luciano Monosilio; Italia Squisita", publisher: "Italia Squisita" },
       { name: "Carbonara, la ricetta perfetta di Luciano Monosilio (Scatti di Gusto)", url: "https://www.scattidigusto.it/2018/04/05/carbonara-ricetta-perfetta-luciano-monosilio/", lang: "it", year: "2018", chef: "Luciano Monosilio" },
-      { name: "King of carbonara Luciano Monosilio reveals secrets behind his dish (SCMP)", url: "https://www.scmp.com/magazines/post-magazine/article/1862632/king-carbonara-luciano-monosilio-reveals-secrets-behind-his", lang: "en", chef: "Luciano Monosilio" },
       { name: "Spaghetti alla Carbonara recipe (Vincenzo's Plate, Italian YouTube cook who campaigns for 'no cream in carbonara')", url: "https://www.vincenzosplate.com/spaghetti-alla-carbonara-recipe/", lang: "en", chef: "Vincenzo's Plate (Vincenzo Prosperi)" },
       { name: "Videoricette: la carbonara di Max Mariola (Gambero Rosso)", url: "https://www.gamberorosso.it/notizie/videoricette-la-carbonara-di-max-mariola/", lang: "it", chef: "Max Mariola" },
     ],
-    quote: { text: "NO CREAM IN CARBONARA!", by: "Vincenzo's Plate (Vincenzo Prosperi), Italian YouTube cook", source: { name: "Vincenzo's Plate, spaghetti alla carbonara recipe page (author reply in the comments)", url: "https://www.vincenzosplate.com/spaghetti-alla-carbonara-recipe/comment-page-5/", lang: "en", year: "2025" } },
-    funFact: "The first carbonara recipe printed in Italy (La Cucina Italiana, August 1954) used pancetta, Gruyère and garlic. Carbonara Day is celebrated on 6 April.",
+    quote: { text: "No cream, no garlic, no onion.", by: "Vincenzo’s Plate", source: { name: "Spaghetti alla Carbonara", url: "https://www.vincenzosplate.com/spaghetti-alla-carbonara-recipe/comment-page-5/", lang: "en" } },
+    funFact: "Long spaghetti and short rigatoni both work. With rigatoni you can tuck a piece of guanciale inside a tube.",
     sprite: "dish.carbonara",
   },
   {
@@ -463,15 +492,15 @@ const dishes: RecipeDef[] = [
     it: "Fettuccine Alfredo",
     en: "Fettuccine Alfredo (fettuccine al burro)",
     course: "Primi Romani",
-    origin: "Rome, created in a Roman restaurant in the early 1900s (sources date it between about 1907 and 1914)",
+    origin: "Rome, Lazio",
     shape: "Fresh egg fettuccine, rolled very thin",
     inDish: "nelle Fettuccine Alfredo",
-    blurb: "Born in a Roman restaurant in the early 1900s: fresh fettuccine, lots of butter and Parmigiano, emulsified with pasta water. Not a drop of cream.",
+    blurb: "Fresh egg ribbons, butter and Parmigiano. Toss them at the table before the sauce has time to cool.",
     method: "Cook thin fresh egg fettuccine briefly. Toss them hard with soft butter, finely grated Parmigiano Reggiano and a little pasta water until butter and cheese melt into a silky coating. Restaurants traditionally finish it at the table.",
     ingredients: [
       ingr("fettuccine", "Cook the thin egg ribbons briefly. Save some water.", "Fresh egg fettuccine, rolled very thin"),
       ingr("burro", "Lift the hot pasta onto soft butter.", "Lots of it: the family calls it \"al triplo burro\""),
-      ingr("parmigiano", "Shower the ribbons with finely grated cheese.", "Parmigiano Reggiano: correct here, unlike in carbonara"),
+      ingr("parmigiano", "Shower the ribbons with finely grated cheese.", "In Alfredo the cheese is Parmigiano. Our Carbonara uses Pecorino."),
       ingr("acqua", "Toss with a splash of pasta water until glossy.", "Starchy pasta water emulsifies butter and cheese"),
     ],
     intruders: [
@@ -483,8 +512,8 @@ const dishes: RecipeDef[] = [
         line: "Butter and Parmigiano make the sauce.",
         popularity: 5,
         contested: false,
-        source: { name: "The biggest misconception about Alfredo sauce, according to The Pasta Queen (The Daily Meal)", url: "https://www.thedailymeal.com/1761698/biggest-misconception-alfredo-pasta-queen", lang: "en" },
-        chef: "The Pasta Queen (Nadia Caterina Munno)",
+        note: "The Kitchn makes a richer shrimp sauce with heavy cream.",
+        source: HOUSE.alfredo, variation: EXAMPLES.shrimp,
       },
       {
         enemy: "pollo",
@@ -494,8 +523,8 @@ const dishes: RecipeDef[] = [
         line: "Serve these ribbons on their own.",
         popularity: 5,
         contested: false,
-        source: { name: "The Pasta Queen on Alfredo misconceptions (Nordot)", url: "https://nordot.app/1169279368201650965", lang: "en" },
-        chef: "The Pasta Queen (Nadia Caterina Munno)",
+        note: "Betty Crocker adds cooked chicken breast to fettuccine with broccoli.",
+        source: HOUSE.alfredo, variation: EXAMPLES.broccoli,
       },
       {
         enemy: "alfredo",
@@ -505,8 +534,8 @@ const dishes: RecipeDef[] = [
         line: "Toss the sauce together as you serve.",
         popularity: 5,
         contested: false,
-        source: { name: "The biggest misconception about Alfredo sauce, according to The Pasta Queen (The Daily Meal)", url: "https://www.thedailymeal.com/1761698/biggest-misconception-alfredo-pasta-queen", lang: "en" },
-        chef: "The Pasta Queen (Nadia Caterina Munno)",
+        note: "The chicken and broccoli version makes a separate sauce with cream and garlic.",
+        source: HOUSE.alfredo, variation: EXAMPLES.broccoli,
       },
       {
         enemy: "broccoli",
@@ -516,8 +545,8 @@ const dishes: RecipeDef[] = [
         line: "Give the egg ribbons room to tumble.",
         popularity: 2,
         contested: false,
-        note: "Broccoli with pasta is normal in Italy in other dishes (for example pasta e broccoli); the complaint is only about Alfredo.",
-        source: { name: "La pasta che mangiano gli americani (Il Post)", url: "https://www.ilpost.it/2021/02/28/pasta-stati-uniti/", lang: "it", year: "2021" },
+        note: "In the Betty Crocker recipe, the florets join the pasta for the last few minutes of boiling.",
+        source: HOUSE.alfredo, variation: EXAMPLES.broccoli,
       },
       {
         enemy: "gamberi",
@@ -527,7 +556,8 @@ const dishes: RecipeDef[] = [
         line: "Toss with butter and Parmigiano.",
         popularity: 2,
         contested: false,
-        source: { name: "La pasta che mangiano gli americani (Il Post)", url: "https://www.ilpost.it/2021/02/28/pasta-stati-uniti/", lang: "it", year: "2021" },
+        note: "The Kitchn serves pan-seared shrimp on noodles in a Parmesan cream sauce.",
+        source: HOUSE.alfredo, variation: EXAMPLES.shrimp,
       },
       {
         enemy: "aglio",
@@ -537,31 +567,30 @@ const dishes: RecipeDef[] = [
         line: "Use plain softened butter.",
         popularity: 2,
         contested: false,
-        source: { name: "Fettuccine Alfredo, la ricetta originale della pasta cremosa che piace agli americani (Dissapore)", url: "https://www.dissapore.com/ricette/fettuccine-alfredo/", lang: "it" },
+        note: "Betty Crocker calls for minced garlic and a little garlic powder.",
+        source: HOUSE.alfredo, variation: EXAMPLES.broccoli,
       },
       {
         enemy: "parmesan",
-        it: "Parmesan finto",
-        en: "Imitation 'Parmesan' in a shaker",
-        why: "That shaker is the impostor. Grate Parmigiano Reggiano finely just before serving and add it in stages, so it spreads evenly over the ribbons.",
-        line: "Finely grate a wedge of Parmigiano.",
+        it: "Formaggio in barattolo",
+        en: "Pre-grated cheese in a shaker",
+        why: "Keep the shaker closed. Grate Parmigiano Reggiano finely just before serving and add it in stages, so it spreads evenly over the ribbons.",
+        line: "Grate fresh Parmigiano.",
         popularity: 1,
         contested: false,
-        note: "Only the imitation is the target: real Parmigiano is correct in Alfredo, unlike in carbonara.",
-        source: { name: "MeteoWeb: Coldiretti 'Pizzeria degli Orrori'", url: "https://www.meteoweb.eu/2023/12/dallananas-ai-grilli-ecco-la-pizzeria-degli-orrori/1001335834/", lang: "it", year: "2023" },
+        note: "The cook at Common Sense Home tried cheese from a green can and preferred the flavour of freshly grated cheese.",
+        source: HOUSE.alfredo, variation: EXAMPLES.shaker,
       },
     ],
     extras: ["scotta", "scotta_mini"],
     sources: [
-      { name: "La storia delle fettuccine Alfredo (Gambero Rosso)", url: "https://www.gamberorosso.it/notizie/la-storia-delle-fettuccine-alfredo", lang: "it" },
+      HOUSE.alfredo,
       { name: "Vi racconto la storia di mio nonno Alfredo di Lelio (Gambero Rosso, Ines Di Lelio)", url: "https://www.gamberorosso.it/rubriche/storie/vi-racconto-la-storia-di-mio-nonno-alfredo-di-lelio-inventore-delle-note-fettuccine-allalfredo/", lang: "it" },
-      { name: "Our history (Il Vero Alfredo, Rome)", url: "https://ilveroalfredo.it/en/?p=770", lang: "en" },
       { name: "Fettuccine Alfredo (Turismo Roma, City of Rome)", url: "https://www.turismoroma.it/it/page/fettuccine-alfredo", lang: "it" },
       { name: "The Real Alfredo (Saveur)", url: "https://www.saveur.com/article/Kitchen/The-Real-Alfredo/", lang: "en" },
-      { name: "Fettuccine Alfredo (Wikipedia)", url: "https://en.wikipedia.org/wiki/Fettuccine_Alfredo", lang: "en" },
     ],
-    quote: { text: "Chicken alfredo really rubs me the wrong way", by: "The Pasta Queen (Nadia Caterina Munno), Italian-born creator", source: { name: "The Pasta Queen on Alfredo misconceptions (Nordot)", url: "https://nordot.app/1169279368201650965", lang: "en" } },
-    funFact: "In Italy the dish is usually just 'fettuccine al burro', the plain comfort food for anyone feeling unwell. Hollywood stars tasted it on their 1920 honeymoon in Rome and made it famous in America.",
+    quote: { text: "seguendo un ritmo ternario, come fosse un Valzer", translation: "Follow a three-beat rhythm, like a waltz.", by: "Alfredo alla Scrofa, on tossing the pasta", source: HOUSE.alfredo },
+    funFact: "At Alfredo alla Scrofa the mantecatore mixes the pasta in a three-beat rhythm at the table. Watch those forks dance.",
     sprite: "dish.alfredo",
   },
   {
@@ -572,10 +601,10 @@ const dishes: RecipeDef[] = [
     it: "Bucatini all'Amatriciana",
     en: "Bucatini all'amatriciana",
     course: "Primi Romani",
-    origin: "Amatrice (province of Rieti, Lazio); popularised in Rome",
+    origin: "Amatrice, Lazio",
     shape: "Spaghetti in Amatrice's own municipal (De.C.O.) recipe; bucatini is the Roman favourite; rigatoni and mezze maniche are common in Roman trattorie.",
     inDish: "nell'Amatriciana",
-    blurb: "Amatrice's pride and an EU-protected speciality since 2020: guanciale, tomato, pecorino and chili. No garlic, no onion, no pancetta.",
+    blurb: "The table wants the Amatrice version. Render the guanciale, add tomato and chilli, then grate the Pecorino.",
     method: "Render guanciale strips, splash in dry white wine, then add tomatoes and chili and cook briefly. Many cooks lift the guanciale out and return it at the end so it stays crisp. Toss with spaghetti or bucatini and finish with grated pecorino.",
     ingredients: [
       ingr("guanciale", "Render strips of guanciale. Set the crisp bits aside.", "Guanciale tipo Amatriciano"),
@@ -594,7 +623,8 @@ const dishes: RecipeDef[] = [
         line: "Flavour the tomatoes with guanciale.",
         popularity: 5,
         contested: false,
-        source: { name: "MIPAAF 2020 STG disciplinare", url: "https://unionalimentari.com/wp-content/uploads/2024/09/MIPAAF-provv-13.3.2020-Amatriciana-Tradizionale-STGCOMPL.pdf", lang: "it", year: "2020" },
+        note: "The Amatrice specification explicitly leaves garlic out. Share the Pasta minces three cloves into the sauce.",
+        source: HOUSE.amatriciana, variation: EXAMPLES.pancetta,
       },
       {
         enemy: "cipolla",
@@ -604,8 +634,8 @@ const dishes: RecipeDef[] = [
         line: "Our Amatrice pan starts with guanciale.",
         popularity: 5,
         contested: true,
-        note: "The liveliest debate in this dish: onion was a constant in Roman recipes until the mid-1960s and many trattorie still use it. Amatrice's own recipe (2015) and the EU STG (2020) exclude it.",
-        source: { name: "Amatriciana con cipolla o senza? La diatriba (Gambero Rosso)", url: "https://www.gamberorosso.it/notizie/storie/amatriciana-con-cipolla-o-senza-diatriba/", lang: "it" },
+        note: "Share the Pasta softens a diced onion in the rendered fat.",
+        source: HOUSE.amatriciana, variation: EXAMPLES.pancetta,
       },
       {
         enemy: "bacon",
@@ -615,8 +645,8 @@ const dishes: RecipeDef[] = [
         line: "Choose guanciale, cured pork cheek.",
         popularity: 4,
         contested: true,
-        note: "Pancetta replaced guanciale in some recipes up to the mid-1960s and is a common home fallback, but the STG excludes it today. Smoked bacon is even further away.",
-        source: { name: "MIPAAF 2020 STG disciplinare", url: "https://unionalimentari.com/wp-content/uploads/2024/09/MIPAAF-provv-13.3.2020-Amatriciana-Tradizionale-STGCOMPL.pdf", lang: "it", year: "2020" },
+        note: "Share the Pasta starts with thick-cut pancetta. This order calls for guanciale.",
+        source: HOUSE.amatriciana, variation: EXAMPLES.pancetta,
       },
       {
         enemy: "parmesan",
@@ -626,22 +656,17 @@ const dishes: RecipeDef[] = [
         line: "Finish with grated Pecorino.",
         popularity: 2,
         contested: true,
-        note: "Some recipes before the mid-1960s used Parmigiano instead of pecorino.",
-        source: { name: "Disciplinare Amatriciana Tradizionale STG (Regione Veneto copy)", url: "https://elezioni2020.regione.veneto.it/documents/10701/3259398/disciplinare_amatriciana_tradizionale_stg.pdf/63e210c6-6444-4ed9-8629-4fc20cab7345", lang: "it", year: "2020" },
+        note: "The other sauce finishes with grated Parmigiano Reggiano.",
+        source: HOUSE.amatriciana, variation: EXAMPLES.pancetta,
       },
     ],
     extras: ["spezzato", "scotta", "scotta_mini"],
     sources: [
-      { name: "MIPAAF provvedimento 13 marzo 2020: Amatriciana Tradizionale STG, disciplinare (Italian publication of the specification)", url: "https://unionalimentari.com/wp-content/uploads/2024/09/MIPAAF-provv-13.3.2020-Amatriciana-Tradizionale-STGCOMPL.pdf", lang: "it", year: "2020" },
       { name: "Disciplinare Amatriciana Tradizionale STG (copy hosted by Regione Veneto)", url: "https://elezioni2020.regione.veneto.it/documents/10701/3259398/disciplinare_amatriciana_tradizionale_stg.pdf/63e210c6-6444-4ed9-8629-4fc20cab7345", lang: "it", year: "2020" },
-      { name: "Commission Implementing Regulation (EU) 2020/395 registering 'Amatriciana Tradizionale' as a TSG (copy at ARSIAL)", url: "https://www.arsial.it/app/uploads/Reg_2020_395_STG-AmatricianaTradizionale.pdf", lang: "it", year: "2020" },
-      { name: "L'Amatriciana Tradizionale è STG: l'Europa tutela la salsa dei pastori di Amatrice (Gambero Rosso)", url: "https://www.gamberorosso.it/notizie/lamatriciana-tradizionale-e-stg-leuropa-tutela-la-salsa-dei-pastori-di-amatrice", lang: "it", year: "2020" },
       { name: "Giornata internazionale dell'Amatriciana: storia e ricetta originale (Sky TG24)", url: "https://tg24.sky.it/lifestyle/2026/03/06/giornata-amatriciana-storia-ricetta-originale", lang: "it", year: "2026" },
-      { name: "Storia e ricetta originale dell'amatriciana: the Amatrice De.C.O., delibera n. 27/2015 (Gazzetta del Gusto)", url: "https://gazzettadelgusto.it/ricette/salse-sughi/storia-e-ricetta-originale-dellamatriciana/?print=pdf", lang: "it" },
-      { name: "Amatrice contro Carlo Cracco: niente aglio nell'amatriciana (Blitz Quotidiano)", url: "https://archivio.blitzquotidiano.it/foto-notizie/amatrice-contro-carlo-cracco-niente-aglio-nellamatriciana-foto-2096529", lang: "it", year: "2015" },
       { name: "Carlo Cracco: chi tocca l'Amatriciana, mettendoci l'aglio in camicia, muore (Dissapore)", url: "https://www.dissapore.com/grande-notizia/carlo-cracco-aglio-in-camicia-nellamatriciana/", lang: "it", year: "2015" },
     ],
-    quote: { text: "La \"Amatriciana Tradizionale\" a differenza di altre salse analoghe non prevede l'impiego di ingredienti quali aglio cipolla o pancetta.", translation: "Unlike other similar sauces, 'Amatriciana Tradizionale' does not use ingredients such as garlic, onion or pancetta.", by: "The EU Amatriciana Tradizionale STG specification (2020)", source: { name: "MIPAAF provvedimento 13 marzo 2020: Amatriciana Tradizionale STG, disciplinare (Italian publication of the specification)", url: "https://unionalimentari.com/wp-content/uploads/2024/09/MIPAAF-provv-13.3.2020-Amatriciana-Tradizionale-STGCOMPL.pdf", lang: "it", year: "2020" } },
+    quote: { text: "non prevede l’impiego di ingredienti quali aglio cipolla o pancetta", translation: "It leaves out ingredients such as garlic, onion and pancetta.", by: "Amatriciana Tradizionale, recipe specification", source: HOUSE.amatriciana },
     funFact: "Amatriciana has been an EU 'Traditional Speciality Guaranteed' since March 2020. After the 2016 earthquake, restaurants everywhere served 'amatriciana solidale' to help the town.",
     sprite: "dish.amatriciana",
   },
@@ -656,7 +681,7 @@ const dishes: RecipeDef[] = [
     origin: "Rome and the Lazio countryside (shepherds' cooking)",
     shape: "Tonnarelli (fresh square-cut egg spaghetti, the Roman classic) or dried spaghetti; short shapes such as mezze maniche are also seen in Rome.",
     inDish: "nella Cacio e Pepe",
-    blurb: "Three ingredients and nowhere to hide: Pecorino Romano, black pepper and starchy pasta water whipped into a cream. A Roman shepherds' dish.",
+    blurb: "Tonnarelli, Pecorino Romano and black pepper. The trick is in the starchy water you save from the pot.",
     method: "Toast cracked pepper and loosen it with pasta water. Whisk grated Pecorino with lukewarm (not boiling) pasta water into a paste. Finish tonnarelli in the pepper water, then off the heat toss in the cheese cream, adding water until it coats.",
     ingredients: [
       ingr("tonnarelli", "Boil the tonnarelli. Save some starchy water.", "Or dried spaghetti"),
@@ -673,7 +698,8 @@ const dishes: RecipeDef[] = [
         line: "Whisk Pecorino with starchy water.",
         popularity: 5,
         contested: false,
-        source: { name: "Caso cacio e pepe BBC (Gambero Rosso)", url: "https://www.gamberorosso.it/notizie/attualita/caso-cacio-pepe-bbc/", lang: "it", year: "2025" },
+        note: "Bon Appétit uses butter to help bring the sauce together.",
+        source: HOUSE.cacioepepe, variation: EXAMPLES.butter,
       },
       {
         enemy: "panna",
@@ -683,7 +709,8 @@ const dishes: RecipeDef[] = [
         line: "Starch helps the Pecorino stay smooth.",
         popularity: 4,
         contested: false,
-        source: { name: "La ricetta vera della cacio e pepe (Gambero Rosso)", url: "https://www.gamberorosso.it/attualita/ricetta-vera-cacio-pepe/", lang: "it" },
+        note: "The James Beard Foundation recipe whisks heavy cream into the Pecorino mixture.",
+        source: HOUSE.cacioepepe, variation: EXAMPLES.cream,
       },
       {
         enemy: "parmesan",
@@ -693,8 +720,8 @@ const dishes: RecipeDef[] = [
         line: "Our cacio is Pecorino Romano.",
         popularity: 4,
         contested: true,
-        note: "Some well-known Italian chefs blend Parmigiano with the Pecorino. Replacing the Pecorino entirely is what draws outrage.",
-        source: { name: "Caso cacio e pepe BBC (Gambero Rosso)", url: "https://www.gamberorosso.it/notizie/attualita/caso-cacio-pepe-bbc/", lang: "it", year: "2025" },
+        note: "Damn Delicious seasons the sauce with Parmesan. Our three-ingredient version calls for Pecorino Romano.",
+        source: HOUSE.cacioepepe, variation: EXAMPLES.parmesan,
       },
       {
         enemy: "olio",
@@ -704,8 +731,8 @@ const dishes: RecipeDef[] = [
         line: "Toast the pepper in a dry pan.",
         popularity: 3,
         contested: true,
-        note: "Even Rome is split: a famous Roman trattoria reportedly adds oil to its cacio e pepe.",
-        source: { name: "Atrocità, onta, ripulsa: l'olio nella Cacio e Pepe non va (Dissapore)", url: "https://www.dissapore.com/cucina/atrocita-onta-ripulsa-lolio-nella-cacio-e-pepe-non-va/", lang: "it" },
+        note: "The James Beard Foundation recipe whisks extra-virgin olive oil into the sauce.",
+        source: HOUSE.cacioepepe, variation: EXAMPLES.cream,
       },
     ],
     extras: ["scotta", "scotta_mini", "pentola"],
@@ -714,10 +741,9 @@ const dishes: RecipeDef[] = [
       { name: "La ricetta vera della cacio e pepe (Gambero Rosso)", url: "https://www.gamberorosso.it/attualita/ricetta-vera-cacio-pepe/", lang: "it" },
       { name: "Cacio e pepe: 5 errori da non fare (Dissapore)", url: "https://www.dissapore.com/ricette/cacio-e-pepe-5-errori-da-non-fare/", lang: "it" },
       { name: "Max cucina l'Italia: Cacio e pepe (Sky TG24, Max Mariola)", url: "https://tg24.sky.it/lifestyle/ricette/cacio-e-pepe-ricetta", lang: "it" },
-      { name: "Cacio e pepe: traditional or gourmet? Italia Squisita video with Claudio Gargioli (Armando al Pantheon) and Cristina Bowerman (Life in Italy)", url: "https://lifeinitaly.com/?p=55289", lang: "en" },
       { name: "Gambero Rosso: Videoricette, spaghetti cacio e pepe di Max Mariola", url: "https://www.gamberorosso.it/notizie/videoricette-spaghetti-cacio-e-pepe-di-max-mariola/", lang: "it", chef: "Max Mariola" },
     ],
-    funFact: "In 2025 Italian physicists won the Ig Nobel Prize for Physics with the paper 'Phase behavior of Cacio and Pepe sauce'.",
+    funFact: "Tonnarelli have a square cross-section. Try rolling one between your fingers before it goes into the pot.",
     sprite: "dish.cacioepepe",
   },
   {
@@ -728,10 +754,10 @@ const dishes: RecipeDef[] = [
     it: "Pizza Margherita",
     en: "Margherita pizza",
     course: "Le Pizze",
-    origin: "Naples, Campania. Tradition dates it to 1889 and a royal visit, but that date is legend: tomato-mozzarella-basil pizzas existed earlier",
+    origin: "Naples, Campania",
     shape: "Neapolitan dough of wheat flour, water, salt and brewer's yeast (the AVPN also allows a natural starter). It is stretched by hand, never with a rolling pin or press, into a soft disc no wider than 35 cm with a raised rim (cornicione), then baked 60-90 s in a wood-fired oven at about 485 °C (EU STG figures).",
     inDish: "sulla Margherita",
-    blurb: "Naples' red, white and green icon, protected as an EU STG: raw tomato, mozzarella or fior di latte, basil and olive oil on hand-stretched dough.",
+    blurb: "A hand-stretched base, crushed tomato, soft mozzarella and fresh basil. Keep the pineapple off this order.",
     method: "Stretch the dough by hand into a disc no wider than 35 cm with a puffy rim. Spread raw crushed tomatoes, add torn fior di latte or buffalo mozzarella, a few basil leaves and olive oil. Bake 60-90 seconds in a wood-fired oven at about 485 °C.",
     ingredients: [
       ingr("impasto", "Stretch the dough by hand. Keep the rim puffy.", "Stretched by hand, never with a rolling pin, no wider than 35 cm"),
@@ -750,8 +776,8 @@ const dishes: RecipeDef[] = [
         line: "Top with mozzarella and fresh basil.",
         popularity: 5,
         contested: true,
-        note: "A few star pizzaioli now serve pineapple creations, and a famous Naples pizzaiolo's 2023 pineapple Margherita split the city. For most Italians it is still THE pizza crime.",
-        source: { name: "ANSA: Famed Naples pizza maker adds pineapple, spurring row", url: "https://ansa.it/amp/english/news/lifestyle/food_wine/2023/12/30/famed-naples-pizza-maker-adds-pineapple-spurring-row_1717aa08-bf5e-4cc7-8a36-faf3e42e72fd.html", lang: "en", year: "2023" },
+        note: "Neapolitan pizzaiolo Gino Sorbillo serves a pineapple creation of his own. This is a Margherita order.",
+        source: HOUSE.napoli, variation: EXAMPLES.sorbillo,
       },
       {
         enemy: "hawaiana",
@@ -761,8 +787,8 @@ const dishes: RecipeDef[] = [
         line: "That table ordered a Hawaiian!",
         popularity: 5,
         contested: true,
-        note: "Cooked ham is a classic Italian pizza topping: the complaint is the pineapple.",
-        source: { name: "YouGov: You're doing Italian food all wrong, say Italians (pineapple on pizza: -63 net among Italians)", url: "https://yougov.co.uk/international/articles/40810-italian-food-crimes", lang: "en", year: "2022" },
+        note: "Sally’s Hawaiian pizza pairs cooked ham with pineapple. Both toppings belong to that order.",
+        source: HOUSE.napoli, variation: EXAMPLES.hawaiian,
       },
       {
         enemy: "macchiata",
@@ -772,7 +798,8 @@ const dishes: RecipeDef[] = [
         line: "Spread raw crushed tomatoes.",
         popularity: 3,
         contested: false,
-        source: { name: "MeteoWeb: From pineapple to crickets, here is the 'Pizzeria degli Orrori' (Coldiretti/Ipsos)", url: "https://www.meteoweb.eu/2023/12/dallananas-ai-grilli-ecco-la-pizzeria-degli-orrori/1001335834/", lang: "it", year: "2023" },
+        note: "Gino Sorbillo even created a pizza with ketchup. This dough gets crushed tomatoes.",
+        source: HOUSE.napoli, variation: EXAMPLES.sorbillo,
       },
       {
         enemy: "pollo",
@@ -782,7 +809,8 @@ const dishes: RecipeDef[] = [
         line: "Keep the centre light and thin.",
         popularity: 3,
         contested: false,
-        source: { name: "Il Post: Le pizze degli altri", url: "https://www.ilpost.it/2022/02/18/pizze-straniere-ingredienti/", lang: "it", year: "2022" },
+        note: "Simply Stacie starts with pieces of cooked chicken for a barbecue pizza.",
+        source: HOUSE.napoli, variation: EXAMPLES.barbecue,
       },
       {
         enemy: "bbq",
@@ -792,7 +820,8 @@ const dishes: RecipeDef[] = [
         line: "Use a thin layer of crushed tomatoes.",
         popularity: 2,
         contested: false,
-        source: { name: "Il Post: Le pizze degli altri", url: "https://www.ilpost.it/2022/02/18/pizze-straniere-ingredienti/", lang: "it", year: "2022" },
+        note: "The barbecue pizza uses smoky sauce as its base.",
+        source: HOUSE.napoli, variation: EXAMPLES.barbecue,
       },
       {
         enemy: "cheddar",
@@ -802,18 +831,19 @@ const dishes: RecipeDef[] = [
         line: "Tear mozzarella into small pieces.",
         popularity: 1,
         contested: false,
-        source: { name: "MeteoWeb: Coldiretti 'Pizzeria degli Orrori'", url: "https://www.meteoweb.eu/2023/12/dallananas-ai-grilli-ecco-la-pizzeria-degli-orrori/1001335834/", lang: "it", year: "2023" },
+        note: "Simply Stacie melts cheddar over chicken and bacon.",
+        source: HOUSE.napoli, variation: EXAMPLES.barbecue,
       },
       {
         enemy: "pepperoni",
-        it: "\"Pepperoni\"",
-        en: "'Pepperoni' (the American salami, and the word)",
+        it: "Peperoni",
+        en: "Bell peppers (the 'pepperoni' mix-up)",
         why: "Two orders have crossed. In Italian, peperoni are peppers. If you want spicy salami try a Diavola. This Margherita gets mozzarella and basil.",
-        line: "Save the spicy salami for a Diavola.",
+        line: "Just tomato, basil, mozzarella and oil.",
         popularity: 2,
         contested: true,
-        note: "American pepperoni is a close cousin of southern Italian spicy salami, and the diavola is Italy's equivalent. Italians mostly joke about the name and dislike the industrial product; they do not object to spicy salami on pizza.",
-        source: { name: "Ooni: Why Italians don't eat pepperoni", url: "https://uk.ooni.com/blogs/ooni-insights/why-italians-dont-eat-pepperoni", lang: "en" },
+        note: "The American pepperoni and peppers pizza has both sausage and strips of sweet pepper.",
+        source: HOUSE.napoli, variation: EXAMPLES.peppers,
       },
     ],
     extras: [],
@@ -821,16 +851,15 @@ const dishes: RecipeDef[] = [
       { name: "AVPN (Associazione Verace Pizza Napoletana) International Regulations 2024 (English)", url: "https://www.pizzanapoletana.org/public/pdf/Disciplinare-2024-ENG.pdf", lang: "en", year: "2024" },
       { name: "AVPN Disciplinare 2022 (Italian)", url: "https://www.pizzanapoletana.org/public/pdf/Disciplinare_AVPN_2022.pdf", lang: "it", year: "2022" },
       { name: "Commission Regulation (EU) No 97/2010 entering 'Pizza Napoletana' in the register of Traditional Specialities Guaranteed (STG/TSG)", url: "https://eur-lex.europa.eu/eli/reg/2010/97/oj", lang: "en", year: "2010" },
-      { name: "Pizza Napoletana STG: disciplinare (copy of the Gazzetta Ufficiale text), Horecanews", url: "https://horecanews.it/wp-content/uploads/2022/11/pizza-napoletana-stg.pdf", lang: "it", year: "2010" },
-      { name: "Dissapore: Pizza Napoletana, the EU removes from menus pizza that does not follow the disciplinare (Reg. 2022/2313)", url: "https://www.dissapore.com/notizie/pizza-napoletana-lue-elimina-dai-menu-quella-che-non-rispetta-il-disciplinare-di-produzione/", lang: "it", year: "2022" },
       { name: "Dissapore: Pizza napoletana STG, the disciplinare changes (hand stretching only: no rolling pin, no mechanical press)", url: "https://www.dissapore.com/alimentazione/pizza-napoletana-stg-cambia-il-disciplinare-e-si-conferma-unassurdita/", lang: "it" },
       { name: "Scatti di Gusto: Mozzarella vs fiordilatte on pizza", url: "https://www.scattidigusto.it/2012/07/05/bufala-vieni-a-vedere-se-sulla-pizza-ci-va-mozzarella-o-fiordilatte/", lang: "it", year: "2012" },
       { name: "Sorbillo pizza ananas, la reazione degli utenti (Open)", url: "https://www.open.online/2023/12/31/sorbillo-pizza-ananas-reazione-utenti-video/", lang: "it", year: "2023" },
       { name: "Pineapple pizza at MasterChef, Cannavacciuolo (Gambero Rosso)", url: "https://www.gamberorosso.it/attualita/pizza-ananas-cannavacciuolo-masterchef/", lang: "it", year: "2024", chef: "Antonino Cannavacciuolo" },
       { name: "Franco Pepe's pineapple pizza (Gambero Rosso)", url: "https://www.gamberorosso.it/ristoranti/ananas-pizza-franco-pepe/", lang: "it", year: "2019" },
       { name: "Angry chef reacts to the 11 worst crimes committed against Italian food (Euronews)", url: "https://www.euronews.com/culture/2022/02/18/angry-chef-reacts-to-the-11-worst-crimes-committed-against-italian-food", lang: "en", year: "2022", chef: "Vincenzo's Plate (Vincenzo Prosperi)" },
+      { ...EXAMPLES.sorbillo, chef: "Gino Sorbillo", publisher: "Gambero Rosso" },
     ],
-    funFact: "The Margherita and the Marinara are the only pizzas codified by the EU 'Pizza Napoletana' STG, and since 2022 the name 'Pizza Napoletana' itself is reserved for pizza made to that specification.",
+    funFact: "The Naples pizza association lists both Margherita and Marinara. Compare the toppings before you let the mozzarella through.",
     sprite: "dish.margherita",
   },
   {
@@ -844,7 +873,7 @@ const dishes: RecipeDef[] = [
     origin: "Naples, Campania. It is considered the oldest of the classic Neapolitan pizzas",
     shape: "The same Neapolitan dough and wood-fired bake as the Margherita (hand-stretched, max 35 cm, raised rim).",
     inDish: "sulla Marinara",
-    blurb: "The oldest classic Neapolitan pizza: tomato, garlic, oregano and olive oil. No cheese, and no seafood, whatever the name suggests.",
+    blurb: "A sailor’s pizza with tomato, garlic, oregano and olive oil. The seafood has come to the wrong oven.",
     method: "Stretch the Neapolitan dough by hand. Top with raw crushed tomatoes, slices of peeled garlic, a generous pinch of dried oregano and a drizzle of olive oil. Bake for about a minute in a wood-fired oven. No cheese of any kind.",
     ingredients: [
       ingr("impasto", "Stretch the dough by hand, leaving a raised rim.", "The same hand-stretched Neapolitan dough"),
@@ -863,7 +892,8 @@ const dishes: RecipeDef[] = [
         line: "This pizza gets garlic and oregano.",
         popularity: 2,
         contested: false,
-        source: { name: "AVPN International Regulations 2024", url: "https://www.pizzanapoletana.org/public/pdf/Disciplinare-2024-ENG.pdf", lang: "en", year: "2024" },
+        note: "Millie’s recipe tops a marinara sauce with three cheeses. Naples gives the name Marinara to the whole pizza.",
+        source: HOUSE.napoli, variation: EXAMPLES.threeCheese,
       },
       {
         enemy: "gamberi",
@@ -873,7 +903,8 @@ const dishes: RecipeDef[] = [
         line: "This sailors’ pizza carries no seafood.",
         popularity: 2,
         contested: false,
-        source: { name: "Wikipedia: Pizza marinara", url: "https://en.wikipedia.org/wiki/Pizza_marinara", lang: "en" },
+        note: "The Australian Sports Commission’s seafood pizza includes prawns, scallops and mussels.",
+        source: HOUSE.napoli, variation: EXAMPLES.prawns,
       },
       {
         enemy: "vongola",
@@ -883,7 +914,8 @@ const dishes: RecipeDef[] = [
         line: "Keep the clams for spaghetti.",
         popularity: 2,
         contested: false,
-        source: { name: "Napolike: History of Neapolitan pizza", url: "https://www.napolike.it/storia-della-pizza-napoletana-unesco", lang: "it" },
+        note: "Forno Bravo’s white pizza uses shucked clams. Save those for the seafood counter.",
+        source: HOUSE.napoli, variation: EXAMPLES.clams,
       },
       {
         enemy: "parmesan",
@@ -893,7 +925,8 @@ const dishes: RecipeDef[] = [
         line: "Scatter oregano over the tomatoes.",
         popularity: 1,
         contested: false,
-        source: { name: "AVPN International Regulations 2024", url: "https://www.pizzanapoletana.org/public/pdf/Disciplinare-2024-ENG.pdf", lang: "en", year: "2024" },
+        note: "In the three-cheese recipe, grated Parmesan joins cheddar and mozzarella over a marinara sauce.",
+        source: HOUSE.napoli, variation: EXAMPLES.threeCheese,
       },
       {
         enemy: "cheddar",
@@ -903,18 +936,17 @@ const dishes: RecipeDef[] = [
         line: "There’s no cheese on this one.",
         popularity: 2,
         contested: false,
-        source: { name: "MeteoWeb: Coldiretti 'Pizzeria degli Orrori'", url: "https://www.meteoweb.eu/2023/12/dallananas-ai-grilli-ecco-la-pizzeria-degli-orrori/1001335834/", lang: "it", year: "2023" },
+        note: "Cheddar is one of three cheeses scattered over Millie’s pizza.",
+        source: HOUSE.napoli, variation: EXAMPLES.threeCheese,
       },
     ],
     extras: [],
     sources: [
       { name: "AVPN International Regulations 2024 (English)", url: "https://www.pizzanapoletana.org/public/pdf/Disciplinare-2024-ENG.pdf", lang: "en", year: "2024" },
       { name: "Commission Regulation (EU) No 97/2010, Pizza Napoletana STG", url: "https://eur-lex.europa.eu/eli/reg/2010/97/oj", lang: "en", year: "2010" },
-      { name: "Wikipedia: Pizza marinara", url: "https://en.wikipedia.org/wiki/Pizza_marinara", lang: "en" },
-      { name: "Napolike: History of Neapolitan pizza, from food of the poor to UNESCO heritage", url: "https://www.napolike.it/storia-della-pizza-napoletana-unesco", lang: "it" },
       { name: "Scatti di Gusto: The best marinara pizzas in Naples", url: "https://www.scattidigusto.it/pizzerie/migliori-pizze-marinara-napoli", lang: "it" },
     ],
-    funFact: "Abroad, 'marinara' can mean a cooked tomato sauce or even a seafood pizza; in Naples it means tomato, garlic, oregano and oil. A basil leaf or anchovies are accepted variations.",
+    funFact: "Marinara can mean a tomato sauce or a seafood mix on other menus. Here the name belongs to a whole pizza.",
     sprite: "dish.marinara",
   },
   {
@@ -947,8 +979,8 @@ const dishes: RecipeDef[] = [
         line: "Ask for salame piccante.",
         popularity: 4,
         contested: true,
-        note: "American pepperoni is a close cousin of southern Italian spicy salami, and Italian explainers treat it with curiosity, not fury. Italians mostly joke about the name and the industrial product; spicy salami on pizza is the norm.",
-        source: { name: "Pizza pepperoni: cos'è, da dove nasce e perché non c'entra nulla con i peperoni (Cookist)", url: "https://www.cookist.it/pizza-pepperoni-cos-e/", lang: "it" },
+        note: "The American recipe takes sliced pepperoni. Here the pizzaiolo reaches for salame piccante.",
+        source: HOUSE.diavola, variation: EXAMPLES.peppers,
       },
       {
         enemy: "pepperoni",
@@ -958,8 +990,8 @@ const dishes: RecipeDef[] = [
         line: "Peperoni are peppers. We want hot salami.",
         popularity: 2,
         contested: false,
-        note: "A language trap, not an Italian outrage: bell peppers are a normal topping on other Italian pizzas, even with spicy salami. They are only the wrong answer to a 'pepperoni' order.",
-        source: { name: "Tasting Table: Why you might be confused buying pepperoni in Italy", url: "https://tastingtable.com/1015040/why-you-might-be-confused-buying-pepperoni-in-italy", lang: "en" },
+        note: "In Italian, peperoni are peppers. In the linked American recipe the cook uses both sausage and peppers.",
+        source: HOUSE.diavola, variation: EXAMPLES.peppers,
       },
       {
         enemy: "ananas",
@@ -970,8 +1002,8 @@ const dishes: RecipeDef[] = [
         line: "Let the hot salami bring the fire.",
         popularity: 4,
         contested: true,
-        note: "Since about 2017 some top Italian pizzaioli have broken the taboo with pineapple creations, and food sites have published pro-pineapple pieces. Most Italians still reject it.",
-        source: { name: "YouGov: You're doing Italian food all wrong, say Italians (pineapple on pizza: -63 net among Italians)", url: "https://yougov.co.uk/international/articles/40810-italian-food-crimes", lang: "en", year: "2022" },
+        note: "Emily Bites puts pineapple and turkey pepperoni together on one pizza.",
+        source: HOUSE.diavola, variation: EXAMPLES.pineapple,
       },
       {
         enemy: "bbq",
@@ -981,7 +1013,8 @@ const dishes: RecipeDef[] = [
         line: "Spread crushed tomatoes under the salami.",
         popularity: 2,
         contested: false,
-        source: { name: "Il Post: Le pizze degli altri", url: "https://www.ilpost.it/2022/02/18/pizze-straniere-ingredienti/", lang: "it", year: "2022" },
+        note: "Barbecue sauce gives Simply Stacie’s chicken pizza a smoky sweetness. Our heat comes from salami.",
+        source: HOUSE.diavola, variation: EXAMPLES.barbecue,
       },
       {
         enemy: "cheddar",
@@ -991,22 +1024,20 @@ const dishes: RecipeDef[] = [
         line: "Use fior di latte to balance the heat.",
         popularity: 2,
         contested: false,
-        source: { name: "Pizza, i condimenti horror nel mondo, da carne zebra a yogurt. L'analisi Coldiretti-Ipsos (Sky TG24)", url: "https://tg24.sky.it/lifestyle/2023/12/07/pizza-zebra-yogurt-dati", lang: "it", year: "2023" },
+        note: "In the barbecue version, the cook melts cheddar across the whole pizza.",
+        source: HOUSE.diavola, variation: EXAMPLES.barbecue,
       },
     ],
     extras: [],
     sources: [
+      HOUSE.diavola,
       { name: "Le migliori pizze diavola in Campania (Scatti di Gusto)", url: "https://www.scattidigusto.it/migliori-pizze-diavola-in-campania", lang: "it" },
       { name: "Pizza pepperoni: cos'è, da dove nasce e perché non c'entra nulla con i peperoni (Cookist)", url: "https://www.cookist.it/pizza-pepperoni-cos-e/", lang: "it" },
       { name: "Pepperoni: cosa sono e perché stanno sulla pizza (Agrodolce)", url: "https://www.agrodolce.it/pepperoni-salame", lang: "it" },
-      { name: "Pepperoni pizza, la regina americana che confonde gli italiani (La Voce di New York)", url: "https://lavocedinewyork.com/food/2026/11/02/pepperoni-pizza-la-regina-americana-che-confonde-gli-italiani/", lang: "it", year: "2026" },
       { name: "Ooni: Why Italians don't eat pepperoni on their pizza (or at all)", url: "https://uk.ooni.com/blogs/ooni-insights/why-italians-dont-eat-pepperoni", lang: "en" },
       { name: "Tasting Table: Why you shouldn't expect pepperoni pizza on menus in Italy", url: "https://www.tastingtable.com/2041004/why-no-pepperoni-pizza-italy/", lang: "en" },
-      { name: "Mashed: The difference between pepperoni in Italy and the US", url: "https://www.mashed.com/438182/the-difference-between-pepperoni-in-italy-and-the-us", lang: "en" },
       { name: "Gambero Rosso International: how the classic pizzas most loved by Italians were born", url: "https://www.gamberorossointernational.com/?p=398165", lang: "en" },
-      { name: "Dall'ananas ai grilli, ecco la 'Pizzeria degli Orrori' (MeteoWeb, Coldiretti)", url: "https://www.meteoweb.eu/2023/12/dallananas-ai-grilli-ecco-la-pizzeria-degli-orrori/1001335834/", lang: "it", year: "2023" },
     ],
-    quote: { text: "pepperoni pizza is indeed reminiscent of diavola, which traditionally calls for spicy Neapolitan salami", by: "Cookist", source: { name: "The history of pepperoni pizza, the U.S.-born adaptation of Neapolitan pizza (Cookist)", url: "https://www.cookist.com/the-history-of-pepperoni-pizza-the-u-s-born-adaptation-of-neapolitan-pizza", lang: "en" } },
     funFact: "'Diavola' means 'she-devil', for the heat. To get something like a pepperoni pizza in Italy, ask for a diavola or a pizza al salame piccante: 'peperoni' are bell peppers.",
     sprite: "dish.diavola",
   },
@@ -1040,8 +1071,8 @@ const dishes: RecipeDef[] = [
         line: "Use broad ribbons of egg tagliatelle.",
         popularity: 5,
         contested: true,
-        note: "Bolognese custom does put ragù on dry pasta such as maccheroni, and most Italians in a 2022 YouGov survey rated ragù on spaghetti acceptable (net +81). The loudest objection comes from Bologna itself.",
-        source: { name: "CBC: Mayor of Bologna, Italy, on crusade to expose fake spaghetti Bolognese", url: "https://www.cbc.ca/lite/story/1.5041024", lang: "en", year: "2019" },
+        note: "Irish Beef spoons the sauce over spaghetti. Look for wide ribbons of fresh egg pasta on this ticket.",
+        source: HOUSE.ragu, variation: EXAMPLES.bolognese,
       },
       {
         enemy: "aglio",
@@ -1051,8 +1082,8 @@ const dishes: RecipeDef[] = [
         line: "Soften onion, carrot and celery.",
         popularity: 4,
         contested: false,
-        note: "Garlic is common in home meat sauces elsewhere in Italy. The exclusion is specific to the Bolognese recipe.",
-        source: { name: "LaPresse: Cambia la ricetta del ragù bolognese: eccola", url: "https://www.lapresse.it/cronaca/2023/04/20/cambia-la-ricetta-del-ragu-bolognese-eccola/", lang: "it", year: "2023" },
+        note: "The Irish Beef version uses two cloves of garlic. Bologna’s published version lists garlic among the ingredients to leave out.",
+        source: HOUSE.ragu, variation: EXAMPLES.bolognese,
       },
       {
         enemy: "panna",
@@ -1062,8 +1093,8 @@ const dishes: RecipeDef[] = [
         line: "Let the meat sauce coat the ribbons.",
         popularity: 3,
         contested: true,
-        note: "Bolognese custom allows stirring cream into finished ragù when it dresses dry pasta, never tagliatelle: the rule is 'no cream with tagliatelle', not 'no cream ever'.",
-        source: { name: "Bologna city heritage sheet: Tagliatella al ragù (PDF)", url: "https://assets.culturabologna.it/ddbb8840-5178-4a44-b17b-de32ecf6f74e-2022-tagliatella-al-ragu.pdf", lang: "it", year: "2022" },
+        note: "Plays Well With Butter finishes the sauce with heavy cream. We keep the tagliatelle version to a long reduction.",
+        source: HOUSE.ragu, variation: EXAMPLES.creamRagu,
       },
       {
         enemy: "bacon",
@@ -1073,23 +1104,32 @@ const dishes: RecipeDef[] = [
         line: "Use fresh, unsmoked pancetta.",
         popularity: 2,
         contested: false,
-        source: { name: "LaPresse: Cambia la ricetta del ragù bolognese: eccola", url: "https://www.lapresse.it/cronaca/2023/04/20/cambia-la-ricetta-del-ragu-bolognese-eccola/", lang: "it", year: "2023" },
+        note: "Irish Beef offers smoked bacon lardons as an alternative to pancetta.",
+        source: HOUSE.ragu, variation: EXAMPLES.bolognese,
+      },
+      {
+        enemy: "polpetta",
+        it: "Polpette",
+        en: "Meatballs",
+        why: "Brown the coarsely ground beef in the pan with the pancetta and vegetables. The little morsels will catch in the folds of the egg pasta.",
+        line: "Break up the beef as it browns.",
+        popularity: 1,
+        contested: true,
+        note: "Chef Diego Bongiovanni rolls the mince into little meatballs and serves them in tomato sauce on fresh tagliatelle. Same ribbons, different order.",
+        source: HOUSE.ragu, variation: EXAMPLES.meatballTagliatelle,
       },
     ],
-    extras: ["timer", "polpetta"],
+    extras: ["timer"],
     sources: [
+      HOUSE.ragu,
       { name: "Accademia Italiana della Cucina: Ragù alla bolognese, ricetta aggiornata 20 aprile 2023 (PDF)", url: "https://accademiaitalianadellacucina.it/sites/default/files/Rag%C3%B9%20alla%20bolognese%20-%20ricetta%20aggiornata%2020%20aprile%202023.pdf", lang: "it", year: "2023" },
-      { name: "Accademia Italiana della Cucina: Ragù alla bolognese, updated recipe 20 April 2023 (PDF, English)", url: "https://www.accademiaitalianadellacucina.it/sites/default/files/Rag%C3%B9%20alla%20bolognese%20-%20updated%20recipe_20%20April%202023.pdf", lang: "en", year: "2023" },
       { name: "Accademia Italiana della Cucina: announcement of the updated ragù recipe", url: "https://accademiaitalianadellacucina.it/en/node/62013", lang: "en", year: "2023" },
       { name: "Camera di Commercio di Bologna: press release on depositing the renewed ragù recipe (20 April 2023, PDF)", url: "https://www.bo.camcom.gov.it/sites/default/files/comunicazione/comunicati/2023/comunicato%20stampa%20deposito%20rinnovata%20ricetta%20vero%20Rag%C3%B9%20alla%20bolognese%2020%20aprile%202023.pdf", lang: "it", year: "2023" },
-      { name: "LaPresse: Cambia la ricetta del ragù bolognese: eccola", url: "https://www.lapresse.it/cronaca/2023/04/20/cambia-la-ricetta-del-ragu-bolognese-eccola/", lang: "it", year: "2023" },
       { name: "Bologna city heritage sheet: Tagliatella al ragù (PDF)", url: "https://assets.culturabologna.it/ddbb8840-5178-4a44-b17b-de32ecf6f74e-2022-tagliatella-al-ragu.pdf", lang: "it", year: "2022" },
       { name: "Dissapore: Ragù alla bolognese, aggiornata la ricetta ufficiale: pancetta e manzo al posto della 'cartella'", url: "https://www.dissapore.com/notizie/ragu-alla-bolognese-aggiornata-la-ricetta-ufficiale-pancetta-e-manzo-al-posto-della-cartella/", lang: "it", year: "2023" },
-      { name: "Sky TG24: Ragù alla bolognese, la nuova ricetta depositata ha qualche piccola variazione", url: "https://tg24.sky.it/lifestyle/2023/04/20/ragu-alla-bolognese-ricetta-originale", lang: "it", year: "2023" },
       { name: "The secret to authentic Bolognese sauce (Vincenzo's Plate)", url: "https://www.vincenzosplate.com/the-secret-to-authentic-bolognese-sauce/", lang: "en", chef: "Vincenzo's Plate (Vincenzo Prosperi)" },
-      { name: "The New York Times white Bolognese and Bruno Barbieri's reply (Travel Emilia-Romagna)", url: "https://www.travelemiliaromagna.it/en/?p=44632", lang: "en", year: "2016", chef: "Bruno Barbieri" },
     ],
-    quote: { text: "Quando il ragù è pronto, secondo l'uso bolognese, si usa aggiungere la panna se si tratta di condire paste secche. Per le tagliatelle il suo uso è da escludere.", translation: "When the ragù is ready, by Bolognese custom, cream is added if it is to dress dry pasta. For tagliatelle its use is to be ruled out.", by: "The City of Bologna's heritage sheet on tagliatella al ragù", source: { name: "Bologna city heritage sheet: Tagliatella al ragù (PDF)", url: "https://assets.culturabologna.it/ddbb8840-5178-4a44-b17b-de32ecf6f74e-2022-tagliatella-al-ragu.pdf", lang: "it", year: "2022" } },
+    quote: { text: "Per le tagliatelle il suo uso è da escludere.", translation: "For tagliatelle, leave it out.", by: "Bologna, on finishing ragù with cream", source: { name: "Tagliatella al ragù", url: "https://assets.culturabologna.it/ddbb8840-5178-4a44-b17b-de32ecf6f74e-2022-tagliatella-al-ragu.pdf", lang: "it" } },
     funFact: "Whole milk is an official, optional ingredient of the registered recipe, and so are olive oil and a light broth. Thickening with flour is forbidden, and so is brandy.",
     sprite: "dish.ragu",
   },
@@ -1124,8 +1164,8 @@ const dishes: RecipeDef[] = [
         line: "Loosen the paste with olive oil.",
         popularity: 4,
         contested: false,
-        note: "Cream-enriched pesto was a common restaurant and home shortcut, so some Italians do eat it, but no Genoese authority accepts it.",
-        source: { name: "Gambero Rosso: classifica dei 10 pesti genovesi (the seven-ingredient rule)", url: "https://www.gamberorosso.it/notizie/rubriche/classifiche/10-pesti-genovesi-classifica-gambero-rosso/", lang: "it" },
+        note: "RicettaSprint combines pesto with cooking cream. Here a few drops from the pasta pot help the pesto spread.",
+        source: HOUSE.pesto, variation: EXAMPLES.creamPesto,
       },
       {
         enemy: "anacardo",
@@ -1135,7 +1175,8 @@ const dishes: RecipeDef[] = [
         line: "Pound pine nuts with the garlic.",
         popularity: 3,
         contested: false,
-        source: { name: "Dissapore: Il pesto migliore: oli vegetali, addensanti e anacardi che vi risparmiate", url: "https://www.dissapore.com/spesa/il-migliore-pesto-genovese-in-barattolo/", lang: "it" },
+        note: "The jarred pesto lists cashews. The Genoa competition specifies pine nuts.",
+        source: HOUSE.pesto, variation: EXAMPLES.jar,
       },
       {
         enemy: "olio",
@@ -1145,7 +1186,8 @@ const dishes: RecipeDef[] = [
         line: "Use extra-virgin olive oil.",
         popularity: 3,
         contested: false,
-        source: { name: "Dissapore: Il pesto migliore: oli vegetali, addensanti e anacardi che vi risparmiate", url: "https://www.dissapore.com/spesa/il-migliore-pesto-genovese-in-barattolo/", lang: "it" },
+        note: "Sunflower oil is the first ingredient on this commercial label. In the mortar we use extra-virgin olive oil.",
+        source: HOUSE.pesto, variation: EXAMPLES.jar,
       },
       {
         enemy: "burro",
@@ -1155,30 +1197,27 @@ const dishes: RecipeDef[] = [
         line: "Add olive oil in a thin stream.",
         popularity: 3,
         contested: true,
-        note: "The first printed Genoese pesto (1863), as usually quoted, used a little butter. Today's Genoese tradition and the seven-ingredient rule exclude it.",
-        source: { name: "Internazionale: Caccia al pesto perfetto", url: "https://www.internazionale.it/essenziale/notizie/tom-landolfi/2023/01/04/caccia-pesto-perfetto", lang: "it", year: "2023" },
+        note: "La Cucina Italiana traces butter to an early printed recipe. Our kitchen follows the current Genoa competition recipe.",
+        source: HOUSE.pesto, variation: EXAMPLES.mortar,
       },
       {
-        enemy: "parmesan",
-        it: "Formaggio generico",
-        en: "Generic or non-Italian cheese",
+        enemy: "cheddar",
+        it: "Cheddar",
+        en: "Cheddar in place of Parmigiano and Pecorino",
         why: "We use two cheeses. Grate the Parmigiano and the sharper Pecorino separately and work them into the green paste before the oil goes in.",
         line: "Grate Parmigiano and Pecorino.",
         popularity: 1,
         contested: true,
-        note: "The first printed Genoese recipe, as usually quoted, mixed a Dutch cheese with Parmigiano. Modern Genoese pesto uses only Italian cheeses.",
-        source: { name: "Scatti di Gusto: Diversamente pesto. La tabella dei 18 ingredienti alternativi che Roberto Panizza non consiglierebbe", url: "https://www.scattidigusto.it/ricetta-pesto-ingredienti-alternativi", lang: "it", year: "2016" },
-        chef: "Roberto Panizza",
+        note: "Somebody Feed Seb pairs cheddar with walnuts for a different basil pesto.",
+        source: HOUSE.pesto, variation: EXAMPLES.cheddar,
       },
     ],
     extras: ["lama"],
     sources: [
-      { name: "Gambero Rosso: classifica dei 10 pesti genovesi (describes the Consorzio's 7-ingredient rule)", url: "https://www.gamberorosso.it/notizie/rubriche/classifiche/10-pesti-genovesi-classifica-gambero-rosso/", lang: "it" },
+      HOUSE.pesto,
       { name: "Visit Italy: Pesto genovese, ricetta", url: "https://www.visititaly.eu/it/cibo-e-sapori/pesto-genovese-ricetta", lang: "it" },
       { name: "Italia.it (official tourism portal): Pesto alla genovese", url: "https://www.italia.it/it/liguria/cosa-fare/pesto-alla-genovese", lang: "it" },
-      { name: "Dissapore: Il pesto è una delle salse italiane più vendute al mondo, ma non ha ancora un disciplinare", url: "https://www.dissapore.com/notizie/il-pesto-e-una-delle-salse-italiane-piu-vendute-al-mondo-ma-non-ha-ancora-un-disciplinare/", lang: "it" },
       { name: "Scatti di Gusto: Pesto al mortaio, la ricetta di Roberto Panizza (Genoese restaurateur behind the World Pesto Championship)", url: "https://www.scattidigusto.it/pesto-al-mortaio-la-ricetta-di-roberto-panizza-da-fare-a-casa/", lang: "it", year: "2019" },
-      { name: "Gambero Rosso: 85-year-old Genoese woman wins the 2026 World Pesto al Mortaio Championship", url: "https://www.gamberorosso.it/notizie/attualita/donna-genovese-85-anni-vincitrice-campionato-mondiale-pesto-mortaio-2026/", lang: "it", year: "2026" },
       { name: "Associazione Palatifini: World Pesto Championship, who we are", url: "https://www.pestochampionship.it/who-we-are/?lang=en", lang: "en" },
     ],
     quote: { text: "Il burro no, è reato, non scherziamo. Sarebbe come mettere la panna nella carbonara", translation: "Butter, no, that's a crime, let's not joke. It would be like putting cream in carbonara.", by: "A waitress at a Genoa pesto restaurant, to Internazionale (2023)", source: { name: "Internazionale: Caccia al pesto perfetto", url: "https://www.internazionale.it/essenziale/notizie/tom-landolfi/2023/01/04/caccia-pesto-perfetto", lang: "it", year: "2023" } },
@@ -1216,9 +1255,8 @@ const dishes: RecipeDef[] = [
         line: "Keep the clam juices front and centre.",
         popularity: 5,
         contested: true,
-        note: "A custom, not a law: a 19th-century Florentine recipe for small clams used butter and Parmigiano, and some Italian writers point to traditional fish-and-cheese dishes. For Neapolitan spaghetti alle vongole, though, the no-cheese rule is close to universal.",
-        source: { name: "Italian food mistakes Americans make (Vincenzo's Plate, Italian-born YouTube cook)", url: "https://www.vincenzosplate.com/italian-food-mistakes-americans-make/", lang: "en" },
-        chef: "Vincenzo's Plate (Vincenzo Prosperi)",
+        note: "Progresso serves its clam linguine under a crust of breadcrumbs and shredded Parmesan.",
+        source: HOUSE.vongole, variation: EXAMPLES.clamSauce,
       },
       {
         enemy: "parmesan",
@@ -1228,8 +1266,8 @@ const dishes: RecipeDef[] = [
         line: "Finish with chopped parsley.",
         popularity: 5,
         contested: true,
-        note: "A strong custom rather than a law, but for Neapolitan vongole it is close to universal.",
-        source: { name: "Gambero Rosso: New York Times, cacio e pepe con tonno", url: "https://www.gamberorosso.it/notizie/attualita/new-york-times-cacio-pepe-tonno/", lang: "it" },
+        note: "Epicurious offers grated Parmesan with its white clam sauce. This order gets fresh parsley.",
+        source: HOUSE.vongole, variation: EXAMPLES.whiteClam,
       },
       {
         enemy: "burro",
@@ -1239,8 +1277,8 @@ const dishes: RecipeDef[] = [
         line: "Warm the garlic in olive oil.",
         popularity: 4,
         contested: true,
-        note: "Food critics pointed to a 19th-century recipe with butter, so the debate is genuine, but butter is not part of the Neapolitan classic.",
-        source: { name: "Bruno Barbieri mette il burro negli spaghetti con le vongole e scatena il panico (Dissapore)", url: "https://www.dissapore.com/notizie/bruno-barbieri-mette-il-burro-negli-spaghetti-con-le-vongole-e-scatena-il-panico/", lang: "it" },
+        note: "The River Café cooks the clams in oil and butter, then tosses in more butter with the spaghetti.",
+        source: HOUSE.vongole, variation: EXAMPLES.butteryClams,
       },
       {
         enemy: "panna",
@@ -1250,17 +1288,18 @@ const dishes: RecipeDef[] = [
         line: "Clam juices and starch make the sauce.",
         popularity: 3,
         contested: false,
-        source: { name: "Spaghetti alle vongole (Wikipedia)", url: "https://en.wikipedia.org/wiki/Spaghetti_alle_vongole", lang: "en" },
+        note: "The Epicurious recipe adds whipping cream to the clam juices. We let the starch from the pasta bind them.",
+        source: HOUSE.vongole, variation: EXAMPLES.whiteClam,
       },
     ],
     extras: [],
     sources: [
+      HOUSE.vongole,
       { name: "In cucina: spaghetto a vongole (Italy Segreta)", url: "https://italysegreta.com/it/in-cucina-spaghetto-a-vongole/", lang: "it" },
-      { name: "Spaghetti alle vongole (Wikipedia)", url: "https://en.wikipedia.org/wiki/Spaghetti_alle_vongole", lang: "en" },
       { name: "I 7 errori più frequenti che non vanno commessi quando si preparano gli spaghetti alle vongole (Centro Meteo Italiano / Il Messaggero network)", url: "https://www.centrometeoitaliano.it/attualita/i-7-errori-piu-frequenti-che-non-vanno-commessi-quando-si-preparano-gli-spaghetti-alle-vongole-175750/", lang: "it" },
       { name: "Spaghetti alle vongole, 4 errori da evitare se volete un piatto perfetto (Dissapore)", url: "https://www.dissapore.com/cucina/spaghetti-alle-vongole-4-errori-da-evitare-se-volete-un-piatto-perfetto/", lang: "it" },
     ],
-    quote: { text: "If you order spaghetti alle vongole in Italy and ask for cheese on top, your waiter will look at you with an expression you will not forget.", by: "Vincenzo's Plate (Vincenzo Prosperi), Italian-born YouTube cook", source: { name: "Italian food mistakes Americans make (Vincenzo's Plate, Italian-born YouTube cook)", url: "https://www.vincenzosplate.com/italian-food-mistakes-americans-make/", lang: "en" } },
+    quote: { text: "your waiter will look at you with an expression you will not forget", by: "Vincenzo’s Plate, on asking for cheese on clams", source: { name: "Five Italian food mistakes", url: "https://www.vincenzosplate.com/italian-food-mistakes-americans-make/", lang: "en" } },
     funFact: "Naples has 'spaghetti con le vongole fujute' ('with the escaped clams'): cherry tomatoes, garlic, chili and olive oil, and no clams at all.",
     sprite: "dish.vongole",
   },
@@ -1294,8 +1333,8 @@ const dishes: RecipeDef[] = [
         line: "Fill the shell with sweet ricotta.",
         popularity: 4,
         contested: false,
-        note: "Some Sicilian pastry shops make cannoli alla crema with pastry cream, and they are never an intruder here. Whipped cream in place of the ricotta is defended by no one.",
-        source: { name: "C'è anche il cannolo 'tarocco': turisti gabbati a Venezia (LiveSicilia)", url: "https://livesicilia.it/?p=202358", lang: "it" },
+        note: "Afelia fills the shells with whipped double cream. Here the tang comes from smooth sheep’s ricotta.",
+        source: HOUSE.cannoli, variation: EXAMPLES.whipped,
       },
       {
         enemy: "sfoglia",
@@ -1305,34 +1344,31 @@ const dishes: RecipeDef[] = [
         line: "Fry the shell until crisp.",
         popularity: 2,
         contested: false,
-        note: "Puff-pastry cream horns (cannoncini) are a pastry of their own in Italy. The crime is selling them as Sicilian cannoli.",
-        source: { name: "Working Against Fakes: The Case of the Cannolo Siciliano (Italy Magazine)", url: "https://www.italymagazine.com/featured-story/working-against-fakes-case-cannolo-siciliano", lang: "en", year: "2013" },
+        note: "Cookist wraps strips of puff pastry into horns for baking. Our shells are fried.",
+        source: HOUSE.cannoli, variation: EXAMPLES.horns,
       },
       {
         enemy: "fluo",
         it: "Ripieni colorati",
         en: "Neon-coloured fillings (artificial colours)",
-        why: "In this version, the pale ricotta shows off the filling. Chopped pistachios and candied orange peel add bright colour and a different texture at each end.",
+        why: "The ricotta stays pale inside our shell. Chopped pistachios and candied orange peel add bright colour and a different texture at each end.",
         line: "Use pistachios and orange peel.",
         popularity: 2,
         contested: true,
-        note: "Pistachio, chocolate-ricotta and other flavoured fillings exist in Sicily too. The complaint is about flashy artificial colours and tourist-trap products, and Gambero Rosso itself says the look worries it more than the trend.",
-        source: { name: "Perché Venezia è invasa da una marea di cannoli siciliani colorati (Gambero Rosso)", url: "https://www.gamberorosso.it/notizie/perche-venezia-e-invasa-da-una-marea-di-cannoli-siciliani-colorati/", lang: "it" },
+        note: "David Venable suggests red or green food colouring for a festive filling. Our colour comes from fruit and pistachios.",
+        source: HOUSE.cannoli, variation: EXAMPLES.candy,
       },
     ],
     extras: ["ammuddato"],
     sources: [
-      { name: "Cannolo siciliano, ricetta perfetta (Scatti di Gusto)", url: "https://www.scattidigusto.it/2015/04/02/cannolo-siciliano-ricetta-perfetta", lang: "it", year: "2015" },
-      { name: "Storia del cannolo siciliano (Gazzetta del Gusto)", url: "https://gazzettadelgusto.it/cibo/storia-del-cannolo-siciliano/?print=pdf", lang: "it" },
+      HOUSE.cannoli,
       { name: "I cannoli siciliani (Sale&Pepe)", url: "https://www.salepepe.it/ricette/dolci-dessert/pasticceria/dolcetti/cannoli-siciliani/", lang: "it" },
       { name: "Cannoli siciliani di ricotta, ricetta tradizionale (GialloZafferano blog)", url: "https://blog.giallozafferano.it/mastercheffa/cannoli-siciliani-di-ricotta/", lang: "it" },
       { name: "Working Against Fakes: The Case of the Cannolo Siciliano (Italy Magazine)", url: "https://www.italymagazine.com/featured-story/working-against-fakes-case-cannolo-siciliano", lang: "en", year: "2013" },
-      { name: "Cannoli siciliani fatti in casa: la guida con 5 errori da evitare (Mado Pasticceria)", url: "https://madopasticceria.com/cannoli-siciliani-fatti-in-casa-la-guida-con-5-errori-da-evitare-secondo-corrado-assenza/", lang: "it", chef: "Corrado Assenza (attributed by the guide)" },
       { name: "3 dolci di Corrado Assenza per ricordare il bar di Noto (Scatti di Gusto)", url: "https://www.scattidigusto.it/caffe-sicilia-chiuso-3-dolci-di-corrado-assenza-per-ricordare-il-bar-di-noto", lang: "it", chef: "Corrado Assenza" },
       { name: "Cannoli siciliani fatti in casa: ricetta tradizionale vs quella di Ciccio Sultano (Scatti di Gusto)", url: "https://www.scattidigusto.it/cannoli-siciliani-fatti-in-casa-ricetta-tradizionale-vs-quella-di-ciccio-sultano", lang: "it", chef: "Ciccio Sultano" },
       { name: "I migliori cannoli siciliani di Palermo (Dissapore)", url: "https://www.dissapore.com/locali/palermo-cannoli-siciliani-migliori/", lang: "it" },
     ],
-    quote: { text: "La spettacolarità del cannolo comincia dalla sua scorza o \"scorcia\" in dialetto.", translation: "The cannolo's spectacle begins with its shell, the scorza, or \"scorcia\" in dialect.", by: "Gazzetta del Gusto", source: { name: "Storia del cannolo siciliano (Gazzetta del Gusto)", url: "https://gazzettadelgusto.it/cibo/storia-del-cannolo-siciliano/?print=pdf", lang: "it" } },
     funFact: "Cannoli were originally a Carnival pastry. Sicilian shops fill them to order so the shell stays crunchy.",
     sprite: "dish.cannoli",
   },
@@ -1344,19 +1380,19 @@ const dishes: RecipeDef[] = [
     it: "Panettone",
     en: "Panettone (Milanese Christmas bread)",
     course: "I Dolci",
-    origin: "Milan, Lombardy. Since 2005 an Italian ministerial decree (amended in 2017) says what may be sold as 'panettone'",
+    origin: "Milan, Lombardy",
     shape: "A tall dome of soft sweet bread leavened with sourdough, baked in a paper mould and cooled hanging upside down.",
     inDish: "nel Panettone",
-    blurb: "Milan's Christmas giant: a sourdough bread rich in butter, yolks, raisins and candied peel. In Italy the law itself says what a panettone must contain.",
+    blurb: "Give Milan’s Christmas bread two long rises. Keep the dough rich with butter and yolks and fold in the fruit at the end.",
     method: "Feed the lievito madre, knead flour, sugar, yolks and plenty of butter in long stages, fold in raisins and candied peel, let it rise for hours, bake, then hang it upside down to cool.",
     ingredients: [
-      ingr("lievito_madre", "Refresh the sourdough starter.", "Mandatory. Baker's yeast is allowed only as an extra, up to 1 %"),
+      ingr("lievito_madre", "Refresh the sourdough starter.", "Give the starter several refreshments"),
       ingr("farina", "Knead flour and starter into the first dough.", "Wheat flour"),
       ingr("zucchero", "Mix in the sugar gradually."),
       ingr("tuorli", "Add the yolks in stages, kneading between additions.", "Eggs or egg yolks"),
-      ingr("burro", "Knead in soft butter and give the dough time to rise.", "By law the only fat in the dough"),
-      ingr("uvetta", "Fold in plump raisins.", "Raisins, and plenty of them: with the peel, the decree sets a minimum"),
-      ingr("canditi", "Add candied peel. Proof, bake and cool upside down.", "Candied orange and citron peel; chocolate and filled variants are allowed too"),
+      ingr("burro", "Knead in soft butter and give the dough time to rise.", "Soft enough to knead into the dough in stages"),
+      ingr("uvetta", "Fold in plump raisins.", "Soak and dry them before folding them in"),
+      ingr("canditi", "Add candied peel. Proof, bake and cool upside down.", "Candied orange and citron peel"),
     ],
     intruders: [
       {
@@ -1367,8 +1403,8 @@ const dishes: RecipeDef[] = [
         line: "Knead in softened butter in stages.",
         popularity: 3,
         contested: false,
-        note: "Not a matter of taste but a legal definition: cakes made with margarine must be sold under another name.",
-        source: { name: "Il Fatto Alimentare on the 2005 panettone rule", url: "https://ilfattoalimentare.it/?p=93243", lang: "it" },
+        note: "Chef Enza Arena offers margarine for her vegan version. This ticket follows a butter-rich Milanese dough.",
+        source: HOUSE.panettone, variation: EXAMPLES.vegan,
       },
       {
         enemy: "palma",
@@ -1378,8 +1414,8 @@ const dishes: RecipeDef[] = [
         line: "Butter gives this dough its aroma.",
         popularity: 3,
         contested: false,
-        note: "The creams of filled panettoni are a grey area; the rule for the dough is clear.",
-        source: { name: "Panettoni e pandori farciti e olio di palma (Il Fatto Alimentare)", url: "https://ilfattoalimentare.it/panettone-pandoro-farciti-olio-di-palma.html", lang: "it" },
+        note: "Bistefani lists palm oil in a gianduia filling. The butter in that loaf is a separate ingredient. We are baking a plain fruit loaf.",
+        source: HOUSE.panettone, variation: EXAMPLES.gianduia,
       },
       {
         enemy: "lievito",
@@ -1389,35 +1425,28 @@ const dishes: RecipeDef[] = [
         line: "Let the sourdough rise slowly.",
         popularity: 1,
         contested: true,
-        note: "Contested in degree: up to 1% baker's yeast IS legal alongside sourdough. Only a sourdough-free product is an intruder.",
-        source: { name: "DM 22 luglio 2005 (text of the decree on panettone, pandoro and colomba; hosted by Frareg)", url: "https://www.frareg.com/cms/wp-content/uploads/DM_22072005.pdf", lang: "it", year: "2005" },
+        note: "Il Cucchiaio d’Argento offers a home recipe leavened with baker’s yeast. Ours starts with lievito madre.",
+        source: HOUSE.panettone, variation: EXAMPLES.yeast,
       },
       {
         enemy: "conservante",
         it: "Conservanti",
         en: "Preservatives",
-        why: "We’re baking for the table. Give the dough its long rises, cool the loaf upside down and wait until it has cooled completely before wrapping.",
+        why: "At this table you should see fruit in every slice. We have no chocolate filling to preserve. Cool the loaf completely before wrapping.",
         line: "Start with a lively sourdough.",
         popularity: 1,
         contested: true,
-        note: "Industrial panettoni use permitted additives such as emulsifiers, and whether preservatives are strictly excluded was read from summaries of the decree, not its full text. Treat it as the purists' complaint.",
-        source: { name: "Il decalogo del panettone perfetto secondo l'Accademia dei Maestri del Lievito Madre e del Panettone Italiano (Gambero Rosso)", url: "https://www.gamberorosso.it/notizie/il-decalogo-del-panettone-perfetto-secondo-laccademia-dei-maestri-del-lievito-madre-e-del-panettone-italiano/", lang: "it", publisher: "gamberorosso.it" },
-        chef: "Accademia dei Maestri del Lievito Madre e del Panettone Italiano",
+        note: "Balocco lists potassium sorbate in a chocolate cream filling. Our unfilled panettone follows a different ingredient list.",
+        source: HOUSE.panettone, variation: EXAMPLES.maxi,
       },
     ],
     extras: [],
     sources: [
-      { name: "DM 22 luglio 2005 (text of the decree on panettone, pandoro and colomba; hosted by Frareg)", url: "https://www.frareg.com/cms/wp-content/uploads/DM_22072005.pdf", lang: "it", year: "2005" },
-      { name: "Decreto 16/05/2017: modifiche alle norme su panettone, pandoro e colombe (InformaImpresa)", url: "https://informaimpresa.it/item/alimentazione-decreto-16-05-2017-modifiche-alle-norme-su-panettone-pandoro-e-colombe", lang: "it", year: "2017" },
+      HOUSE.panettone,
       { name: "Il panettone potrebbe cambiare legge (Dissapore)", url: "https://www.dissapore.com/spesa/il-panettone-potrebbe-cambiare-legge-scollandosi-di-dosso-tutta-questa-tradizione/", lang: "it", year: "2026" },
-      { name: "Il Fatto Alimentare on the 2005 panettone rule", url: "https://ilfattoalimentare.it/?p=93243", lang: "it" },
-      { name: "Panettoni e pandori farciti e olio di palma (Il Fatto Alimentare)", url: "https://ilfattoalimentare.it/panettone-pandoro-farciti-olio-di-palma.html", lang: "it" },
       { name: "Il decalogo del panettone perfetto (Gambero Rosso)", url: "https://www.gamberorosso.it/notizie/il-decalogo-del-panettone-perfetto-secondo-laccademia-dei-maestri-del-lievito-madre-e-del-panettone-italiano/", lang: "it", chef: "Accademia dei Maestri del Lievito Madre e del Panettone Italiano", publisher: "gamberorosso.it" },
-      { name: "Appello di Conpait e Federcuochi: diamo un nuovo nome al panettone (ItaliaOggi)", url: "https://www.italiaoggi.it/news/alimentare-appello-di-conpait-e-federcuochi-diamo-un-nuovo-nome-al-panettone-202212231804265492", lang: "it", year: "2022", chef: "Conpait; Federcuochi" },
-      { name: "Prodotti da forno (Camera di Commercio di Torino guide)", url: "https://www.to.camcom.it/sites/default/files/export-internazionalizzazione/Prodotti_da_forno.pdf", lang: "it" },
     ],
-    quote: { text: "Grazie a questa norma nessuno può commercializzare panettoni preparati con margarina al posto del burro o con altri ingredienti di minor pregio.", translation: "Thanks to this rule nobody can sell panettoni made with margarine instead of butter or with other lower-grade ingredients.", by: "Il Fatto Alimentare", source: { name: "Il Fatto Alimentare on the 2005 panettone rule", url: "https://ilfattoalimentare.it/?p=93243", lang: "it" } },
-    funFact: "Panettone is one of the few desserts whose recipe is fixed by an Italian ministerial decree, and it is cooled hanging upside down so the soft dome does not sink.",
+    funFact: "The loaf cools hanging upside down for hours. This protects the soft dome while the crumb sets.",
     sprite: "dish.panettone",
   },
   {
@@ -1444,7 +1473,7 @@ const dishes: RecipeDef[] = [
     intruders: TREVISO_INTRUDERS,
     extras: ["inzuppato"],
     sources: [
-      BECCHERIE,
+      HOUSE.tiramisu,
       { name: "The history and recipe of Tiramesù (Le Beccherie)", url: "https://www.lebeccherie.it/allegati/ricetta-storia-tiramisu-en.pdf", lang: "en" },
       { name: "Tiramisù originale (La Cucina Italiana)", url: "https://www.lacucinaitaliana.it/ricetta/tiramisu-originale/", lang: "it", year: "2025", chef: "Manuel Gobbo & Beatrice Simonetti" },
       { name: "Tiramisù recipe (Accademia del Tiramisù)", url: "https://www.accademiadeltiramisu.com/en/tiramisu-recipe/", lang: "en" },
@@ -1452,7 +1481,9 @@ const dishes: RecipeDef[] = [
     funFact: "The restaurant’s tiramisù was round. The waiter would cut each guest a wedge, like a slice of cake.",
     sprite: "dish.tiramisu",
   },
+  ...houseRecipes(ingr),
 ];
+dishes.sort((a, b) => COURSES.indexOf(a.course) - COURSES.indexOf(b.course));
 
 // Re-use the same entry in the bonus stage. In particular, keep the short
 // sighting, variations and source in sync with the dish people can play.
@@ -1462,67 +1493,46 @@ function fromDish(fromDish: string, enemy: string): RecipeIntruder {
   return { ...intruder, fromDish };
 }
 
+// Every stop names a playable recipe. The pickup and rivals are checked
+// against the same entry used by that dish in the Ricettario.
+export const RELAY = [
+  { at: 0, dish: 'caprese', name: 'Caprese', collect: 'olio', rivals: ['glassa', 'avocado', 'cipolla'] },
+  { at: 120, dish: 'carbonara', name: 'Carbonara', collect: 'guanciale', rivals: ['panna', 'bacon', 'piselli', 'cipolla', 'pollo'] },
+  { at: 360, dish: 'alfredo', name: 'Alfredo', collect: 'parmigiano', rivals: ['broccoli', 'gamberi', 'alfredo', 'aglio'] },
+  { at: 480, dish: 'vongole', name: 'Vongole', collect: 'vongole', rivals: ['vongola', 'parmesan', 'burro', 'panna'] },
+  { at: 660, dish: 'pesto', name: 'Pesto', collect: 'basilico', rivals: ['anacardo', 'olio', 'burro', 'cheddar'] },
+  { at: 780, dish: 'margherita', name: 'Margherita', collect: 'pomodoro', rivals: ['ananas', 'hawaiana', 'macchiata', 'pollo', 'cheddar', 'bbq'] },
+];
+
+export function relayIndex(seconds: number): number {
+  for (let i = RELAY.length - 1; i > 0; i--) if (seconds >= RELAY[i].at) return i;
+  return 0;
+}
+
 export const RECIPES: RecipeDef[] = [
   ...dishes,
   {
-    id: "foodcourt",
-    mission: "Rescue the pantry from a little bit of everything.",
-    featured: null,
-    finished: "The last order is out. Even the ketchup found its way to the fries.",
-    it: "Il Menù degli Orrori",
-    en: "The Menu of Horrors",
-    course: "Fuori menù",
-    origin: "The food court: where every crime is born",
-    shape: "Nonna's pantry: one sacred ingredient from each corner of Italy",
-    inDish: "nel Menù degli Orrori",
-    blurb: "A bonus survival challenge. Rescue Nonna’s pantry from a stampede of every intruder on the menu.",
-    method: "Rome's guanciale, Emilia's Parmigiano, Genoa's basil, Naples' clams, Campania's tomatoes and Italy's olive oil. Keep them away from ketchup, cream and pineapple, and cook something proper.",
-    ingredients: [
-      ingr("guanciale", "Save the pork cheek for a Roman carbonara.", "From Rome"),
-      ingr("parmigiano", "Grate this wedge over fettuccine Alfredo.", "From Emilia"),
-      ingr("basilico", "Pack the Genoese basil for pesto.", "From Genoa"),
-      ingr("vongole", "Keep these clams for spaghetti alle vongole.", "From Naples' sea"),
-      ingr("pomodoro", "Save these tomatoes for a Neapolitan pizza.", "From the Campania sun"),
-      ingr("olio", "Stock the pantry with extra-virgin olive oil.", "From every corner of Italy"),
-    ],
-    intruders: [
-      fromDish("carbonara", "panna"),
-      fromDish("pomodoro", "ketchup"),
-      fromDish("margherita", "ananas"),
-      fromDish("carbonara", "bacon"),
-      fromDish("carbonara", "cipolla"),
-      fromDish("cacioepepe", "burro"),
-      fromDish("amatriciana", "aglio"),
-      fromDish("carbonara", "parmesan"),
-      fromDish("ragu", "fantasma"),
-      fromDish("alfredo", "pollo"),
-      fromDish("vongole", "vongola"),
-      fromDish("carbonara", "piselli"),
-      fromDish("carbonara", "funghi"),
-      fromDish("carbonara", "prosciutto"),
-      fromDish("alfredo", "broccoli"),
-      fromDish("alfredo", "gamberi"),
-      fromDish("pesto", "anacardo"),
-      fromDish("pesto", "olio"),
-      fromDish("marinara", "filante"),
-      fromDish("margherita", "cheddar"),
-      fromDish("margherita", "bbq"),
-      fromDish("diavola", "salame_usa"),
-      fromDish("cannoli", "sfoglia"),
-      fromDish("cannoli", "fluo"),
-      fromDish("panettone", "palma"),
-      fromDish("panettone", "lievito"),
-      fromDish("panettone", "conservante"),
-      fromDish("panettone", "margarina"),
-      fromDish("tiramisu", "albume"),
-      fromDish("tiramisu", "liquore"),
-    ],
-    extras: ["spezzato", "forbici", "scotta", "scotta_mini", "pentola", "pentolaunica", "scatoletta", "surgelata", "ammuddato", "inzuppato", "timer", "lama", "cappuccino", "frappe", "smartphone", "glassa", "pastachips", "alfredo", "macchiata", "hawaiana", "pepperoni", "polpetta"],
-    sources: [
-      { name: "You're doing Italian food all wrong, say Italians (YouGov)", url: "https://business.yougov.com/content/40810-italian-food-crimes", lang: "en", year: "2022" },
-    ],
-    funFact: "In a 2022 YouGov survey, Italians rated ketchup on pasta at −82, pineapple on pizza at −63 and cream in carbonara at −45. They were far kinder to ragù on spaghetti: +81.",
-    sprite: "dish.foodcourt",
+    id: 'foodcourt',
+    mission: 'Six orders. Collect the badge for each ticket.',
+    featured: 'glassa',
+    finished: 'Six plates on the pass. Each ingredient reached the right kitchen.',
+    it: 'La Staffetta',
+    en: 'The Food Court relay',
+    course: 'Fuori menù',
+    origin: 'Six kitchens, one counter',
+    shape: 'A relay of six orders',
+    inDish: 'nella Staffetta',
+    blurb: 'Switch kitchens mid-service. Rescue one ingredient per ticket and take on three bosses.',
+    method: 'Follow the active ticket. Collect its badge and clear any boss before the next order starts. The kitchen clock waits if you are still busy at the bell.',
+    ingredients: RELAY.map(({ dish, name, collect }) => {
+      const item = dishes.find(d => d.id === dish)!.ingredients.find(i => i.id === collect)!;
+      return { ...item, fromDish: dish, step: name + ' · ' + item.step, note: 'For ' + name };
+    }),
+    intruders: RELAY.flatMap(({dish, rivals}) => rivals.map(enemy => fromDish(dish, enemy))),
+    extras: [],
+    sources: RELAY.map(({ dish }) => dishes.find(d => d.id === dish)!.sources[0]),
+    funFact: 'The same wedge of Parmigiano is a pickup for Alfredo and an intruder at the clam counter. Watch the order above the stove.',
+    sprite: 'dish.foodcourt',
   },
 ];
 
@@ -1576,9 +1586,14 @@ export function foeLineFor(f: FriendOrFoe, dishId: string): string {
 
 export const FRIEND_OR_FOE: FriendOrFoe[] = [
   {
-    ingredient: 'burro', enemy: 'burro', friendIn: ['alfredo', 'panettone'], foeIn: ['cacioepepe', 'vongole', 'pesto', 'carbonara'],
+    ingredient: 'burro', enemy: 'burro', friendIn: ['alfredo', 'panettone', 'risotto', 'lasagne', 'saltimbocca', 'baci'], foeIn: ['cacioepepe', 'vongole', 'pesto', 'carbonara'],
     friendLine: 'Burro! Toss it with Alfredo. Let Pecorino do the work in Cacio e Pepe.',
-    friendLines: { panettone: 'Burro! Soft butter enriches both doughs in our panettone.' },
+    friendLines: {
+      risotto: 'Burro! Beat it into the rice off the heat for a soft wave.',
+      lasagne: 'Burro! Dot the corners with butter to crisp the edges.',
+      saltimbocca: 'Burro! Clarified butter and olive oil for browning the veal.',
+      baci: 'Burro! Chilled butter helps our almond biscuits hold their shape.',
+      panettone: 'Burro! Soft butter enriches both doughs in our panettone.' },
     foeLine: 'Butter? Save it for the Fettuccine Alfredo!',
     foeLines: {
       pesto: 'Butter? Keep it for Alfredo. Loosen pesto with olive oil.',
@@ -1586,7 +1601,7 @@ export const FRIEND_OR_FOE: FriendOrFoe[] = [
     },
   },
   {
-    ingredient: 'aglio', enemy: 'aglio', friendIn: ['pomodoro', 'marinara', 'pesto', 'vongole'], foeIn: ['amatriciana', 'carbonara', 'ragu', 'alfredo'],
+    ingredient: 'aglio', enemy: 'aglio', friendIn: ['pomodoro', 'marinara', 'pesto', 'vongole', 'norma'], foeIn: ['amatriciana', 'carbonara', 'ragu', 'alfredo', 'gricia'],
     friendLine: 'Aglio! Enjoy it here. Leave it out of the Amatriciana.',
     foeLine: 'Aglio! Send this clove over to the pesto station!',
     foeLines: {
@@ -1600,20 +1615,31 @@ export const FRIEND_OR_FOE: FriendOrFoe[] = [
     foeLine: 'Pancetta for ragù, guanciale for Amatriciana.',
   },
   {
-    ingredient: 'parmigiano', enemy: 'parmesan', friendIn: ['alfredo', 'pesto'], foeIn: ['carbonara', 'amatriciana', 'cacioepepe', 'vongole'],
+    ingredient: 'parmigiano', enemy: 'parmesan', friendIn: ['alfredo', 'pesto', 'risotto', 'lasagne'], foeIn: ['carbonara', 'amatriciana', 'cacioepepe', 'vongole', 'gricia', 'norma'],
     friendLine: 'Parmigiano! In Alfredo and pesto it belongs. On clams, by custom, no cheese.',
     foeLine: 'Parmigiano? In Alfredo and pesto, sì. Here the cheese is Pecorino!',
     foeLines: {
+      norma: 'Parmigiano? Save it for the risotto. Grate ricotta salata here.',
       carbonara: 'Parmigiano? Great in Alfredo and pesto. Here Pecorino takes the lead.',
       cacioepepe: 'Parmigiano? Great in Alfredo and pesto. Here Pecorino takes the lead.',
       vongole: 'Parmigiano? In Alfredo and pesto, sì. On clams, no cheese!',
     },
   },
   {
-    ingredient: 'mozzarella', enemy: 'filante', friendIn: ['margherita', 'diavola'], foeIn: ['marinara'],
+    ingredient: 'mozzarella', enemy: 'filante', friendIn: ['margherita', 'diavola', 'caprese'], foeIn: ['marinara'],
     friendLine: 'Mozzarella! On a Margherita it belongs. The Marinara has no cheese at all.',
-    friendLines: { diavola: 'Mozzarella! On a diavola it belongs. The Marinara has no cheese at all.' },
+    friendLines: { caprese: 'Mozzarella! Ripe tomato on one side and fresh basil on the other.', diavola: 'Mozzarella! On a diavola it belongs. The Marinara has no cheese at all.' },
     foeLine: 'Cheese? On a Margherita, sì. The Marinara has none!',
+  },
+  {
+    ingredient: 'mascarpone', enemy: 'mascarpone', friendIn: ['tiramisu'], foeIn: ['zabaione'],
+    friendLine: 'Mascarpone! For warm zabaione we stop at yolks, sugar and Marsala.',
+    foeLine: 'Mascarpone? Take it to Treviso for the tiramisù!',
+  },
+  {
+    ingredient: 'cipolla', enemy: 'cipolla', friendIn: ['risotto'], foeIn: ['caprese', 'gricia'],
+    friendLine: 'Cipolla! Soften it for the risotto. Leave it out of the gricia.',
+    foeLine: 'Cipolla? Save it for our Milanese rice!',
   },
   {
     ingredient: 'soffritto', enemy: 'cipolla', friendIn: ['ragu'], foeIn: ['carbonara', 'amatriciana'],

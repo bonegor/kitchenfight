@@ -6,9 +6,11 @@
 
 The table is booked. The pasta is nearly ready. Someone has brought ketchup.
 
-Steer an Italian chef through a crowded kitchen. Your weapons fire automatically. Each of the **14 dishes** has a recipe to follow and opponents drawn from the ingredients, shortcuts and techniques that can change that particular dish. In Carbonara, dodge the cream and collect the yolks. In Tiramisù, face a Count whose biscuits have spent far too long in the coffee.
+Steer a chef through a crowded kitchen. Your weapons fire automatically. The order decides what belongs on the plate and what comes charging at you. In Carbonara, dodge the cream and collect the yolks. In a lemon grove in Sicily, keep a limoncello pirate out of the granita. And when someone brings pineapple to Naples, get the rolling pin.
 
-The recipes describe the versions served in this kitchen. The joke is on the intruders. Family and regional variations are welcome at the table.
+There are **24 Italian recipes**. Twenty are full services and four are quick dessert missions. You can also take six orders back to back in the Food Court. The [recipe notes](docs/ORDERS.md) pair our house recipes with the published variations that inspired the rivals. Family and regional variations are welcome at the table.
+
+[**See the ten new orders in version 2.0**](docs/RECIPES.md#the-new-orders)
 
 ## Play
 
@@ -19,7 +21,9 @@ To play offline, [download the ZIP](https://bonegor.github.io/kitchenfight/Kitch
 | Pick a service | What happens |
 | --- | --- |
 | **Full service** | Bosses arrive at 5, 10 and 15 minutes. Defeat the last one to win. Complete the recipe for a star on the menu. Earn coins, chefs, discoveries, medals and more dishes. |
-| **Assaggio · Tasting** | Try any of the 14 dishes from the start. The first ingredient arrives at six seconds and the final boss at three minutes. Keep your coins. Campaign progress stays separate. |
+| **Assaggio · Tasting** | Try all 20 full dishes from the start. The first ingredient arrives at six seconds and the boss at three minutes. Keep your coins. Campaign progress stays separate. |
+| **Piccoli dolci · Desserts** | Pick Affogato, Granita, Zabaione or Baci di dama. Rescue every ingredient and face one boss at 1:30. Fill the stamp card to earn the Pasticciere medal. |
+| **La Staffetta · Relay** | Win six different full services to open the Food Court. Collect a badge on each order. The kitchen clock waits for missing ingredients and unfinished duels. |
 | **Free practice** | Open **Il Ricettario → Armi → Try it**. Compare a weapon at level one, at its maximum and after evolution against harmless opponents. Practice never writes to the save. |
 
 <p>
@@ -35,9 +39,22 @@ To play offline, [download the ZIP](https://bonegor.github.io/kitchenfight/Kitch
 2. Watch the plate fill as you defeat the dish’s intruders. **Servizio!** sends a wave through nearby enemies and clears incoming shots. Completing the dish restores your health and adds a bonus.
 3. Pick up XP, choose upgrades and collect baskets from elites and bosses. Max out a weapon and take one level of its matching passive. The next basket can evolve it.
 4. Read the red warning marks and step outside the landing areas. Red striped spills hurt. Gold spills slow you down. At half health each boss changes appearance and tactics.
-5. Pause to check the method, the next pickup, enemy tactics or your build. After a run, inspect the damage report or visit **La Dispensa** for permanent upgrades.
+5. Pause to check the method, the next pickup, enemy tactics or your build. After a run, look for new unlocks in **Rewards**, inspect the damage report or visit **La Dispensa** for permanent upgrades.
 
-Win a full service on all 14 dishes for the **Giro d’Italia** supper and a downloadable postcard. The Food Court is a separate bonus challenge.
+Win all 20 full dishes for the **Giro d’Italia** supper and a downloadable postcard. If you already finished the original 14-dish tour, your medal and supper remain available. Neither the relay nor the four side orders is required for the Giro.
+
+### Room for dessert?
+
+The three full dessert services are Cannoli, Panettone and Tiramisù. A win at the end of a full service also offers a little dessert. Play those four shorter recipes in any order, straight from the menu if you like. A first win earns an extra 90 coins and a stamp.
+
+Open **Il Ricettario → Record** to see your stamp card and fastest win for each little dessert. The main table tracks your longest survival in full service. The field guide counts enemies defeated in both modes. Its five retired guests have their own backstage entries.
+
+<p>
+  <img src="docs/screenshots/desserts.jpg" width="49%" alt="The four dessert recipes on the pastry counter">
+  <img src="docs/screenshots/granita.jpg" width="49%" alt="Sofia facing the Limoncello Pirate among the lemon tiles">
+  <img src="docs/screenshots/affogato.jpg" width="49%" alt="Nonna pours espresso over the gelato">
+  <img src="docs/screenshots/baci.jpg" width="49%" alt="The Duke of hazelnut spread tries to take the place of dark chocolate">
+</p>
 
 ### Controls
 
@@ -61,9 +78,9 @@ Win a full service on all 14 dishes for the **Giro d’Italia** supper and a dow
 
 ## Cook and listen
 
-**Il Ricettario** contains shopping quantities, preparation steps and linked references for every dish. **Watch steps** plays 79 short demonstrations across the menu. **Cook along** gives you checklists for ingredients and steps, plus a clean page to print. The [16-page cookbook](play/Kitchen-Fight-Ricettario.pdf) includes a linked index, illustrated recipe cards and a glossary.
+**Il Ricettario** contains shopping quantities, preparation steps and linked references for every dish. **Watch steps** plays 127 short demonstrations across the menu. **Cook along** gives you checklists for ingredients and steps, plus a clean page to print. The [32-page cookbook](play/Kitchen-Fight-Ricettario.pdf) includes a linked index, illustrated recipe cards, four pages of rivals and a glossary.
 
-**Il giradischi** plays 42 tracks. Choose a dish or rival in the book to hear its theme. The player can queue a selection, loop, seek and save a track as a stereo WAV. The full album export includes three volumes of MP3s, sleeve artwork, playlists and credits.
+**Il giradischi** plays 68 tracks. Choose a dish or rival in the book to hear its theme. The player can queue a selection, loop, seek and save a track as a stereo WAV. The full album export includes five volumes of MP3s, sleeve artwork, playlists and credits.
 
 <p>
   <img src="docs/screenshots/recipe.jpg" width="49%" alt="The recipe, quantities and tasting for Tiramisù di Treviso">
@@ -85,17 +102,22 @@ Use Node.js 22.12 or newer and npm. Run `npm ci`, then `npm run dev` and open th
 | `npm run build:play` | Refresh the checked-in offline game |
 | `npm run test:offline` | Exercise that game under `file://` and fail on network requests |
 | `npm run cookbook` | Rebuild the cookbook. First run `python -m pip install -r scripts/cookbook/requirements.txt`. |
-| `npm run soundtrack -- --all` | Export the 42-track album using FFmpeg. Omit `--all` for the recipe themes and closing toast. |
+| `npm run soundtrack -- --all` | Export the five-volume album using FFmpeg. Omit `--all` for volume one. |
+| `npm run pack:itch` | Package the built game and cookbook for itch.io in `dist-itch/`. See [the launch guide](docs/ITCH.md) for all downloads and page assets. |
+| `npm run test:itch` | Play the unzipped HTML5 game inside a cross-site frame, exercise rotation and verify save export with local storage blocked. |
+| `npm run kit:itch` | Compile the local guide and checksums from the [finished uploads and media](docs/ITCH.md). |
+| `npm run test:kit` | Check the offline launch guide, local links, media, captions and file integrity. |
+| `npm run balance` | Run seeded simulations for every chef against the local development server at port 5175. |
 | `/gallery.html?prefix=enemy.&zoom=2` | Inspect the live sprite gallery on the dev server |
 
 See the [release checks](docs/QA.md) for cross-browser, balance, rendering and audio tests. The [GitHub Actions workflow](.github/workflows/ci.yml) tests the game and publishes successful builds of `main` to GitHub Pages.
 
 ## Inside the kitchen
 
-- [Recipes](docs/RECIPES.md) and [research](docs/RESEARCH.md) give the background. [Recipes](src/game/recipes.ts), [kitchen instructions](src/game/batches.ts), [waves](src/game/stages.ts) and [boss encounters](src/game/bosses/encounters.ts) are the live data.
+- [Orders and sources](docs/ORDERS.md) describe the comparisons. The [recipe definitions](src/game/recipes.ts), [specials](src/game/specials.ts), [kitchen instructions](src/game/batches.ts), [waves](src/game/stages.ts) and [boss encounters](src/game/bosses/encounters.ts) are the live data.
 - The [simulation](src/game/run.ts) uses spatial hashing and object pools. The [renderer](src/game/render.ts) layers floor lighting, shadows, attack warnings, animated actors and particles. [Design notes](docs/DESIGN.md) describe the systems.
 - [Gameplay sprites](src/gfx/art) and [cooking demonstrations](src/gfx/cooking) are drawn in TypeScript. The [art guide](docs/ART_GUIDE.md) covers the painter. The [illustration credits](docs/credits/illustration.md) list the painted menus, portraits, dishes, record sleeves and their prompts.
-- The [audio engine](src/audio) sequences the score in a worker. It combines recorded instruments with synthesized fallbacks, 83 sound effects and 26 character voices. [Music notes](docs/MUSIC.md) cover the instruments and arrangements.
+- The [audio engine](src/audio) sequences the score in a worker. It combines recorded instruments with synthesized fallbacks, 83 sound effects and 42 character voices. [Music notes](docs/MUSIC.md) cover the instruments and arrangements.
 
 ![Il giradischi showing the soundtrack and its illustrated record sleeve](docs/screenshots/jukebox.jpg)
 
@@ -103,7 +125,7 @@ See the [release checks](docs/QA.md) for cross-browser, balance, rendering and a
 
 The original repository credits Claude (Anthropic) for the initial design, implementation, art, arrangements and research. The expanded game, original scores, new gameplay art, interface, audio work and tests were developed with OpenAI Codex. The illustrated key art and atlas sheets were made with OpenAI ImageGen. Lobster, Lilita One and Playfair Display use the SIL Open Font License.
 
-The 32 new pieces include [14 dish themes and a closing toast](docs/music/ricettario.md) and [17 character pieces](docs/music/rivali.md). The ten classical arrangements draw on these works.
+The 58 originals include [14 dish themes and a closing toast](docs/music/ricettario.md), [17 character pieces](docs/music/rivali.md) and [10 more orders with 16 more rivals](docs/music/bis.md). The ten classical arrangements draw on the following works.
 
 | Cue | Work |
 | --- | --- |
@@ -123,22 +145,15 @@ The 32 new pieces include [14 dish themes and a closing toast](docs/music/ricett
 - Accordion: "Button Accordion HN", FreePats project (Hohner accordion recorded by Jeff Stauffer; bank by michael02022), CC0 1.0.
 - The mandolin uses an [original paired-string model](scripts/audio/mandolino.py) with two dynamics and distinct up- and downstrokes.
 - Piano, nylon and steel guitar: "Meta Open Sound" by Meta (Creative Audio team), CC0 1.0.
-- Orchestra (strings, brass, woodwinds, chorus, organ, harp, mallets, timpani, tam-tam, suspended-cymbal roll):
-  "Sonatina Symphonic Orchestra" by Mattias Westlund and Peter Eastman, CC Sampling Plus 1.0; horn section sustains by
-  Mattias Westlund, CC BY-SA 3.0; pipe organ "St. Stephen's Anglican" by Nicholas Appleton, CC Sampling Plus 1.0; celesta
-  by stamperadam (freesound.org), CC0 1.0; the cymbal roll is from SSO, whose README lists "davidjwoll cymbal rolls"
-  (freesound.org) among its sources, CC Sampling Plus 1.0.
-- Harpsichord and percussion (tambourine, snare, clash cymbals, suspended-cymbal strokes, bass drums, triangle, shaker,
-  brake drum, anvil, slapstick, woodblock, vibraslap, flexatone, claves, ratchet, toy whistle): "Versilian Community
-  Sample Library" by Versilian Studios, CC0 1.0.
+- The [Versilian Studios Chamber Orchestra 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) supplies strings, brass, winds, organ, harp, timpani and gong. Versilian Studios / Sam Gossner, CC0 1.0.
+- The [Versilian Community Sample Library](https://github.com/sgossner/VCSL) supplies harpsichord, mallets, bells and percussion. Versilian Studios, CC0 1.0.
+- The choir, celesta and tutti fanfare use [original models](scripts/audio/celeste.py).
 - Castanets: "World Percussion", FreePats project, CC0 1.0.
-- Orchestra hit: "Musyng Kite" soundfont via midi-js-soundfonts (Benjamin Gleitzman), CC BY-SA 3.0.
-- The edited files under CC BY-SA 3.0 (`src/audio/assets/inst/horns`, `src/audio/assets/inst/orchhit`) are shared under the same license.
 
 **Sound effects** are recordings (and a few synthesized layers) from these collections, edited and mixed for
 this game; details per sound in [docs/credits/sfx.md](docs/credits/sfx.md):
 - "Oculus Audio Pack 01" by Oculus VR, LLC (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Files renamed to the UCS naming convention; OGG previews transcoded from the original WAVs. Modified: trimmed, re-pitched, filtered, layered and re-encoded as MP3.
-- Sonatina Symphonic Orchestra by Mattias Westlund (https://github.com/peastman/sso), licensed under CC Sampling Plus 1.0 (https://creativecommons.org/licenses/sampling+/1.0/). Modified: trimmed, re-pitched, filtered, layered and re-encoded as MP3.
+- Harp and trumpet recordings by Versilian Studios, [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), CC0 1.0.
 - The menu confirmation, level-up and basket fanfares use the same paired-string model as the soundtrack.
 - VCSL (Versilian Community Sample Library) by Versilian Studios (https://github.com/sgossner/VCSL), CC0 1.0.
 - FreePats World Percussion by Xavimart, Gonzalo and Roberto (http://freepats.zenvoid.org/), CC0 1.0.
@@ -146,6 +161,6 @@ this game; details per sound in [docs/credits/sfx.md](docs/credits/sfx.md):
 
 ### Sample licences
 
-Keep the attribution and licence files with any redistribution. Review [the instrument-by-instrument notices](docs/credits/music-samples.md) before sharing samples separately or planning a commercial release. In particular, the inherited Sonatina material includes CC Sampling Plus 1.0 sources. The horn section and orchestra hit retain CC BY-SA 3.0.
+Keep the credits and licence files with any redistribution. The [instrument notes](docs/credits/music-samples.md) and [sound design map](docs/credits/sfx.md) list each source and how it was used.
 
 No pineapples were harmed. Several were deeply offended.

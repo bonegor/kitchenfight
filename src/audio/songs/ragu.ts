@@ -57,7 +57,7 @@ export const ragu: SongDef = {
   barSteps: 8,
   swing: 0.249,
   scale: 'Eb major',
-  gainDb: 1.42,
+  gainDb: 1.22,
   humanize: 0.007,
   reverb: { rt60: 1.28, size: 0.91, damp: 0.51, predelay: 0.014, er: 0.32, hp: 245, lp: 7320, wet: 1.18 },
   channels: {

@@ -9,6 +9,7 @@
  *   node scripts/music/render-song.mjs --all outdir/ [options]        every game track + a summary
  *
  *   --sr 48000        sample rate (default 48000)
+ *   --only a,b        with --all, render only these track IDs in order
  *   --loops N         write the intro + N passes of the loop (default 1 = the rendered buffer)
  *   --float           32-bit float WAV (default 16-bit PCM)
  *   --no-channels     skip the per-channel solo renders (faster)
@@ -381,7 +382,11 @@ async function main() {
   if (opt.all) {
     const dir = typeof opt.all === 'string' ? opt.all : pos[0];
     if (!dir) throw new Error('--all needs an output directory');
-    for (const id of Object.keys(mods.SONGS)) jobs.push({ song: mods.SONGS[id], out: path.join(dir, `${id}.wav`) });
+    const selected = opt.only === undefined ? Object.keys(mods.SONGS) : String(opt.only).split(',');
+    for (const id of new Set(selected)) {
+      if (!Object.hasOwn(mods.SONGS, id)) throw new Error('Unknown track ' + id);
+      jobs.push({ song: mods.SONGS[id], out: path.join(dir, `${id}.wav`) });
+    }
   } else {
     let id;
     let out;

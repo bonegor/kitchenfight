@@ -110,19 +110,172 @@ function reflections(c: Ctx, x: number, y: number, seed: number) {
   c.restore();
 }
 
-const gardens = new Set(['margherita', 'pesto']);
-const windows = new Set(['alfredo', 'cannoli', 'ragu', 'tiramisu', 'cacioepepe']);
+// The glass roof of the Galleria casts a fan of saffron-coloured panes.
+// Leave gaps for the steelwork and a wider rib every fourth panel.
+function cupola(c: Ctx, x: number, y: number, angle: number, scale: number) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(scale, 0.69 * scale);
+  pool(c, 0, 0, 352, 352, '#fff0bd', 0.18);
+  for (let i = 0; i < 32; i++) {
+    c.rotate(Math.PI / 16);
+    const gap = i % 4 === 0 ? 0.036 : 0.015;
+    for (const [inner, outer, a] of [
+      [37, 127, 0.21],
+      [135, 188, 0.14],
+      [195, 234, 0.09],
+    ]) {
+      c.beginPath();
+      c.arc(0, 0, outer, gap, Math.PI / 16 - 0.012);
+      c.arc(0, 0, inner, Math.PI / 16 - 0.012, gap, true);
+      c.closePath();
+      c.fillStyle = rgba('#fff4be', a);
+      c.fill();
+    }
+  }
+  c.restore();
+}
+
+// Inlaid numbers sit between the counters. Straight edges and subdued
+// colours keep them distinct from a circular attack or a collectible.
+function inlay(c: Ctx, x: number, y: number, number: number, ink: string) {
+  c.save();
+  c.translate(x, y);
+  c.scale(1, 0.79);
+  c.fillStyle = rgba(ink, 0.09);
+  c.strokeStyle = rgba(ink, 0.36);
+  for (const i of [0, 8]) {
+    const w = 122 - i,
+      h = 98 - i;
+    c.lineWidth = i ? 2 : 5;
+    c.beginPath();
+    for (const d of [-1, 1]) {
+      c.lineTo((w - 30) * d, h * d);
+      c.lineTo(w * d, (h - 30) * d);
+      c.lineTo(w * d, (30 - h) * d);
+      c.lineTo((w - 30) * d, -h * d);
+    }
+    c.closePath();
+    if (!i) c.fill();
+    c.stroke();
+  }
+  for (const side of [-1, 1]) {
+    c.save();
+    c.scale(side, 1);
+    c.beginPath();
+    c.moveTo(12, 63);
+    c.bezierCurveTo(87, 62, 93, -20, 77, -44);
+    c.stroke();
+    c.fillStyle = rgba(ink, 0.38);
+    for (let j = 0; j < 8; j++) {
+      const t = 0.23 + j * 0.292;
+      c.beginPath();
+      c.ellipse(80 * Math.sin(t), -9 + 74 * Math.cos(t), 13, 5, Math.PI - t + (j % 2 ? 0.43 : -0.46), 0, 2 * Math.PI);
+      c.fill();
+    }
+    c.restore();
+  }
+  // Stroke the numerals so the mark looks the same before fonts load.
+  const numeral = ['I', 'II', 'III', 'IV', 'V', 'VI'][number];
+  const advance = (s: string) => (s === 'V' ? 50 : 23);
+  let left = -[...numeral].reduce((w, s) => w + advance(s), 0) / 2;
+  for (const s of numeral) {
+    const mid = left + advance(s) / 2;
+    c.lineWidth = 8;
+    c.beginPath();
+    c.moveTo(mid - (s === 'V' ? 21 : 0), -32);
+    c.lineTo(mid, 28);
+    if (s === 'V') c.lineTo(mid + 21, -32);
+    c.stroke();
+    left += advance(s);
+  }
+  c.restore();
+}
+
+// Each ticket borrows a pair of colours from its ingredient, from the
+// olive oil of a Caprese to the ripe tomato of a Margherita.
+const pass = [
+  ['#126c78', '#ffd664'],
+  ['#84304c', '#ffc069'],
+  ['#87502b', '#fff0b0'],
+  ['#183c84', '#54eeff'],
+  ['#075339', '#9cfa82'],
+  ['#981c30', '#ff9070'],
+];
+
+function counters(c: Ctx, ticket: number) {
+  const [ink, light] = pass[ticket];
+  c.fillStyle = rgba(ink, 0.11);
+  c.fillRect(0, 0, W, H);
+  pool(c, 688, 336, 544, 248, light, 0.31, -0.19);
+  pool(c, 761, 729, 495, 233, light, 0.24, -0.19);
+  for (const [x, y] of [
+    [400, 400],
+    [1040, 656],
+  ]) {
+    pool(c, x, y, 347, 310, ink, 0.2);
+    inlay(c, x, y, ticket, ink);
+  }
+  for (const [x, y] of [
+    [398, 705],
+    [1052, 332],
+  ]) {
+    c.save();
+    c.translate(x, y);
+    c.transform(1, 0, -0.54, 1, 0, 0);
+    for (const d of [-1, 1]) {
+      pool(c, d * 87, 0, 68, 229, light, 0.42);
+      pool(c, d * 87, 0, 24, 152, '#ffffdb', 0.32);
+    }
+    c.restore();
+  }
+}
+
+const gardens = new Set(['margherita', 'pesto', 'norma', 'granita']);
+const terraces = new Set(['vongole', 'caprese']);
+const coffee = new Set(['baci', 'affogato', 'zabaione']);
+const windows = new Set(['alfredo', 'cannoli', 'ragu', 'tiramisu', 'cacioepepe', 'gricia', 'saltimbocca', 'lasagne']);
 const arcades = new Set(['diavola', 'marinara']);
 
-export function lightMap(id: string): HTMLCanvasElement | null {
-  if (!gardens.has(id) && !windows.has(id) && !arcades.has(id) && id !== 'vongole') return null;
+export function lightMap(id: string, ticket = 0): HTMLCanvasElement | null {
+  if (
+    !gardens.has(id) &&
+    !windows.has(id) &&
+    !arcades.has(id) &&
+    !terraces.has(id) &&
+    !coffee.has(id) &&
+    id !== 'risotto' &&
+    id !== 'foodcourt'
+  )
+    return null;
   const canvas = document.createElement('canvas');
   canvas.width = W / 2;
   canvas.height = H / 2;
   const c = canvas.getContext('2d')!;
   c.scale(0.5, 0.5);
-  if (gardens.has(id)) {
-    const dark = id === 'pesto' ? '#0c5042' : '#4c2835';
+  if (id === 'foodcourt') {
+    counters(c, ticket);
+  } else if (id === 'risotto') {
+    pool(c, 690, 480, 586, 425, '#893220', 0.19);
+    cupola(c, 458, 609, -0.3, 1.24);
+    cupola(c, 1030, 372, -0.3, 1);
+    pool(c, 751, 641, 303, 162, '#fff8bd', 0.21, -0.3);
+  } else if (coffee.has(id)) {
+    const warm = id === 'zabaione' ? '#ffdb69' : id === 'baci' ? '#ffc187' : '#ffae62';
+    pool(c, 728, 529, 623, 469, id === 'baci' ? '#53174c' : '#301428', 0.32);
+    for (const [x, y] of [
+      [311, 358],
+      [764, 679],
+      [1153, 382],
+    ]) {
+      pool(c, x, y, 268, 222, warm, 0.36);
+      pool(c, x, y, 151, 119, '#fff5ce', 0.15);
+    }
+    windowLight(c, 410, 744, 0.36, true);
+    windowLight(c, 918, 264, 0.36, true);
+  } else if (gardens.has(id)) {
+    const dark = id === 'pesto' || id === 'granita' ? '#0c5042' : '#4c2835';
     pool(c, 484, 390, 420, 338, dark, 0.15);
     pool(c, 957, 637, 450, 339, '#fff2b0', 0.27, -0.36);
     pool(c, 647, 293, 468, 120, '#fff7bd', 0.18, -0.55);
@@ -130,7 +283,13 @@ export function lightMap(id: string): HTMLCanvasElement | null {
     leaves(c, 1129, 738, -0.55, 136);
     leaves(c, 1025, 260, 0.21, 78);
     leaves(c, 511, 748, 0.78, 812);
-  } else if (id === 'vongole') {
+    if (id === 'norma') pool(c, 449, 642, 407, 270, '#ff863d', 0.24);
+    if (id === 'granita') pool(c, 925, 313, 372, 263, '#fff959', 0.2);
+  } else if (terraces.has(id)) {
+    if (id === 'caprese') {
+      leaves(c, 359, 285, 0.22, 38);
+      leaves(c, 1104, 718, -0.4, 644);
+    }
     pool(c, 986, 423, 400, 282, '#3576ac', 0.16);
     pool(c, 600, 483, 490, 360, '#faf0ce', 0.18);
     reflections(c, 454, 709, 11);
@@ -142,7 +301,7 @@ export function lightMap(id: string): HTMLCanvasElement | null {
     pool(c, 875, 714, 522, 312, fire ? '#291236' : '#18133d', 0.34, -0.32);
     pool(c, 677, 332, 328, 288, fire ? '#342144' : '#487ab5', 0.28);
   } else {
-    const noon = id === 'alfredo' || id === 'cannoli';
+    const noon = id === 'alfredo' || id === 'cannoli' || id === 'saltimbocca';
     pool(c, 744, 505, 610, 418, noon ? '#784c53' : '#261238', noon ? 0.12 : 0.23);
     pool(c, 1060, 328, 308, 299, '#ffe894', 0.2);
     pool(c, 567, 723, 329, 264, '#ffb95d', noon ? 0.12 : 0.22);
@@ -153,7 +312,7 @@ export function lightMap(id: string): HTMLCanvasElement | null {
 }
 
 export function paintLight(c: Ctx, map: HTMLCanvasElement, id: string, t: number, x0: number, y0: number, x1: number, y1: number) {
-  const sea = id === 'vongole';
+  const sea = terraces.has(id);
   const dx = sea ? 7 * Math.sin(t * 0.84) : gardens.has(id) ? 3.4 * Math.sin(t * 0.64) : 0;
   const dy = sea ? 4.6 * Math.cos(t * 0.64) : 0;
   const xStart = Math.floor((x0 - dx) / W + 0.5) * W - W / 2 + dx;

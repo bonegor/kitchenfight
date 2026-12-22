@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#0c3034" />
-<meta name="description" content="Battle the shortcuts, collect the ingredients and cook your way through 14 Italian recipes. Play a three-minute tasting or defend a full service in Kitchen Fight!" />
+<meta name="description" content="Dodge the cream, collect the yolks and defend 24 Italian recipes in Kitchen Fight! Play a full service, a quick tasting or a little dessert." />
 <meta name="application-name" content="Kitchen Fight!" />
 <meta name="apple-mobile-web-app-title" content="Kitchen Fight!" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -12,11 +12,35 @@
 <title>Kitchen Fight! · Difendi la tradizione</title>
 <link rel="icon" type="image/svg+xml" href="./src/artwork/enzo.svg?inline" />
 <link rel="apple-touch-icon" sizes="180x180" href="./src/artwork/home.png?inline" />
+<style>
+  html { background: #0c3034 }
+  #arrival {
+    position: fixed; inset: 0; z-index: 1; background: radial-gradient(ellipse, #125753, #08292e 76%);
+    color: #fff3cf; font: bold clamp(15px, 2.6vmin, 24px) system-ui, sans-serif;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .85em;
+  }
+  #arrival img { width: min(25vmin, 8em); height: auto; filter: drop-shadow(0 .3em .16em #041c20a0); }
+  #arrival i { width: 10em; height: .36em; border-radius: .2em;
+    background: linear-gradient(90deg, #39c178 33%, #fff8df 33% 66%, #ff6040 66%); }
+  #arrival a { visibility: hidden; position: absolute; bottom: 6%; color: #ffdc84; font-size: .85em;
+    animation: reload 0s 18s forwards; }
+  @keyframes reload { to { visibility: visible } }
+  @media (prefers-reduced-motion: no-preference) {
+    #arrival img { animation: welcome 1.4s ease-in-out infinite }
+    @keyframes welcome { 50% { transform: translateY(-.35em) rotate(4deg) } }
+  }
+</style>
 </head>
 <body>
+<div id="arrival">
+  <img src="./src/artwork/enzo.svg?inline" width="128" height="128" alt="" />
+  <i aria-hidden="true"></i>
+  <span role="status">Opening the kitchen…</span>
+  <a href="">Taking too long? Reload the game</a>
+  <noscript>Enable JavaScript to play Kitchen Fight!</noscript>
+</div>
 <canvas id="game"></canvas>
 <div id="ui"></div>
-<noscript>Kitchen Fight needs JavaScript to cook.</noscript>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

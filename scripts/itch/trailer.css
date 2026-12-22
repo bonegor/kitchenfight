@@ -1,0 +1,115 @@
+/* Typesetting for the release film. The game itself supplies the motion. */
+*,
+*::before,
+*::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+#trailer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+}
+#trailer .question,
+#trailer .answer {
+  position: absolute;
+  width: 100%;
+  text-align: center;
+  font: normal 91px/1.1 var(--font-title);
+  color: #fff1cb;
+  -webkit-text-stroke: 10px #391916;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 6px #441c17) drop-shadow(0 8px 15px #27122399);
+}
+#trailer .question {
+  top: 38px;
+}
+#trailer .question em {
+  color: #ffcb50;
+  font: inherit;
+}
+#trailer .answer {
+  bottom: 58px;
+  color: #ffcd50;
+  font-size: 84px;
+}
+.challenge #hud {
+  visibility: hidden;
+}
+.challenge #trailer {
+  background: linear-gradient(#2c0914a1, transparent 30%, transparent 65%, #230c17ae);
+}
+#trailer .card {
+  font: normal 37px/1.2 var(--font-ui);
+  color: #ffedc8;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 32px 16px;
+  bottom: 34px;
+  left: 50%;
+  white-space: nowrap;
+  background: #093836;
+  border: 3px solid #ffc964;
+  border-radius: 20px;
+  box-shadow:
+    0 6px 0 #411a16,
+    0 15px 20px #27101466;
+}
+#trailer .card b {
+  color: #ffcd54;
+  font-weight: normal;
+}
+#trailer .card::before,
+#trailer .card::after {
+  content: '';
+  margin: 0 20px;
+  width: 45px;
+  height: 7px;
+  background: linear-gradient(90deg, #39b76d 33%, #fff8df 33% 66%, #f34832 66%);
+  border-radius: 2px;
+  transform: skew(-22deg);
+}
+.roster .panel-foot,
+.kitchens .panel-foot,
+.sweets .panel-foot {
+  visibility: hidden;
+}
+.curtain .menu-col,
+.curtain .coins-pill,
+.curtain .session-only {
+  display: none;
+}
+.curtain .title {
+  background: linear-gradient(90deg, #061e22db, transparent 45%);
+}
+.curtain .poster-stack {
+  width: 388px;
+  font-size: 39px;
+  margin-left: 12px;
+}
+.curtain .tagline {
+  margin-top: 0.4em;
+}
+.curtain .poster-stack .invitation {
+  font: normal 29px/1.05 var(--font-ui);
+  padding: 14px 28px;
+  background: linear-gradient(#ffda65, #ffaf28);
+  border: 3px solid #301718;
+  box-shadow:
+    inset 0 4px #fff3a7,
+    inset 0 -4px #c77024,
+    0 5px #1f1013;
+  color: #371717;
+  border-radius: 18px;
+  text-align: center;
+}
+#trailer .sweep {
+  position: absolute;
+  inset: 0;
+  width: 1700px;
+  left: -210px;
+  background: linear-gradient(90deg, #199354 33.333%, #fff6dd 33.333% 66.667%, #ee4935 66.667%);
+}

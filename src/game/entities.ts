@@ -8,6 +8,18 @@ export function newId() {
   return nextId++;
 }
 
+/** Some movement patterns use actor IDs for the direction or phase of a turn.
+ * Give an isolated, synchronous playtest the same IDs as a first run on a fresh page. */
+export function withFreshEntityIds<T>(simulate: () => T): T {
+  const saved = nextId;
+  nextId = 1;
+  try {
+    return simulate();
+  } finally {
+    nextId = saved;
+  }
+}
+
 export class Enemy {
   id = newId();
   def!: EnemyDef;

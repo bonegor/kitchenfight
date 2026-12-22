@@ -168,6 +168,7 @@ export class Renderer {
   private tileImages = new Map<string, HTMLCanvasElement>();
   private tileRoom = '';
   private daylight?: HTMLCanvasElement | null;
+  private lightTicket = -1;
   private light: HTMLCanvasElement;
   private lctx: CanvasRenderingContext2D;
   private vignette: HTMLCanvasElement | null = null;
@@ -322,7 +323,10 @@ export class Renderer {
     const vis = run.world.visible;
     for (const p of vis) if (p.layer === 'floor') this.drawProp(p);
     if (this.quality === 'high') {
-      if (this.daylight === undefined) this.daylight = lightMap(run.stage.id);
+      if (this.daylight === undefined || this.lightTicket !== run.director.ticket) {
+        this.lightTicket = run.director.ticket;
+        this.daylight = lightMap(run.stage.id, this.lightTicket);
+      }
       if (this.daylight) paintLight(ctx, this.daylight, run.stage.id, run.fx.shakeEnabled ? this.t : 0, x0, y0, x1, y1);
       this.castShadows(vis, z, ox, oy);
     }
@@ -833,10 +837,14 @@ export class Renderer {
       ctx.globalAlpha = alpha;
     } else if (alpha !== 1 || e.elite) ctx.globalAlpha = alpha;
     drawSpriteCanvas(ctx, s, s.frames[frame % s.frames.length], x, y, scx, scy, tilt);
-    // Keep the face and held objects legible during a windup.
+    // A flurry of rapid hits used to hide a boss's face and attack pose
+    // under near-continuous white. Keep windups particularly readable.
     let tint: string | null = null;
     let ta = 0;
-    if (e.flash > 0 && run.fx.flashesEnabled) { tint = '#ffffff'; ta = Math.min(warning ? .22 : .65, e.flash / .09); }
+    if (e.flash > 0 && run.fx.flashesEnabled) {
+      tint = '#ffffff';
+      ta = Math.min(warning ? .19 : e.boss ? .31 : .6, e.flash / (e.boss ? .22 : .1));
+    }
     else if (frozen) { tint = '#8fd4ff'; ta = 0.55; }
     else if (e.burn > 0) { tint = '#ff7a1a'; ta = 0.18 + 0.12 * Math.sin(this.t * 20 + e.id); }
     else if (e.buff > 0) { tint = '#b5f05a'; ta = 0.22; }
